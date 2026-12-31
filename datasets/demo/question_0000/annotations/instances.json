@@ -1,0 +1,145 @@
+[
+  {
+    "instance_id": "instance_01",
+    "target_id": "target_01",
+    "class_name": "酒类餐饮词汇（招牌）",
+    "bbox": [
+      458,
+      176,
+      532,
+      255
+    ],
+    "mask": "masks/instance_01.png",
+    "mask_format": "png",
+    "image_width": 1200,
+    "image_height": 803,
+    "score": 0.84,
+    "score_type": "demo_model_score",
+    "model_name": "SAM/SAM2 候选（模拟）",
+    "model_version": "demo-v1"
+  },
+  {
+    "instance_id": "instance_02",
+    "target_id": "target_02",
+    "class_name": "成排自行车停放",
+    "bbox": [
+      957,
+      471,
+      1190,
+      635
+    ],
+    "mask": [
+      [
+        957,
+        471
+      ],
+      [
+        1189,
+        471
+      ],
+      [
+        1189,
+        634
+      ],
+      [
+        957,
+        634
+      ]
+    ],
+    "mask_format": "polygon",
+    "image_width": 1200,
+    "image_height": 803,
+    "score": 0.8,
+    "score_type": "demo_model_score",
+    "model_name": "SAM/SAM2 候选（模拟）",
+    "model_version": "demo-v1"
+  },
+  {
+    "instance_id": "instance_03",
+    "target_id": "target_03",
+    "class_name": "砖石立面与高窄木窗",
+    "bbox": [
+      0,
+      0,
+      469,
+      611
+    ],
+    "mask": [
+      [
+        0,
+        0
+      ],
+      [
+        456,
+        0
+      ],
+      [
+        456,
+        329
+      ],
+      [
+        468,
+        473
+      ],
+      [
+        264,
+        529
+      ],
+      [
+        0,
+        610
+      ]
+    ],
+    "mask_format": "polygon",
+    "image_width": 1200,
+    "image_height": 803,
+    "score": 0.77,
+    "score_type": "demo_model_score",
+    "model_name": "SAM/SAM2 候选（模拟）",
+    "model_version": "demo-v1"
+  },
+  {
+    "instance_id": "instance_04",
+    "target_id": "target_04",
+    "class_name": "石块铺装街道",
+    "bbox": [
+      312,
+      481,
+      1152,
+      801
+    ],
+    "mask": [
+      [
+        671,
+        484
+      ],
+      [
+        827,
+        481
+      ],
+      [
+        1019,
+        658
+      ],
+      [
+        1151,
+        800
+      ],
+      [
+        312,
+        800
+      ],
+      [
+        528,
+        625
+      ]
+    ],
+    "mask_format": "polygon",
+    "image_width": 1200,
+    "image_height": 803,
+    "score": 0.73,
+    "score_type": "demo_model_score",
+    "model_name": "SAM/SAM2 候选（模拟）",
+    "model_version": "demo-v1"
+  }
+]

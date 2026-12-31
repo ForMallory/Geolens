@@ -1,0 +1,78 @@
+[
+  {
+    "detection_id": "detection_01",
+    "target_id": "target_01",
+    "class_id": 1,
+    "class_name": "裸露砖石与坡屋顶",
+    "bbox": [
+      863,
+      152,
+      1198,
+      486
+    ],
+    "score": 0.88,
+    "score_type": "demo_model_score",
+    "model_name": "Grounding DINO 候选（模拟）",
+    "model_version": "demo-v1",
+    "interactive": true,
+    "knowledge_id": "knowledge_01",
+    "feature_match_id": "match_01"
+  },
+  {
+    "detection_id": "detection_02",
+    "target_id": "target_02",
+    "class_id": 2,
+    "class_name": "普通双向硬化道路",
+    "bbox": [
+      0,
+      458,
+      1199,
+      898
+    ],
+    "score": 0.84,
+    "score_type": "demo_model_score",
+    "model_name": "Grounding DINO 候选（模拟）",
+    "model_version": "demo-v1",
+    "interactive": true,
+    "knowledge_id": "knowledge_02",
+    "feature_match_id": "match_02"
+  },
+  {
+    "detection_id": "detection_03",
+    "target_id": "target_03",
+    "class_id": 3,
+    "class_name": "路侧晾晒的颗粒状作物",
+    "bbox": [
+      492,
+      535,
+      1199,
+      829
+    ],
+    "score": 0.81,
+    "score_type": "demo_model_score",
+    "model_name": "Grounding DINO 候选（模拟）",
+    "model_version": "demo-v1",
+    "interactive": true,
+    "knowledge_id": "knowledge_03",
+    "feature_match_id": "match_03"
+  },
+  {
+    "detection_id": "detection_04",
+    "target_id": "target_04",
+    "class_id": 4,
+    "class_name": "远处缓坡丘陵",
+    "bbox": [
+      0,
+      402,
+      319,
+      464
+    ],
+    "score": 0.77,
+    "score_type": "demo_model_score",
+    "model_name": "Grounding DINO 候选（模拟）",
+    "model_version": "demo-v1",
+    "interactive": true,
+    "knowledge_id": "knowledge_04",
+    "feature_match_id": "match_04"
+  }
+]

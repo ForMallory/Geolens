@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0",
+  "question_id": "question_0002",
+  "is_tutorial": false,
+  "question_type": "rural",
+  "data_type": "demo",
+  "data_mode": "demo",
+  "image": {
+    "path": "image.webp",
+    "width": 1200,
+    "height": 900
+  },
+  "image_credit": {
+    "author": "Anai171",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "interactive_targets": [
+    {
+      "target_id": "target_01",
+      "geometry_type": "polygon",
+      "bbox": [
+        863,
+        152,
+        1198,
+        486
+      ],
+      "polygon": [
+        [
+          863,
+          288
+        ],
+        [
+          1157,
+          152
+        ],
+        [
+          1197,
+          201
+        ],
+        [
+          1197,
+          485
+        ],
+        [
+          866,
+          441
+        ]
+      ],
+      "inspect_available": true,
+      "match_available": true,
+      "knowledge_id": "knowledge_01",
+      "match_id": "match_01",
+      "priority": 99
+    },
+    {
+      "target_id": "target_02",
+      "geometry_type": "polygon",
+      "bbox": [
+        0,
+        458,
+        1199,
+        898
+      ],
+      "polygon": [
+        [
+          60,
+          485
+        ],
+        [
+          176,
+          458
+        ],
+        [
+          537,
+          647
+        ],
+        [
+          1187,
+          811
+        ],
+        [
+          1198,
+          897
+        ],
+        [
+          0,
+          897
+        ],
+        [
+          0,
+          691
+        ]
+      ],
+      "inspect_available": true,
+      "match_available": true,
+      "knowledge_id": "knowledge_02",
+      "match_id": "match_02",
+      "priority": 98
+    },
+    {
+      "target_id": "target_03",
+      "geometry_type": "polygon",
+      "bbox": [
+        492,
+        535,
+        1199,
+        829
+      ],
+      "polygon": [
+        [
+          510,
+          535
+        ],
+        [
+          716,
+          579
+        ],
+        [
+          941,
+          630
+        ],
+        [
+          1198,
+          728
+        ],
+        [
+          1195,
+          828
+        ],
+        [
+          915,
+          759
+        ],
+        [
+          600,
+          654
+        ],
+        [
+          492,
+          609
+        ]
+      ],
+      "inspect_available": true,
+      "match_available": true,
+      "knowledge_id": "knowledge_03",
+      "match_id": "match_03",
+      "priority": 97
+    },
+    {
+      "target_id": "target_04",
+      "geometry_type": "polygon",
+      "bbox": [
+        0,
+        402,
+        319,
+        464
+      ],
+      "polygon": [
+        [
+          0,
+          402
+        ],
+        [
+          132,
+          420
+        ],
+        [
+          258,
+          432
+        ],
+        [
+          318,
+          441
+        ],
+        [
+          311,
+          463
+        ],
+        [
+          48,
+          450
+        ],
+        [
+          0,
+          437
+        ]
+      ],
+      "inspect_available": true,
+      "match_available": true,
+      "knowledge_id": "knowledge_04",
+      "match_id": "match_04",
+      "priority": 96
+    }
+  ],
+  "terrain_available": true,
+  "files": {
+    "detections": "annotations/detection.json",
+    "instances": "annotations/instances.json",
+    "semantic": "annotations/semantic.png",
+    "semantic_classes": "annotations/semantic_classes.json",
+    "ocr": "annotations/ocr.json",
+    "classification": "annotations/classification.json",
+    "knowledge": "knowledge/clues.json",
+    "matching": "matching/matches.json",
+    "terrain": "terrain/scales.json",
+    "answer": "answer.json",
+    "sources": "sources.json"
+  }
+}

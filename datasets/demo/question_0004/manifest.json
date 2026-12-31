@@ -1,0 +1,205 @@
+{
+  "schema_version": "1.0",
+  "question_id": "question_0004",
+  "is_tutorial": false,
+  "question_type": "mountain",
+  "data_type": "demo",
+  "data_mode": "demo",
+  "image": {
+    "path": "image.webp",
+    "width": 1200,
+    "height": 900
+  },
+  "image_credit": {
+    "author": "Nikater",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/Commons:Public_domain"
+  },
+  "interactive_targets": [
+    {
+      "target_id": "target_01",
+      "geometry_type": "polygon",
+      "bbox": [
+        11,
+        503,
+        597,
+        765
+      ],
+      "polygon": [
+        [
+          11,
+          543
+        ],
+        [
+          252,
+          503
+        ],
+        [
+          360,
+          516
+        ],
+        [
+          444,
+          568
+        ],
+        [
+          484,
+          629
+        ],
+        [
+          499,
+          719
+        ],
+        [
+          596,
+          754
+        ],
+        [
+          500,
+          764
+        ],
+        [
+          430,
+          760
+        ],
+        [
+          428,
+          664
+        ],
+        [
+          448,
+          607
+        ],
+        [
+          372,
+          555
+        ],
+        [
+          230,
+          532
+        ],
+        [
+          12,
+          566
+        ]
+      ],
+      "inspect_available": true,
+      "match_available": true,
+      "knowledge_id": "knowledge_01",
+      "match_id": "match_01",
+      "priority": 99
+    },
+    {
+      "target_id": "target_02",
+      "geometry_type": "polygon",
+      "bbox": [
+        0,
+        248,
+        720,
+        455
+      ],
+      "polygon": [
+        [
+          0,
+          248
+        ],
+        [
+          144,
+          270
+        ],
+        [
+          276,
+          309
+        ],
+        [
+          359,
+          272
+        ],
+        [
+          468,
+          328
+        ],
+        [
+          671,
+          349
+        ],
+        [
+          719,
+          399
+        ],
+        [
+          564,
+          454
+        ],
+        [
+          288,
+          434
+        ],
+        [
+          0,
+          364
+        ]
+      ],
+      "inspect_available": true,
+      "match_available": true,
+      "knowledge_id": "knowledge_02",
+      "match_id": "match_02",
+      "priority": 98
+    },
+    {
+      "target_id": "target_03",
+      "geometry_type": "polygon",
+      "bbox": [
+        372,
+        732,
+        1199,
+        899
+      ],
+      "polygon": [
+        [
+          510,
+          761
+        ],
+        [
+          767,
+          732
+        ],
+        [
+          1014,
+          774
+        ],
+        [
+          1198,
+          859
+        ],
+        [
+          1198,
+          898
+        ],
+        [
+          372,
+          898
+        ]
+      ],
+      "inspect_available": true,
+      "match_available": true,
+      "knowledge_id": "knowledge_03",
+      "match_id": "match_03",
+      "priority": 97
+    }
+  ],
+  "terrain_available": true,
+  "files": {
+    "detections": "annotations/detection.json",
+    "instances": "annotations/instances.json",
+    "semantic": "annotations/semantic.png",
+    "semantic_classes": "annotations/semantic_classes.json",
+    "ocr": "annotations/ocr.json",
+    "classification": "annotations/classification.json",
+    "knowledge": "knowledge/clues.json",
+    "matching": "matching/matches.json",
+    "terrain": "terrain/scales.json",
+    "answer": "answer.json",
+    "sources": "sources.json"
+  }
+}

@@ -1,0 +1,461 @@
+[
+  {
+    "match_id": "match_01",
+    "source_target_id": "target_01",
+    "reference_image_id": "reference_0001",
+    "reference_image": {
+      "path": "matching/references/reference_0001.webp",
+      "width": 1200,
+      "height": 900,
+      "image_credit": {
+        "author": "Anai171",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+      }
+    },
+    "source_target_geometry": {
+      "geometry_type": "polygon",
+      "bbox": [
+        863,
+        152,
+        1198,
+        486
+      ],
+      "polygon": [
+        [
+          863,
+          288
+        ],
+        [
+          1157,
+          152
+        ],
+        [
+          1197,
+          201
+        ],
+        [
+          1197,
+          485
+        ],
+        [
+          866,
+          441
+        ]
+      ]
+    },
+    "reference_target_geometry": {
+      "geometry_type": "polygon",
+      "bbox": [
+        791,
+        186,
+        1198,
+        485
+      ],
+      "polygon": [
+        [
+          803,
+          322
+        ],
+        [
+          1077,
+          186
+        ],
+        [
+          1197,
+          257
+        ],
+        [
+          1183,
+          484
+        ],
+        [
+          791,
+          423
+        ]
+      ]
+    },
+    "source_keypoints": [
+      [
+        1159,
+        153
+      ],
+      [
+        893,
+        316
+      ],
+      [
+        894,
+        442
+      ],
+      [
+        1187,
+        473
+      ]
+    ],
+    "reference_keypoints": [
+      [
+        1074,
+        186
+      ],
+      [
+        846,
+        332
+      ],
+      [
+        845,
+        441
+      ],
+      [
+        1180,
+        469
+      ]
+    ],
+    "matches": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    "similarity_score": 0.92,
+    "similarity_metric": "cosine_demo",
+    "local_match_count": 6,
+    "inlier_count": 4,
+    "inlier_ratio": 0.667,
+    "geometric_verification": true,
+    "matching_method": "人工可见对应点 + 模拟几何内点展示（未运行 RANSAC）",
+    "model_name": "DINOv2 / SIFT / RANSAC 候选（模拟）",
+    "model_version": "demo-v1",
+    "score_type": "demo_model_score",
+    "uncertainty": "相似度不是同国概率；人工对应点与内点数为流程演示，不代表实测算法性能。"
+  },
+  {
+    "match_id": "match_02",
+    "source_target_id": "target_02",
+    "reference_image_id": "reference_0001",
+    "reference_image": {
+      "path": "matching/references/reference_0001.webp",
+      "width": 1200,
+      "height": 900,
+      "image_credit": {
+        "author": "Anai171",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+      }
+    },
+    "source_target_geometry": {
+      "geometry_type": "polygon",
+      "bbox": [
+        0,
+        458,
+        1199,
+        898
+      ],
+      "polygon": [
+        [
+          60,
+          485
+        ],
+        [
+          176,
+          458
+        ],
+        [
+          537,
+          647
+        ],
+        [
+          1187,
+          811
+        ],
+        [
+          1198,
+          897
+        ],
+        [
+          0,
+          897
+        ],
+        [
+          0,
+          691
+        ]
+      ]
+    },
+    "reference_target_geometry": {
+      "geometry_type": "polygon",
+      "bbox": [
+        0,
+        511,
+        1199,
+        898
+      ],
+      "polygon": [
+        [
+          46,
+          511
+        ],
+        [
+          192,
+          521
+        ],
+        [
+          384,
+          656
+        ],
+        [
+          1175,
+          803
+        ],
+        [
+          1198,
+          897
+        ],
+        [
+          0,
+          897
+        ],
+        [
+          0,
+          611
+        ]
+      ]
+    },
+    "source_keypoints": [],
+    "reference_keypoints": [],
+    "matches": [],
+    "similarity_score": 0.87,
+    "similarity_metric": "cosine_demo",
+    "local_match_count": 0,
+    "inlier_count": 0,
+    "inlier_ratio": 0,
+    "geometric_verification": false,
+    "matching_method": "仅模拟语义相似，无可靠局部几何对应",
+    "model_name": "DINOv2 / SIFT / RANSAC 候选（模拟）",
+    "model_version": "demo-v1",
+    "score_type": "demo_model_score",
+    "uncertainty": "相似度不是同国概率；人工对应点与内点数为流程演示，不代表实测算法性能。"
+  },
+  {
+    "match_id": "match_03",
+    "source_target_id": "target_03",
+    "reference_image_id": "reference_0001",
+    "reference_image": {
+      "path": "matching/references/reference_0001.webp",
+      "width": 1200,
+      "height": 900,
+      "image_credit": {
+        "author": "Anai171",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+      }
+    },
+    "source_target_geometry": {
+      "geometry_type": "polygon",
+      "bbox": [
+        492,
+        535,
+        1199,
+        829
+      ],
+      "polygon": [
+        [
+          510,
+          535
+        ],
+        [
+          716,
+          579
+        ],
+        [
+          941,
+          630
+        ],
+        [
+          1198,
+          728
+        ],
+        [
+          1195,
+          828
+        ],
+        [
+          915,
+          759
+        ],
+        [
+          600,
+          654
+        ],
+        [
+          492,
+          609
+        ]
+      ]
+    },
+    "reference_target_geometry": {
+      "geometry_type": "polygon",
+      "bbox": [
+        544,
+        562,
+        1198,
+        810
+      ],
+      "polygon": [
+        [
+          544,
+          562
+        ],
+        [
+          743,
+          602
+        ],
+        [
+          962,
+          660
+        ],
+        [
+          1197,
+          731
+        ],
+        [
+          1197,
+          809
+        ],
+        [
+          917,
+          753
+        ],
+        [
+          609,
+          642
+        ]
+      ]
+    },
+    "source_keypoints": [],
+    "reference_keypoints": [],
+    "matches": [],
+    "similarity_score": 0.89,
+    "similarity_metric": "cosine_demo",
+    "local_match_count": 0,
+    "inlier_count": 0,
+    "inlier_ratio": 0,
+    "geometric_verification": false,
+    "matching_method": "仅模拟语义相似，无可靠局部几何对应",
+    "model_name": "DINOv2 / SIFT / RANSAC 候选（模拟）",
+    "model_version": "demo-v1",
+    "score_type": "demo_model_score",
+    "uncertainty": "相似度不是同国概率；人工对应点与内点数为流程演示，不代表实测算法性能。"
+  },
+  {
+    "match_id": "match_04",
+    "source_target_id": "target_04",
+    "reference_image_id": "reference_0001",
+    "reference_image": {
+      "path": "matching/references/reference_0001.webp",
+      "width": 1200,
+      "height": 900,
+      "image_credit": {
+        "author": "Anai171",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+      }
+    },
+    "source_target_geometry": {
+      "geometry_type": "polygon",
+      "bbox": [
+        0,
+        402,
+        319,
+        464
+      ],
+      "polygon": [
+        [
+          0,
+          402
+        ],
+        [
+          132,
+          420
+        ],
+        [
+          258,
+          432
+        ],
+        [
+          318,
+          441
+        ],
+        [
+          311,
+          463
+        ],
+        [
+          48,
+          450
+        ],
+        [
+          0,
+          437
+        ]
+      ]
+    },
+    "reference_target_geometry": {
+      "geometry_type": "polygon",
+      "bbox": [
+        0,
+        445,
+        205,
+        488
+      ],
+      "polygon": [
+        [
+          0,
+          445
+        ],
+        [
+          120,
+          454
+        ],
+        [
+          204,
+          467
+        ],
+        [
+          204,
+          487
+        ],
+        [
+          0,
+          482
+        ]
+      ]
+    },
+    "source_keypoints": [],
+    "reference_keypoints": [],
+    "matches": [],
+    "similarity_score": 0.67,
+    "similarity_metric": "cosine_demo",
+    "local_match_count": 0,
+    "inlier_count": 0,
+    "inlier_ratio": 0,
+    "geometric_verification": false,
+    "matching_method": "仅模拟语义相似，无可靠局部几何对应",
+    "model_name": "DINOv2 / SIFT / RANSAC 候选（模拟）",
+    "model_version": "demo-v1",
+    "score_type": "demo_model_score",
+    "uncertainty": "相似度不是同国概率；人工对应点与内点数为流程演示，不代表实测算法性能。"
+  }
+]

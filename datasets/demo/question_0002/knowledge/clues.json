@@ -1,0 +1,104 @@
+[
+  {
+    "knowledge_id": "knowledge_01",
+    "category": "building",
+    "label": "裸露砖石与坡屋顶",
+    "title": "裸露砖石与坡屋顶",
+    "description": "砖石砌体、低层结构及斜屋面常用于易取材且雨水需排出的住宅环境。砖色、屋面和开窗可作为聚落风格的组合线索。",
+    "professional_attributes": {
+      "墙体": "裸露砖砌体",
+      "屋顶": "双坡/金属板候选",
+      "形制": "低层临路住宅"
+    },
+    "score": 0.88,
+    "score_type": "demo_model_score",
+    "methods": [
+      "目标检测候选",
+      "实例分割候选",
+      "CLIP 分类候选"
+    ],
+    "related_methods": [
+      "目标检测候选",
+      "实例分割候选",
+      "CLIP 分类候选"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  },
+  {
+    "knowledge_id": "knowledge_02",
+    "category": "transport",
+    "label": "普通双向硬化道路",
+    "title": "普通双向硬化道路",
+    "description": "可见白色断续中心线与路缘线，表明交通组织采用通行方向分隔，但从静态画面不能独立确认行车侧别。",
+    "professional_attributes": {
+      "道路": "沥青面层候选",
+      "标线": "白色断续中心线",
+      "侧别": "不可判定"
+    },
+    "score": 0.84,
+    "score_type": "demo_model_score",
+    "methods": [
+      "道路语义分割候选",
+      "标线分类候选"
+    ],
+    "related_methods": [
+      "道路语义分割候选",
+      "标线分类候选"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  },
+  {
+    "knowledge_id": "knowledge_03",
+    "category": "plant",
+    "label": "路侧晾晒的颗粒状作物",
+    "title": "路侧晾晒的颗粒状作物",
+    "description": "大片薄铺的颗粒状物可能与日照干燥农产品有关。季节、颗粒尺寸与当地生产方式需要额外证据；不从照片单独确定作物种类。",
+    "professional_attributes": {
+      "人为利用": "阳光晾晒候选",
+      "作物": "来源照片文字支持稻谷；盲推阶段不直接定种",
+      "复核需求": "近距离观察"
+    },
+    "score": 0.81,
+    "score_type": "demo_model_score",
+    "methods": [
+      "语义分割候选",
+      "场景分类候选"
+    ],
+    "related_methods": [
+      "语义分割候选",
+      "场景分类候选"
+    ],
+    "uncertainty": "人工示例区域不是植物物种识别结果；从照片无法独立断定作物种类。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  },
+  {
+    "knowledge_id": "knowledge_04",
+    "category": "landform",
+    "label": "远处缓坡丘陵",
+    "title": "远处缓坡丘陵",
+    "description": "低起伏地表与开阔田地提供聚落地貌语境，地势起伏可与建筑和道路线索综合。",
+    "professional_attributes": {
+      "起伏": "缓坡丘陵",
+      "相对高度": "照片不可测",
+      "利用": "开阔农地候选"
+    },
+    "score": 0.77,
+    "score_type": "demo_model_score",
+    "methods": [
+      "场景分类候选",
+      "地形语义分割候选"
+    ],
+    "related_methods": [
+      "场景分类候选",
+      "地形语义分割候选"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  }
+]

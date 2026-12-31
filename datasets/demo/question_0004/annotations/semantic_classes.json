@@ -1,0 +1,198 @@
+{
+  "segmentation_id": "semantic_01",
+  "image_width": 1200,
+  "image_height": 900,
+  "mask": "annotations/semantic.png",
+  "mask_format": "indexed_png",
+  "classes": [
+    {
+      "class_id": 0,
+      "class_name": "未标注区域",
+      "color": "#141922"
+    },
+    {
+      "class_id": 1,
+      "class_name": "建筑/人工构筑物",
+      "color": "#ce8b67"
+    },
+    {
+      "class_id": 2,
+      "class_name": "道路与铺装",
+      "color": "#b4a17a"
+    },
+    {
+      "class_id": 3,
+      "class_name": "植被",
+      "color": "#75af80"
+    },
+    {
+      "class_id": 4,
+      "class_name": "地形与裸露岩石",
+      "color": "#9f9d74"
+    },
+    {
+      "class_id": 5,
+      "class_name": "水体",
+      "color": "#5aa8c9"
+    },
+    {
+      "class_id": 6,
+      "class_name": "交通设施与车",
+      "color": "#e7cb6a"
+    },
+    {
+      "class_id": 7,
+      "class_name": "标牌/文字",
+      "color": "#c697df"
+    },
+    {
+      "class_id": 8,
+      "class_name": "天空",
+      "color": "#759ec7"
+    }
+  ],
+  "interactive_regions": [
+    {
+      "target_id": "target_01",
+      "polygon": [
+        [
+          11,
+          543
+        ],
+        [
+          252,
+          503
+        ],
+        [
+          360,
+          516
+        ],
+        [
+          444,
+          568
+        ],
+        [
+          484,
+          629
+        ],
+        [
+          499,
+          719
+        ],
+        [
+          596,
+          754
+        ],
+        [
+          500,
+          764
+        ],
+        [
+          430,
+          760
+        ],
+        [
+          428,
+          664
+        ],
+        [
+          448,
+          607
+        ],
+        [
+          372,
+          555
+        ],
+        [
+          230,
+          532
+        ],
+        [
+          12,
+          566
+        ]
+      ],
+      "class_id": 2
+    },
+    {
+      "target_id": "target_02",
+      "polygon": [
+        [
+          0,
+          248
+        ],
+        [
+          144,
+          270
+        ],
+        [
+          276,
+          309
+        ],
+        [
+          359,
+          272
+        ],
+        [
+          468,
+          328
+        ],
+        [
+          671,
+          349
+        ],
+        [
+          719,
+          399
+        ],
+        [
+          564,
+          454
+        ],
+        [
+          288,
+          434
+        ],
+        [
+          0,
+          364
+        ]
+      ],
+      "class_id": 4
+    },
+    {
+      "target_id": "target_03",
+      "polygon": [
+        [
+          510,
+          761
+        ],
+        [
+          767,
+          732
+        ],
+        [
+          1014,
+          774
+        ],
+        [
+          1198,
+          859
+        ],
+        [
+          1198,
+          898
+        ],
+        [
+          372,
+          898
+        ]
+      ],
+      "class_id": 3
+    }
+  ],
+  "model_name": "SegFormer 候选（模拟）",
+  "model_version": "demo-v1",
+  "overlay_path": "annotations/semantic_overlay.png",
+  "description": "仅为标注区域的近似人工类别索引，未标注像素保持类别 0；不是模型分割结果。"
+}

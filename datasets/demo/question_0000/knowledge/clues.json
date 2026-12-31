@@ -1,0 +1,100 @@
+[
+  {
+    "knowledge_id": "knowledge_01",
+    "category": "language",
+    "label": "酒类餐饮词汇（招牌）",
+    "title": "酒类餐饮词汇（招牌）",
+    "description": "“VIN”是表示葡萄酒的词形，出现在多种欧洲语言的餐饮场景中。词形交叉印证有助于缩小语言线索范围，商店名和详细地址不作为鉴定内容。",
+    "professional_attributes": {
+      "文本片段": "VIN（详细地址省略）",
+      "文字体系": "拉丁字母",
+      "推理方向": "比较词形、词根和当地餐饮语境"
+    },
+    "score": 0.88,
+    "score_type": "demo_model_score",
+    "methods": [
+      "PaddleOCR 候选（演示）",
+      "语言识别候选（演示）"
+    ],
+    "related_methods": [
+      "PaddleOCR 候选（演示）",
+      "语言识别候选（演示）"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  },
+  {
+    "knowledge_id": "knowledge_02",
+    "category": "transport",
+    "label": "成排自行车停放",
+    "title": "成排自行车停放",
+    "description": "密集的路侧停放说明骑行与步行设施可能融入日常交通，但数量会受旅游、时段和公共交通影响。",
+    "professional_attributes": {
+      "交通类型": "城市慢行交通",
+      "设施": "近建筑墙面的停放区",
+      "局限": "观察时段影响数量"
+    },
+    "score": 0.84,
+    "score_type": "demo_model_score",
+    "methods": [
+      "目标检测候选",
+      "交通目标细粒度分类候选"
+    ],
+    "related_methods": [
+      "目标检测候选",
+      "交通目标细粒度分类候选"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  },
+  {
+    "knowledge_id": "knowledge_03",
+    "category": "building",
+    "label": "砖石立面与高窄木窗",
+    "title": "砖石立面与高窄木窗",
+    "description": "连续街墙、复合砖石材料、高窄窗比例和人尺度首层沿街空间可用于对历史街区建筑类型作初步归类。它们不构成唯一地点证据。",
+    "professional_attributes": {
+      "材料": "砖石/抹灰墙",
+      "形制": "紧凑街墙、竖向窗",
+      "空间": "连续沿街界面"
+    },
+    "score": 0.81,
+    "score_type": "demo_model_score",
+    "methods": [
+      "实例分割候选",
+      "CLIP 细粒度分类候选"
+    ],
+    "related_methods": [
+      "实例分割候选",
+      "CLIP 细粒度分类候选"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  },
+  {
+    "knowledge_id": "knowledge_04",
+    "category": "transport",
+    "label": "石块铺装街道",
+    "title": "石块铺装街道",
+    "description": "铺装块之间的接缝和路缘高差是历史街道与车辆低速组织的候选线索；铺装也可能在现代保护区复建。",
+    "professional_attributes": {
+      "路面": "规则石块铺装",
+      "边界": "路缘分隔",
+      "推理方向": "街道尺度及车辆速度组织"
+    },
+    "score": 0.77,
+    "score_type": "demo_model_score",
+    "methods": [
+      "道路语义分割候选"
+    ],
+    "related_methods": [
+      "道路语义分割候选"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  }
+]

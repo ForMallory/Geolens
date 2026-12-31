@@ -1,0 +1,190 @@
+[
+  {
+    "instance_id": "instance_01",
+    "target_id": "target_01",
+    "class_name": "裸露砖石与坡屋顶",
+    "bbox": [
+      863,
+      152,
+      1198,
+      486
+    ],
+    "mask": [
+      [
+        863,
+        288
+      ],
+      [
+        1157,
+        152
+      ],
+      [
+        1197,
+        201
+      ],
+      [
+        1197,
+        485
+      ],
+      [
+        866,
+        441
+      ]
+    ],
+    "mask_format": "polygon",
+    "image_width": 1200,
+    "image_height": 900,
+    "score": 0.84,
+    "score_type": "demo_model_score",
+    "model_name": "SAM/SAM2 候选（模拟）",
+    "model_version": "demo-v1"
+  },
+  {
+    "instance_id": "instance_02",
+    "target_id": "target_02",
+    "class_name": "普通双向硬化道路",
+    "bbox": [
+      0,
+      458,
+      1199,
+      898
+    ],
+    "mask": [
+      [
+        60,
+        485
+      ],
+      [
+        176,
+        458
+      ],
+      [
+        537,
+        647
+      ],
+      [
+        1187,
+        811
+      ],
+      [
+        1198,
+        897
+      ],
+      [
+        0,
+        897
+      ],
+      [
+        0,
+        691
+      ]
+    ],
+    "mask_format": "polygon",
+    "image_width": 1200,
+    "image_height": 900,
+    "score": 0.8,
+    "score_type": "demo_model_score",
+    "model_name": "SAM/SAM2 候选（模拟）",
+    "model_version": "demo-v1"
+  },
+  {
+    "instance_id": "instance_03",
+    "target_id": "target_03",
+    "class_name": "路侧晾晒的颗粒状作物",
+    "bbox": [
+      492,
+      535,
+      1199,
+      829
+    ],
+    "mask": [
+      [
+        510,
+        535
+      ],
+      [
+        716,
+        579
+      ],
+      [
+        941,
+        630
+      ],
+      [
+        1198,
+        728
+      ],
+      [
+        1195,
+        828
+      ],
+      [
+        915,
+        759
+      ],
+      [
+        600,
+        654
+      ],
+      [
+        492,
+        609
+      ]
+    ],
+    "mask_format": "polygon",
+    "image_width": 1200,
+    "image_height": 900,
+    "score": 0.77,
+    "score_type": "demo_model_score",
+    "model_name": "SAM/SAM2 候选（模拟）",
+    "model_version": "demo-v1"
+  },
+  {
+    "instance_id": "instance_04",
+    "target_id": "target_04",
+    "class_name": "远处缓坡丘陵",
+    "bbox": [
+      0,
+      402,
+      319,
+      464
+    ],
+    "mask": [
+      [
+        0,
+        402
+      ],
+      [
+        132,
+        420
+      ],
+      [
+        258,
+        432
+      ],
+      [
+        318,
+        441
+      ],
+      [
+        311,
+        463
+      ],
+      [
+        48,
+        450
+      ],
+      [
+        0,
+        437
+      ]
+    ],
+    "mask_format": "polygon",
+    "image_width": 1200,
+    "image_height": 900,
+    "score": 0.73,
+    "score_type": "demo_model_score",
+    "model_name": "SAM/SAM2 候选（模拟）",
+    "model_version": "demo-v1"
+  }
+]

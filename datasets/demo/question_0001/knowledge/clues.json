@@ -1,0 +1,100 @@
+[
+  {
+    "knowledge_id": "knowledge_01",
+    "category": "building",
+    "label": "木格栅与木结构门面",
+    "title": "木格栅与木结构门面",
+    "description": "竖向密排格栅兼具通风、遮阳及隐私功能，木材纹理和细部比例是建筑传统线索。格栅也见于当代仿古设计。",
+    "professional_attributes": {
+      "构造": "竖向木格栅",
+      "材料": "木材/竹材候选",
+      "用途": "遮阳、通风、隐私"
+    },
+    "score": 0.88,
+    "score_type": "demo_model_score",
+    "methods": [
+      "实例分割候选",
+      "CLIP/细粒度分类候选"
+    ],
+    "related_methods": [
+      "实例分割候选",
+      "CLIP/细粒度分类候选"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  },
+  {
+    "knowledge_id": "knowledge_02",
+    "category": "building",
+    "label": "倾斜竹木围栏",
+    "title": "倾斜竹木围栏",
+    "description": "斜置的细竹或木条能形成界面边缘保护和视觉遮挡。材料可来自区域性工艺，但现代复制很普遍。",
+    "professional_attributes": {
+      "形制": "倾斜排列",
+      "材料": "竹木类候选",
+      "观察尺度": "局部构件"
+    },
+    "score": 0.84,
+    "score_type": "demo_model_score",
+    "methods": [
+      "SAM 候选",
+      "细粒度分类候选"
+    ],
+    "related_methods": [
+      "SAM 候选",
+      "细粒度分类候选"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  },
+  {
+    "knowledge_id": "knowledge_03",
+    "category": "transport",
+    "label": "块石人行街巷",
+    "title": "块石人行街巷",
+    "description": "规则且窄的铺装、不明显的机动车车道与贴街门面反映以步行体验为中心的历史环境。也可能是后期景观改造。",
+    "professional_attributes": {
+      "路面": "平整大块石材",
+      "组织": "窄街巷/人行空间",
+      "限制": "无交通标志无法判断行车方向"
+    },
+    "score": 0.81,
+    "score_type": "demo_model_score",
+    "methods": [
+      "SegFormer 道路分割候选"
+    ],
+    "related_methods": [
+      "SegFormer 道路分割候选"
+    ],
+    "uncertainty": "这是单张照片中的局部依据；同类外观可能出现在多个地区，不能单独确定国家、城市或具体位置。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  },
+  {
+    "knowledge_id": "knowledge_04",
+    "category": "plant",
+    "label": "狭长叶片与枝条",
+    "title": "狭长叶片与枝条",
+    "description": "狭长叶片提示观赏性或常绿小叶植物，可提供微环境线索；缺少叶序、花果等细节时不能可靠鉴定物种。",
+    "professional_attributes": {
+      "叶形": "狭长叶片",
+      "物种": "未定",
+      "生态": "需更多特征判断"
+    },
+    "score": 0.77,
+    "score_type": "demo_model_score",
+    "methods": [
+      "植物实例分割候选",
+      "物种分类候选"
+    ],
+    "related_methods": [
+      "植物实例分割候选",
+      "物种分类候选"
+    ],
+    "uncertainty": "单张照片无法可靠鉴定种属，不根据观赏植物列出地理分布。",
+    "knowledge_source": "人工编写的示例专业属性；非在线推理、非地理预测，不构成地理分布列表。",
+    "review_status": "demo_unreviewed_by_domain_expert"
+  }
+]

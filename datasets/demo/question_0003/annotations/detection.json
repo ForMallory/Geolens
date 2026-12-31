@@ -1,0 +1,59 @@
+[
+  {
+    "detection_id": "detection_01",
+    "target_id": "target_01",
+    "class_id": 1,
+    "class_name": "窄面宽砖石住宅与高窗",
+    "bbox": [
+      415,
+      126,
+      562,
+      653
+    ],
+    "score": 0.88,
+    "score_type": "demo_model_score",
+    "model_name": "Grounding DINO 候选（模拟）",
+    "model_version": "demo-v1",
+    "interactive": true,
+    "knowledge_id": "knowledge_01",
+    "feature_match_id": "match_01"
+  },
+  {
+    "detection_id": "detection_02",
+    "target_id": "target_02",
+    "class_id": 1,
+    "class_name": "水边连续街屋",
+    "bbox": [
+      134,
+      114,
+      407,
+      685
+    ],
+    "score": 0.84,
+    "score_type": "demo_model_score",
+    "model_name": "Grounding DINO 候选（模拟）",
+    "model_version": "demo-v1",
+    "interactive": true,
+    "knowledge_id": "knowledge_02",
+    "feature_match_id": "match_02"
+  },
+  {
+    "detection_id": "detection_03",
+    "target_id": "target_03",
+    "class_id": 5,
+    "class_name": "城市人工岸线与水体",
+    "bbox": [
+      0,
+      582,
+      1199,
+      798
+    ],
+    "score": 0.81,
+    "score_type": "demo_model_score",
+    "model_name": "Grounding DINO 候选（模拟）",
+    "model_version": "demo-v1",
+    "interactive": true,
+    "knowledge_id": "knowledge_03",
+    "feature_match_id": "match_03"
+  }
+]
