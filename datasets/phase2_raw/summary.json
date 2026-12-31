@@ -1,0 +1,61 @@
+{
+  "selected_groups": 200,
+  "category_counts": {
+    "urban": 39,
+    "rural": 43,
+    "architecture": 42,
+    "mountain": 42,
+    "coastal": 34
+  },
+  "region_bucket_counts": {
+    "Asia": 72,
+    "Latin America": 2,
+    "West Asia": 5,
+    "North America": 4,
+    "Oceania": 31,
+    "Africa": 30,
+    "Americas": 25,
+    "Europe": 31
+  },
+  "discovery_region_counts": {
+    "China": 3,
+    "India": 5,
+    "Indonesia": 5,
+    "Japan": 10,
+    "Latin_America": 2,
+    "Middle_East": 5,
+    "North_America": 4,
+    "Oceania": 31,
+    "Taiwan": 9,
+    "Vietnam": 8,
+    "Africa": 30,
+    "Americas": 25,
+    "Asia": 26,
+    "Europe": 31,
+    "Thailand": 6
+  },
+  "distinct_discovery_queries": 69,
+  "license_counts": {
+    "CC BY-SA 4.0": 68,
+    "CC BY 2.0": 14,
+    "CC0": 20,
+    "CC BY-SA 3.0": 29,
+    "CC BY 4.0": 21,
+    "CC BY-SA 2.0": 14,
+    "CC BY-SA 2.5": 2,
+    "CC BY 3.0": 28,
+    "Public domain": 4
+  },
+  "image_bytes": 29865848,
+  "reviewed_actual_thumbnails": 454,
+  "accepted_before_final_selection": 226,
+  "final_selection_filter_rejections": {
+    "ambiguous_truncated_author_credit": 1,
+    "coordinate_bucket_limit": 1
+  },
+  "shots_with_reference_candidate": 200,
+  "nonself_different_discovery_region_refs": 200,
+  "reference_status": "category-only candidate; no visual-model similarity calculated",
+  "source": "Wikimedia Commons file-page metadata, no geodetic field verification",
+  "data_status": "raw image collection, not gameplay imports"
+}
