@@ -11,7 +11,7 @@ RULES={m.group(1):(m.group(2),m.group(3)) for m in re.finditer(r'^(\d{2})｜([^�
 assert set(RULES)=={f'{i:02d}' for i in range(1,41)}
 def hint_prompt(labels):
     # Keep full rules available even if detector misclassifies a target.
-    return PROMPT.split('## 复盘（答案提交后）',1)[0]+'\n'+PROMPT.split('## 机器输出契约',1)[1]+'\n编号与实际观察输入（仅候选，不是事实）：'+json.dumps(labels,ensure_ascii=False,separators=(',',':'))
+    return PROMPT.split('## 复盘（答案提交后）',1)[0]+'\n'+PROMPT.split('## 机器输出契约',1)[1]+'\n严格输出一个合法 JSON 对象，顶层必须是 {"items":[...]}。每个目标 ID 一项，category_id 必须是双引号中的两位字符串（例如 "03"），不能写成数字 03。每项包含上述所有字段。禁止输出 Markdown、解释性正文或重复 ID。\n编号与实际观察输入（仅候选，不是事实）：'+json.dumps(labels,ensure_ascii=False,separators=(',',':'))
 def verified_reward(row,target_id,records):
     for e in records:
         if not isinstance(e,dict): continue
@@ -30,12 +30,49 @@ def load_markers():
 def clean_hint(text):
     # Model is never allowed to append the prize. Reviewer gate is the only producer.
     return text.replace(REWARD,'').replace(REWARD.rstrip('！'),'').strip()
+def _decode_items(raw):
+    # Recover only syntactically complete objects, preserving all field validation.
+    # Repair only the category_id leading-zero number outside JSON strings.
+    token=re.compile(r'"(?:\\.|[^"\\])*"')
+    chunks=[]; pos=0
+    key=re.compile(r'\s*:\s*0([1-9])(?=\s*[,}])')
+    for m in token.finditer(raw):
+        if m.start()<pos: continue
+        chunks.append(raw[pos:m.start()]); chunks.append(m.group())
+        pos=m.end()
+        if m.group()=='"category_id"':
+            k=key.match(raw,pos)
+            if k:
+                chunks.append(': "0'+k.group(1)+'"'); pos=k.end()
+    chunks.append(raw[pos:]); raw=''.join(chunks)
+    decoder=json.JSONDecoder()
+    def flatten(obj):
+        if isinstance(obj,list): return [a for a in obj if isinstance(a,dict)]
+        if isinstance(obj,dict):
+            if isinstance(obj.get('items'),list): return [a for a in obj['items'] if isinstance(a,dict)]
+            if 'id' in obj: return [obj]
+        return []
+    # Prefer complete valid top-level JSON, then recover complete individual items
+    # from concatenated/array/truncated responses. Never repair missing fields.
+    for a,b in [(raw.find('{'),raw.rfind('}')), (raw.find('['),raw.rfind(']'))]:
+        if a>=0 and b>=a:
+            try:
+                result=flatten(json.loads(raw[a:b+1]))
+                if result: return result
+            except (ValueError,TypeError): pass
+    items=[];i=0
+    while i<len(raw):
+        if raw[i]=='"':
+            try: _,i=decoder.raw_decode(raw,i);continue
+            except ValueError: break
+        if raw[i] in '{[':
+            try:
+                obj,end=decoder.raw_decode(raw,i);items.extend(flatten(obj));i=end;continue
+            except ValueError: pass
+        i+=1
+    return items
 def validate_output(raw,expected):
-    first=raw.find('{');last=raw.rfind('}')
-    if first<0 or last<first:return {}
-    try: items=json.loads(raw[first:last+1]).get('items',[])
-    except (ValueError,AttributeError):return {}
-    if not isinstance(items,list):return {}
+    items=_decode_items(raw)
     out={}; duplicates=set()
     for a in items:
         if not isinstance(a,dict):continue
