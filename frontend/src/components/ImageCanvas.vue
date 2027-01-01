@@ -45,9 +45,10 @@ function move(e:PointerEvent){
  }
  updateHover(e)
 }
+let lastPicked:Point|null=null,lastPickedId:string|null=null
 function choosePixel(p:Point){if(!props.interactive||!props.selectable)return
  const[x,y]=p;if(x<0||y<0||x>=props.image.width||y>=props.image.height)return
- const candidates=hits(p,props.targets);const t=candidates[0]
+ const candidates=hits(p,props.targets);const repeat=lastPicked&&Math.hypot(p[0]-lastPicked[0],p[1]-lastPicked[1])<5;const ix=repeat?candidates.findIndex(t=>t.target_id===lastPickedId):-1;const t=candidates[(ix+1)%Math.max(1,candidates.length)];lastPicked=p;lastPickedId=t?.target_id??null
  if(t)emit('select',t)
  else {const d=12/Math.max(.001,scale.value);emit('select',{target_id:'manual:'+x+':'+y,geometry_type:'bbox',bbox:[x-d,y-d,x+d,y+d],inspect_available:false,match_available:false})}
 }
@@ -69,7 +70,7 @@ defineExpose({reset})
 <template>
   <div class="photo-view" :class="{frameless}">
     <div v-if="!frameless" class="photo-top"><div class="photo-label"><ScanLine :size="15"/>{{label}} <span v-if="subLabel">{{subLabel}}</span></div><span class="mono dim photo-resolution">{{image.width}} × {{image.height}}</span></div>
-    <div ref="viewport" class="photo-viewport" :class="{dragging,interactive}" tabindex="0"  :aria-label="frameless?'照片，加减号缩放，方向键移动选择光标，Enter 选择，Shift 加方向键平移，0 重置':'图像观察区，可使用加减号缩放、方向键移动、0重置'" @keydown="key" @wheel.prevent="adjust($event.deltaY<0?1.15:1/1.15,pointer($event))" @pointerdown="down" @pointermove="move" @pointerup="up" @pointerleave="leave" @pointercancel="panStart=null;dragging=false">
+    <div ref="viewport" class="photo-viewport" :class="{dragging,interactive}" tabindex="0"  :aria-label="frameless?'照片，加减号缩放，方向键移动选择光标，Enter 选择，同处连续点击切换重叠实例，Shift 加方向键平移，0 重置':'图像观察区，可使用加减号缩放、方向键移动、0重置'" @keydown="key" @wheel.prevent="adjust($event.deltaY<0?1.15:1/1.15,pointer($event))" @pointerdown="down" @pointermove="move" @pointerup="up" @pointerleave="leave" @pointercancel="panStart=null;dragging=false">
       <div v-if="loading" class="asset-state"><span class="loader"/>正在载入图像…</div><div v-else-if="error" class="asset-state">{{error}}<button class="btn ghost" @pointerdown.stop @click="refresh">重试</button></div>
       <div v-else-if="src" class="photo-plane" :style="coordStyle">
         <img :src="src" :width="image.width" :height="image.height" :alt="label" draggable="false"/>

@@ -7,7 +7,7 @@ import type {Terrain,TerrainScale,ColorStop} from '../types'
 import {fetchAsset} from '../api/client'
 const props=defineProps<{terrain:Terrain;token?:string;demo?:boolean}>()
 defineEmits<{back:[]}>()
-const id=ref('local'),mode=ref<'2d'|'3d'>('3d'),lighting=ref(true),enhance=ref(false),canvas=ref<HTMLCanvasElement>(),stage=ref<HTMLElement>(),loading=ref(true),error=ref(''),grid=ref<Uint16Array|null>(null),raster=ref<HTMLCanvasElement>()
+const id=ref(props.terrain.scales[0]?.scale_id??'local'),mode=ref<'2d'|'3d'>('3d'),lighting=ref(true),enhance=ref(false),canvas=ref<HTMLCanvasElement>(),stage=ref<HTMLElement>(),loading=ref(true),error=ref(''),grid=ref<Uint16Array|Float32Array|null>(null),raster=ref<HTMLCanvasElement>()
 const scale=computed(()=>props.terrain.scales.find(x=>x.scale_id===id.value)??props.terrain.scales[0])
 const names:Record<string,string>={local:'局部',regional:'区域',macro:'宏观'}
 const defaultStops:ColorStop[]=[{elevation_m:-6000,color:'#112437'},{elevation_m:-1,color:'#24465b'},{elevation_m:0,color:'#3a584d'},{elevation_m:200,color:'#5c7655'},{elevation_m:500,color:'#8a916a'},{elevation_m:1000,color:'#a49a7b'},{elevation_m:2000,color:'#8e7771'},{elevation_m:3500,color:'#b7b5ad'},{elevation_m:5500,color:'#dededb'}]
@@ -27,22 +27,24 @@ function destroy(){if(animation)cancelAnimationFrame(animation);animation=0;requ
  renderer?.dispose();renderer?.forceContextLoss();renderer=undefined;scene=undefined;camera=undefined;mesh=undefined;light=undefined}
 function resource(s:TerrainScale){return typeof s.heightmap_resource==='string'?s.heightmap_resource:s.heightmap_resource?.url}
 async function load(){const n=++generation;abort?.abort();abort=new AbortController();destroy();error.value='';loading.value=true;grid.value=null;const s=scale.value;if(!s){loading.value=false;error.value='没有可用高程数据';return}
- try{const raw=await fetchAsset(resource(s),props.token,abort.signal);const bin=await raw.arrayBuffer();if(n!==generation)return;if(bin.byteLength!==s.width*s.height*2)throw Error('高程数据尺寸不一致');const v=new DataView(bin);const arr=new Uint16Array(s.width*s.height);for(let i=0;i<arr.length;i++)arr[i]=v.getUint16(i*2,true);grid.value=arr;loading.value=false;await nextTick();render()}
+ try{const raw=await fetchAsset(resource(s),props.token,abort.signal);const bin=await raw.arrayBuffer();if(n!==generation)return;const floats=s.heightmap_format==='float32_le',bytes=floats?4:2;if(bin.byteLength!==s.width*s.height*bytes)throw Error('高程数据尺寸不一致');const v=new DataView(bin);const arr=floats?new Float32Array(s.width*s.height):new Uint16Array(s.width*s.height);for(let i=0;i<arr.length;i++)arr[i]=floats?v.getFloat32(i*4,true):v.getUint16(i*2,true);grid.value=arr;loading.value=false;await nextTick();render()}
  catch(e){if(n===generation&&!(e instanceof DOMException&&e.name==='AbortError')){error.value=e instanceof Error?e.message:'地形加载失败';loading.value=false}}
 }
-function render2d(){let s=scale.value,a=grid.value,c=raster.value;if(!s||!a||!c)return;c.width=s.width;c.height=s.height;let ctx=c.getContext('2d');if(!ctx)return;const data=ctx.createImageData(s.width,s.height);for(let i=0;i<a.length;i++){let col=colorAt(a[i]);col.convertLinearToSRGB();data.data[i*4]=Math.round(col.r*255);data.data[i*4+1]=Math.round(col.g*255);data.data[i*4+2]=Math.round(col.b*255);data.data[i*4+3]=a[i]===s.nodata_value?0:255}ctx.putImageData(data,0,0)}
+function validElevation(v:number,s:TerrainScale){return Number.isFinite(v)&&v!==s.nodata_value}
+function render2d(){let s=scale.value,a=grid.value,c=raster.value;if(!s||!a||!c)return;c.width=s.width;c.height=s.height;let ctx=c.getContext('2d');if(!ctx)return;const data=ctx.createImageData(s.width,s.height);for(let i=0;i<a.length;i++){let col=colorAt(validElevation(a[i],s)?a[i]:s.elevation_min);col.convertLinearToSRGB();data.data[i*4]=Math.round(col.r*255);data.data[i*4+1]=Math.round(col.g*255);data.data[i*4+2]=Math.round(col.b*255);data.data[i*4+3]=validElevation(a[i],s)?255:0}ctx.putImageData(data,0,0)}
 function setup3d(){
  let s=scale.value,a=grid.value,c=canvas.value,el=stage.value;if(!s||!a||!c||!el)return
  try{renderer=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor('#101923');renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap
  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.1,2000);camera.position.set(112,95,125);controls=new OrbitControls(camera,c);controls.enableDamping=true;controls.dampingFactor=.12;controls.target.set(0,6,0);controls.minDistance=32;controls.maxDistance=600;controls.maxPolarAngle=Math.PI/2-.03;controls.saveState()
- const baseW=120, baseH=baseW*s.extent_height_m/s.extent_width_m,step=Math.max(1,Math.ceil(Math.max(s.width,s.height)/160)), cols=Math.ceil((s.width-1)/step)+1, rows=Math.ceil((s.height-1)/step)+1
+ const baseW=120, baseH=baseW*s.extent_height_m/s.extent_width_m,step=Math.max(1,Math.ceil(Math.max(s.width,s.height)/200)), cols=Math.ceil((s.width-1)/step)+1, rows=Math.ceil((s.height-1)/step)+1
  let geo=new THREE.PlaneGeometry(baseW,baseH,cols-1,rows-1);geo.rotateX(-Math.PI/2)
- const pos=geo.attributes.position as THREE.BufferAttribute;const heights=new Float32Array(pos.count);const colors=new Float32Array(pos.count*3)
+ const pos=geo.attributes.position as THREE.BufferAttribute;const heights=new Float32Array(pos.count);const colors=new Float32Array(pos.count*3);const valid=new Uint8Array(pos.count)
  const mScale=baseW/s.extent_width_m;const exaggerated=Math.min(Math.max(s.vertical_exaggeration||1,1),14)
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-  const point=j*cols+i;const x=Math.min(i*step,s.width-1),y=Math.min(j*step,s.height-1);let h=a[y*s.width+x];if(h===s.nodata_value)h=s.elevation_min||0
+  const point=j*cols+i;const x=Math.min(i*step,s.width-1),y=Math.min(j*step,s.height-1);let h=a[y*s.width+x];valid[point]=validElevation(h,s)?1:0;if(!valid[point])h=s.elevation_min||0
   heights[point]=Math.max(0,(h-s.elevation_min)*mScale*exaggerated);const color=colorAt(h);colors.set([color.r,color.g,color.b],point*3);pos.setY(point,useReduced?heights[point]:0)
  }
+ const original=geo.index?.array; if(original){const indices:number[]=[];for(let i=0;i<original.length;i+=3){const a=original[i],b=original[i+1],c=original[i+2];if(valid[a]&&valid[b]&&valid[c])indices.push(a,b,c)}geo.setIndex(indices)}
  geo.setAttribute('color',new THREE.BufferAttribute(colors,3));geo.computeVertexNormals()
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide,flatShading:false});mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;mesh.scale.y=enhance.value?enhancementFactor.value:1;scene.add(mesh)
  const gridHelper=new THREE.GridHelper(Math.max(baseW,baseH)*1.2,12,'#34465b','#34465b');gridHelper.position.y=-.3;scene.add(gridHelper)
@@ -73,8 +75,8 @@ onMounted(load);onBeforeUnmount(()=>{generation++;abort?.abort();destroy()})
 </script>
 <template>
  <div class="result-pane terrain-pane">
-  <div class="result-heading"><button class="btn ghost" @click="$emit('back')"><ArrowLeft :size="16"/>返回原图</button><h2><Mountain :size="19"/> 立体地形</h2><span class="tag demo-tag" v-if="demo">程序生成 DEM 示例</span></div>
-  <div class="terrain-controls"><div class="segmented"><button v-for="s in terrain.scales" :key="s.scale_id" :aria-pressed="id===s.scale_id" :class="{active:id===s.scale_id}" @click="id=s.scale_id">{{names[s.scale_id]??s.scale_id}} {{Math.round(s.extent_width_m/1000)}} km</button></div><div class="segmented"><button :aria-pressed="mode==='2d'" :class="{active:mode==='2d'}" @click="mode='2d'"><MapIcon :size="15"/>二维</button><button :aria-pressed="mode==='3d'" :class="{active:mode==='3d'}" @click="mode='3d'"><Box :size="15"/>三维</button></div></div>
+  <div class="result-heading"><button class="btn ghost" @click="$emit('back')"><ArrowLeft :size="16"/>返回原图</button><h2><Mountain :size="19"/> 立体地形</h2><span class="tag demo-tag" v-if="demo">程序生成 DEM 示例</span><span v-else class="tag">真实 Copernicus DSM</span></div>
+  <div class="terrain-controls"><div v-if="terrain.scales.length>1" class="segmented"><button v-for="s in terrain.scales" :key="s.scale_id" :aria-pressed="id===s.scale_id" :class="{active:id===s.scale_id}" @click="id=s.scale_id">{{names[s.scale_id]??s.scale_id}} {{Math.round(s.extent_width_m/1000)}} km</button></div><div class="segmented"><button :aria-pressed="mode==='2d'" :class="{active:mode==='2d'}" @click="mode='2d'"><MapIcon :size="15"/>二维</button><button :aria-pressed="mode==='3d'" :class="{active:mode==='3d'}" @click="mode='3d'"><Box :size="15"/>三维</button></div></div>
   <div ref="stage" class="terrain-stage">
     <div v-if="loading" class="asset-state"><span class="loader"/>按需读取高程数据…</div>
     <div v-else-if="!grid" class="asset-state">{{error}} <button class="btn ghost" @click="load">重试</button></div>
@@ -85,6 +87,6 @@ onMounted(load);onBeforeUnmount(()=>{generation++;abort?.abort();destroy()})
     <span v-if="error&&grid" class="map-notice">{{error}}</span>
   </div>
   <div class="terrain-footer"><div class="legend"><span v-for="s in stops" :key="s.elevation_m"><i :style="{background:s.color}"/>{{s.elevation_m}}m</span></div><label class="toggle" v-if="mode==='3d'"><input type="checkbox" v-model="lighting"/>光照 / 阴影</label><label class="toggle" v-if="mode==='3d'"><input type="checkbox" v-model="enhance"/>增强起伏</label><span class="small dim"><Move :size="13"/> 左键旋转 · 右键平移 · 滚轮</span></div>
-  <p class="inline-note"><Info :size="15"/>高程范围 {{scale?.elevation_min}}–{{scale?.elevation_max}} m · 分辨率 {{Math.round(scale?.resolution_m||0)}} m。垂直夸张 ×{{((scale?.vertical_exaggeration||1)*(enhance?enhancementFactor:1)).toFixed(1)}}（仅显示高度）。局部坐标系；照片拍摄点不一定在中心，不是单目重建。</p>
+  <p class="inline-note"><Info :size="15"/>高程范围 {{Math.round(scale?.elevation_min??0)}}–{{Math.round(scale?.elevation_max??0)}} m · 网格间距 {{Math.round(scale?.resolution_m||0)}} m<span v-if="scale?.source_resolution_m"> · 原始数据 {{scale.source_resolution_m}} m</span>。垂直夸张 ×{{((scale?.vertical_exaggeration||1)*(enhance?enhancementFactor:1)).toFixed(1)}}（仅显示高度）。局部坐标系；照片拍摄点不一定在中心，不是单目重建。</p>
  </div>
 </template>

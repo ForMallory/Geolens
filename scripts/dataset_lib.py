@@ -135,10 +135,25 @@ def polygon(poly: Any, w:int, h:int, where:str) -> None:
     area=abs(sum(poly[i][0]*poly[(i+1)%len(poly)][1]-poly[(i+1)%len(poly)][0]*poly[i][1] for i in range(len(poly))))/2
     require(area>0, f"{where}: degenerate polygon")
 
+def validate_runs(obj: dict, where: str) -> None:
+    if "mask_runs" not in obj:
+        return
+    x1,y1,x2,y2=obj["bbox"]
+    require(all(type(v) is int for v in obj["bbox"]),where+": mask bbox integer")
+    total=(x2-x1)*(y2-y1);runs=obj["mask_runs"]
+    require(isinstance(runs,list) and len(runs)%2==0 and len(runs)>0,where+": invalid mask runs")
+    last=0;area=0
+    for start,length in zip(runs[::2],runs[1::2]):
+        require(type(start) is int and type(length) is int and start>=last and length>0 and start+length<=total,where+": invalid mask run")
+        last=start+length;area+=length
+    if "area_pixels" in obj: require(area==obj["area_pixels"],where+": mask area mismatch")
+
 def geometry(obj: dict,w:int,h:int,where:str) -> None:
     kind=obj.get("geometry_type")
     require(kind in ("bbox","polygon"), f"{where}: unsupported geometry_type")
     bbox(obj.get("bbox"),w,h,where+".bbox")
+    validate_runs(obj,where)
+    for poly in obj.get("polygons",[]): polygon(poly,w,h,where+".polygons")
     if kind=="polygon":
         poly=obj.get("polygon")
         polygon(poly,w,h,where+".polygon")
@@ -161,7 +176,7 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
     require(root.is_dir() and not root.is_symlink(), f"{root}: invalid directory")
     # Check every candidate file before reading or copying; no symlink, special
     # file, metadata sidecar or arbitrary executable may enter protected storage.
-    allowed={".json",".png",".webp",".jpg",".jpeg",".u16"}
+    allowed={".json",".png",".webp",".jpg",".jpeg",".u16",".f32",".glb"}
     total=0
     count=0
     for p in root.rglob("*"):
@@ -206,7 +221,7 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
     matching=indexed(read("matching"),"match_id","matching")
 
     for k,d in detections.items():
-        require(d.get("target_id") in targets,f"detections.{k}: target not found")
+        require(d.get("target_id") in targets or (m["data_type"]!="demo" and d.get("target_id") is None and d.get("interactive") is False),f"detections.{k}: target not found")
         bbox(d.get("bbox"),w,h,"detection.bbox")
         score(d.get("score"),"detection.score")
         integer(d.get("class_id"),"detection.class_id",0,65535)
@@ -231,7 +246,9 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
                 require(not im.getexif(),"instance PNG metadata")
                 im.load()
                 require(im.getbbox() is not None,"instance PNG empty")
-        else: raise DatasetError("instance mask_format must be polygon or png (RLE via adapter)")
+        elif i.get("mask_format")=="rle":
+            validate_runs(i,"instance.mask");require(bool(i.get("mask_runs")),"instance mask runs missing")
+        else: raise DatasetError("instance mask_format must be polygon, png or rle")
     sem=object_(read("semantic_classes"),"semantic_classes")
     require((sem.get("image_width"),sem.get("image_height"))==(w,h),"semantic image size mismatch")
     ensure_id(sem.get("segmentation_id"),"semantic.segmentation_id")
@@ -257,10 +274,11 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
         require(reg.get("target_id") in targets,"semantic region target unknown")
         if reg.get("polygon"): polygon(reg["polygon"],w,h,"semantic.region")
     for k,o in ocr.items():
-        require(o.get("target_id") in targets,"ocr target unknown")
+        require(o.get("target_id") in targets or (m["data_type"]!="demo" and o.get("target_id") is None),"ocr target unknown")
         polygon(o.get("polygon"),w,h,"ocr.polygon")
         for fld in ("recognized_text","language","translation","model_name","model_version"): text_(o.get(fld),"ocr."+fld)
-        for fld in ("detection_score","recognition_score","language_score"): score(o.get(fld),"ocr."+fld)
+        for fld in ("detection_score","recognition_score","language_score"):
+            if m["data_type"]=="demo" or o.get(fld) is not None: score(o.get(fld),"ocr."+fld)
     for k,c in classification.items():
         require(c.get("target_id") in targets,"classification target unknown")
         for fld in ("category","predicted_label","score_type","model_name","model_version"): text_(c.get(fld),"classification."+fld)
@@ -268,7 +286,7 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
     for k,c in knowledge.items():
         for fld in ("category","label","title","description","uncertainty","knowledge_source","review_status","score_type"):
             text_(c.get(fld),"knowledge."+fld)
-        score(c.get("score"),"knowledge.score")
+        if m["data_type"]=="demo" or c.get("score") is not None: score(c.get("score"),"knowledge.score")
         object_(c.get("professional_attributes"),"knowledge.professional_attributes")
         for fld in ("methods","related_methods"):
             require(bool(array_(c.get(fld),"knowledge."+fld)),"knowledge: missing methods")
@@ -293,12 +311,12 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
             seen_match.add((a,b))
         lc=integer(f.get("local_match_count"),"matching.local_match_count",0,1000000)
         ic=integer(f.get("inlier_count"),"matching.inlier_count",0,lc)
-        require(ic==len(pairs),"displayed pairs must be inlier pairs")
+        require(ic==len(pairs) if f.get("geometric_verification") else not pairs,"matching: lines require verified inlier pairs")
         ratio=finite(f.get("inlier_ratio"),"matching.inlier_ratio",0,1)
         require(abs(ratio-(ic/lc if lc else 0))<0.015,"matching inlier ratio inconsistent")
         verified=boolean(f.get("geometric_verification"),"matching.geometric_verification")
         require((verified and ic>=4) or (not verified and not pairs),"matching: lines require reliable geometric verification")
-        score(f.get("similarity_score"),"matching.similarity_score")
+        finite(f.get("similarity_score"),"matching.similarity_score",-1 if m["data_type"]!="demo" else 0,1)
         for fld in ("similarity_metric","matching_method","model_name","model_version"): text_(f.get(fld),"matching."+fld)
     for tid,t in targets.items():
         if t["inspect_available"]: require(t["knowledge_id"] in knowledge,f"{tid}: unknown clue")
@@ -308,20 +326,23 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
 
     terrain=object_(read("terrain"),"terrain")
     scales=indexed(terrain.get("scales"),"scale_id","terrain.scales")
-    if m["terrain_available"]: require({"local","regional","macro"}<=set(scales),"terrain must include 3 scales")
+    if m["terrain_available"]: require(({"local","regional","macro"} if m["data_type"]=="demo" else {"regional"})<=set(scales),"terrain scales missing")
+    if terrain.get("photo_mesh"):
+        pm=object_(terrain["photo_mesh"],"photo_mesh");raw=safe_path(root,pm.get("resource"),"photo_mesh").read_bytes();require(len(raw)>=28 and struct.unpack_from("<4sII",raw)==(b"glTF",2,len(raw)),"invalid GLB header")
     for sid,s in scales.items():
         tw=integer(s.get("width"),"terrain.width",2,1024); th=integer(s.get("height"),"terrain.height",2,1024)
-        require(s.get("heightmap_format")=="uint16_le","terrain format must be little-endian uint16 meters")
-        require(s.get("elevation_unit")=="m" and s.get("nodata_value")==65535,"terrain unit/nodata mismatch")
+        fmt=s.get("heightmap_format");require(fmt in ("uint16_le","float32_le"),"terrain format must be little-endian uint16 or float32 meters")
+        require(s.get("elevation_unit")=="m" and ((fmt=="uint16_le" and s.get("nodata_value")==65535) or (fmt=="float32_le" and s.get("nodata_value") is None)),"terrain unit/nodata mismatch")
         ew=finite(s.get("extent_width_m"),"terrain.extent_width_m",1,1000000)
         eh=finite(s.get("extent_height_m"),"terrain.extent_height_m",1,1000000)
         res=finite(s.get("resolution_m"),"terrain.resolution_m",0.01,1000000)
-        require(abs(res-ew/(tw-1))<max(.01,res*.02) and abs(res-eh/(th-1))<max(.01,res*.02),"terrain resolution mismatch")
+        denw,denh=(tw-1,th-1) if fmt=="uint16_le" else (tw,th)
+        require(abs(res-ew/denw)<max(.01,res*.02) and abs(res-eh/denh)<max(.01,res*.02),"terrain resolution mismatch")
         raw=safe_path(root,s.get("heightmap_resource"),"terrain.heightmap").read_bytes()
-        require(len(raw)==tw*th*2,"terrain binary length mismatch")
-        elev=[i[0] for i in struct.iter_unpack("<H",raw) if i[0]!=65535]
+        require(len(raw)==tw*th*(2 if fmt=="uint16_le" else 4),"terrain binary length mismatch")
+        elev=[i[0] for i in struct.iter_unpack("<H" if fmt=="uint16_le" else "<f",raw) if (i[0]!=65535 if fmt=="uint16_le" else math.isfinite(i[0]))]
         require(bool(elev),"terrain has no valid elevation")
-        require(min(elev)==s.get("elevation_min") and max(elev)==s.get("elevation_max"),"terrain min/max mismatch")
+        require(abs(min(elev)-s.get("elevation_min"))<.001 and abs(max(elev)-s.get("elevation_max"))<.001,"terrain min/max mismatch")
         for fld in ("mesh_parameters","color_mapping"):
             object_(s.get(fld),"terrain."+fld)
         finite(s.get("vertical_exaggeration"),"terrain.vertical_exaggeration",0.1,100)
@@ -337,7 +358,7 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
     for fld in ("image","references","dem","maps","models"): require(fld in sources,"sources."+fld+" missing")
     src=object_(sources["image"],"sources.image")
     for fld in ("source_url","license","author","processing"): text_(src.get(fld),"sources.image."+fld)
-    require(bool(array_(sources["references"],"sources.references")),"sources references empty")
+    require(bool(array_(sources["references"],"sources.references")) or m["data_type"]!="demo","sources references empty")
     for s in sources["references"]:
         s=object_(s,"sources.reference")
         for fld in ("source_url","license","author","processing"): text_(s.get(fld),"sources.reference."+fld)

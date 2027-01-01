@@ -27,6 +27,8 @@ def main():
     if not available:
         call([sys.executable,'scripts/validate_dataset.py','--source','datasets/demo'])
         call([sys.executable,'scripts/import_dataset.py','--source','datasets/demo','--storage',storage])
+    if (ROOT/"datasets/pilot").is_dir():
+        call([sys.executable,"scripts/install_pilot.py","--source","datasets/pilot","--storage",storage])
     # A custom private storage location still requires public maps.
     if storage!=ROOT/'storage':
         dest=storage/'maps'

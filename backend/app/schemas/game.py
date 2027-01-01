@@ -47,6 +47,9 @@ class InteractiveTarget(BaseModel):
     geometry_type: str
     bbox: list[float] | None = None
     polygon: list[list[float]] | None = None
+    polygons: list[list[list[float]]] | None = None
+    mask_runs: list[int] | None = None
+    area_pixels: int | None = None
     inspect_available: bool
     match_available: bool
     priority: int | float | None = None
@@ -107,6 +110,7 @@ class ReviewView(BaseModel):
     tool_usage: list[ToolUsage]
     explanation: str
     provenance: Any
+    technical_effects: list[dict[str, Any]] = Field(default_factory=list)
 
 class TutorialView(ReviewView):
     answer: dict[str, Any]

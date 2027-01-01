@@ -14,7 +14,7 @@ import {useOverlays} from '../composables/useOverlays'
 import {game,openGame,unlock,submitGuess,nextQuestion,errText,refreshReview} from '../stores/game'
 import type {Review,Clue,Match,Terrain,Target,Position,Score} from '../types'
 const MatchPanel=defineAsyncComponent(()=>import('../components/MatchPanel.vue'))
-const TerrainPanel=defineAsyncComponent(()=>import('../components/TerrainPanel.vue'))
+const TerrainPanel=defineAsyncComponent(()=>import('../components/TerrainExperience.vue'))
 const router=useRouter(),route=useRoute(),tutorial=computed(()=>!!route.meta.tutorial)
 type Tool='inspect'|'match'|'terrain'
 const tutorialData=ref<Review|null>(null),tutorialLoading=ref(false),tutorialError=ref(''),tutorialInspections=ref<Clue[]>([]),tutorialMatches=ref<Match[]>([]),tutorialTerrain=ref<Terrain|null>(null),tutorialScore=ref<Score|null>(null),step=ref(0),stepDone=ref(true)
@@ -85,7 +85,7 @@ watch(()=>space.moveVersion,n=>{if(tutorial.value&&step.value===7&&n>moveStart)s
 function completeTutorial(){if(!tutorial.value||step.value!==9||!stepDone.value)return;space.score=null;router.push('/')}
 function advance(){if(!tutorial.value||!stepDone.value)return;if(step.value===9)completeTutorial();else step.value++}
 async function loadTutorial(){tutorialLoading.value=true;tutorialError.value='';try{tutorialData.value=await request<Review>('/tutorial');if(!tutorialData.value.question)throw Error('新手示例数据缺失')}catch(e){tutorialError.value=errText(e)}finally{tutorialLoading.value=false}}
-async function init(){if(tutorial.value)await loadTutorial();else{await openGame();if(game.session?.status==='finished')router.replace('/summary')}}
+async function init(){if(tutorial.value)await loadTutorial();else{await openGame(route.query.new==='1');if(route.query.new==='1')router.replace('/play');if(game.session?.status==='finished')router.replace('/summary')}}
 function resetUI(){manual.value=null;pin.value=reviewed.value;message.value='';selected.value=null;activeTool.value=null;focusTool.value='inspect';lastAnalysisFocus.value='inspect';view.value='photo';clue.value=null;match.value=null;guess.value=null;pending.value=null;autoConfirm.value=false;layers.value=['detections'];dialogError.value='';dialCollapsed.value=false}
 watch(()=>question.value?.question_id,resetUI)
 onMounted(init)
@@ -100,7 +100,7 @@ function focusChanged(id:string){
  if(was==='submit'&&pin.value&&!reviewed.value&&id!=='submit'){returnPhoto();focusTool.value=id}
 }
 function select(t:Target){
- if(!canSelect.value||reviewed.value)return
+ if(!canSelect.value||(reviewed.value&&!['inspect','match'].includes(activeTool.value??'')))return
  manual.value=t.target_id.startsWith('manual:')?t:null;selected.value=t;message.value=''
  if(tutorial.value&&step.value===1){
   if(t.inspect_available&&t.match_available)stepDone.value=true
@@ -141,10 +141,10 @@ function chooseTarget(kind:'inspect'|'match',t:Target){
  selected.value=t
  if(kind==='inspect'){
   const known=hasClue(t);if(known){clue.value=known;view.value='inspect';markToolDone(kind);return}
-  if(!t.inspect_available){if(inspections.value.length){selectClue(inspections.value[0]);return}message.value='该目标暂无鉴定资料，请选择其他对象';return}
+  if(!t.inspect_available){message.value='该目标暂无鉴定资料，请选择其他对象';return}
  }else{
   const known=hasMatch(t);if(known){match.value=known;view.value='match';markToolDone(kind);return}
-  if(!t.match_available){if(matches.value.length){selectMatch(matches.value[0]);return}message.value='该目标暂无比较资料，请选择其他对象';return}
+  if(!t.match_available){message.value='该目标暂无比较资料，请选择其他对象';return}
  }
  if(!freeTool(kind)&&remaining.value<cost(kind)){message.value='剩余点数不足';return}
  openConfirm(kind,t)
@@ -210,13 +210,13 @@ function selectClue(c:Clue){clue.value=c;selected.value=question.value?.interact
 function selectMatch(m:Match){selected.value=question.value?.interactive_targets.find(t=>t.target_id===m.source_target_id)??null;results.value=false;pin.value=false;match.value=m;view.value='match';activeTool.value='match';markToolDone('match')}
 const currentAnnotations=computed(()=>reviewed.value?review.value?.annotations??{}:{})
 const annotatedTargets=computed<Target[]>(()=>{
- if(!reviewed.value||!question.value)return [...(question.value?.interactive_targets??[]),...(manual.value?[manual.value]:[])]
+ if(!reviewed.value||!question.value||((activeTool.value==='inspect'||activeTool.value==='match')&&view.value==='photo'))return [...(question.value?.interactive_targets??[]),...(manual.value?[manual.value]:[])]
  const result:Target[]=[]
  for(const key of ['detections','instances','ocr']){
  if(!layers.value.includes(key))continue
  const arr=currentAnnotations.value[key] as any[]|undefined
  for(const [i,obj] of (arr??[]).entries()){const polygon=obj.polygon??(Array.isArray(obj.mask)?obj.mask:obj.mask?.polygon);const bbox=obj.bbox??(polygon?.length?[Math.min(...polygon.map((p:number[])=>p[0])),Math.min(...polygon.map((p:number[])=>p[1])),Math.max(...polygon.map((p:number[])=>p[0])),Math.max(...polygon.map((p:number[])=>p[1]))]:null);if(!bbox)continue
- result.push({target_id:String(obj.target_id??obj.detection_id??obj.instance_id??obj.ocr_id??(key+'-'+i)),label:obj.class_name??obj.recognized_text,geometry_type:polygon?'polygon':'bbox',bbox,polygon,inspect_available:false,match_available:false})
+ result.push({target_id:String(obj.target_id??obj.detection_id??obj.instance_id??obj.ocr_id??(key+'-'+i)),label:obj.class_name??obj.recognized_text,geometry_type:polygon?'polygon':'bbox',bbox,polygon,polygons:obj.polygons,mask_runs:obj.mask_runs,area_pixels:obj.area_pixels,inspect_available:false,match_available:false})
  }
  }
  return result
@@ -242,12 +242,12 @@ const overlays=useOverlays(overlayPaths,token)
    <Transition name="fold">
     <section v-show="!pin&&!results" class="scene center spatial-scene" :class="{wide:view==='match'||view==='terrain'||view==='annotations',insight:view==='inspect',original:view==='photo','tutorial-focus':tutorial&&canPhoto}" :style="view==='photo'?photoStyle:undefined" :inert="!canPhoto">
      <div v-show="view==='photo'" class="original-photo" :inert="tutorial&&![0,1,2,3,5,6,8,9].includes(step)">
-      <ImageCanvas :key="question.question_id" :image="question.image" :token="token" :targets="annotatedTargets" :selected-id="selected?.target_id" :interactive="!reviewed" :selectable="canSelect" frameless :show-all="reviewed" :overlay-images="overlays" @select="select"/>
+      <ImageCanvas :key="question.question_id" :image="question.image" :token="token" :targets="annotatedTargets" :selected-id="selected?.target_id" :interactive="!reviewed||activeTool==='inspect'||activeTool==='match'" :selectable="canSelect" frameless :show-all="reviewed&&!activeTool" :overlay-images="overlays" @select="select"/>
      </div>
-     <div v-if="view==='inspect'&&clue" class="insight-view result-pane"><header class="result-heading"><button class="btn ghost" @click="returnPhoto"><ArrowLeft :size="16"/>返回原图</button><h2>点击推理</h2></header><div v-if="inspections.length>1" class="tool-history"><button v-for="c in inspections" :key="c.knowledge_id" :class="{active:clue?.knowledge_id===c.knowledge_id}" @click="selectClue(c)">{{c.title||c.label}}</button></div><CluePanel :clue="clue" :image="question.image" :target="selected??undefined" :token="token" :demo="demo"/></div>
-     <div v-if="view==='match'&&match"><div v-if="matches.length>1" class="tool-history"><button v-for="(m,i) in matches" :key="m.match_id" :class="{active:match?.match_id===m.match_id}" @click="selectMatch(m)">参考图 {{i+1}}</button></div><MatchPanel :key="match.match_id" :match="match" :image="question.image" :token="token" @back="returnPhoto"/></div>
+     <div v-if="view==='inspect'&&clue" class="insight-view result-pane"><header class="result-heading"><button class="btn ghost" @click="returnPhoto"><ArrowLeft :size="16"/>返回原图</button><h2>点击推理</h2></header><div v-if="inspections.length>1&&!reviewed" class="tool-history"><button v-for="c in inspections" :key="c.knowledge_id" :class="{active:clue?.knowledge_id===c.knowledge_id}" @click="selectClue(c)">{{c.title||c.label}}</button></div><CluePanel :clue="clue" :image="question.image" :target="selected??undefined" :token="token" :demo="demo"/></div>
+     <div v-if="view==='match'&&match"><div v-if="matches.length>1&&!reviewed" class="tool-history"><button v-for="(m,i) in matches" :key="m.match_id" :class="{active:match?.match_id===m.match_id}" @click="selectMatch(m)">参考图 {{i+1}}</button></div><MatchPanel :key="match.match_id" :match="match" :demo="demo" :image="question.image" :token="token" @back="returnPhoto"/></div>
      <TerrainPanel v-if="view==='terrain'&&terrain" :terrain="terrain" :token="token" :demo="demo" @back="returnPhoto"/>
-     <div v-if="view==='annotations'&&reviewed" class="result-pane"><header class="result-heading"><button class="btn ghost" @click="returnPhoto"><ArrowLeft :size="16"/>返回原图</button><h2>算法标注</h2></header><ReviewLayers v-if="review" v-model="layers" :annotations="currentAnnotations"/><details v-if="review?.provenance" class="provenance"><summary>来源与许可 · 模型版本</summary><pre>{{JSON.stringify(review.provenance,null,2)}}</pre></details></div>
+     <div v-if="view==='annotations'&&reviewed" class="result-pane"><header class="result-heading"><button class="btn ghost" @click="returnPhoto"><ArrowLeft :size="16"/>返回原图</button><h2>算法标注</h2></header><ImageCanvas :image="question.image" :token="token" :targets="annotatedTargets" :overlay-images="overlays" :interactive="false" show-all label="实际算法图层"/><ReviewLayers v-if="review" v-model="layers" :annotations="currentAnnotations"/><details v-if="review?.provenance" class="provenance"><summary>来源与许可 · 模型版本</summary><pre>{{JSON.stringify(review.provenance,null,2)}}</pre></details></div>
      <button v-if="view==='photo'" class="photo-collapse" type="button" aria-label="收起照片" :disabled="!canCollapse" @click.stop="collapsePhoto"><Minus :size="20"/></button>
     </section>
    </Transition>
@@ -269,7 +269,7 @@ const overlays=useOverlays(overlayPaths,token)
    <div v-if="globalError&&!pending" class="spatial-message glass" role="alert">{{globalError}} <button v-if="reviewed" @click="refreshReview">重试</button></div>
    <section v-if="score&&results" class="center glass spatial-report" :class="{'tutorial-focus':tutorial&&step===9}" :inert="tutorial&&step!==9">
     <button v-if="!tutorial||step===9" class="disc glass collapse" aria-label="收起结果" @click="results=false;pin=false;view='photo'"><X/></button>
-    <ScorePanel :score="score" :demo="tutorial" :last="roundIndex+1===totalQuestions" :pending="uiBusy" :hide-next="tutorial" :explanation="review?.explanation" @next="goNext"/>
+    <ScorePanel :score="score" :demo="tutorial" :last="roundIndex+1===totalQuestions" :pending="uiBusy" :hide-next="tutorial"  :technical-effects="review?.technical_effects" :explanation="review?.explanation" @next="goNext"/>
    </section>
   </template>
   <ConfirmDialog :open="!!pending&&!autoConfirm" :title="dialogTitle" :message="dialogMessage" :confirm-text="dialogConfirm" :busy="uiBusy" :error="dialogError" @cancel="closeConfirm" @confirm="confirm">

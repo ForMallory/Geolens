@@ -7,8 +7,8 @@ from urllib.parse import quote
 from ..core.config import Settings
 from ..core.errors import fail
 
-ASSET_KEYS = {"path","url","mask","mask_path","image_path","resource","heightmap_resource","semantic_resource"}
-ASSET_SUFFIXES = {".webp",".png",".jpeg",".jpg",".gif",".bin",".u16",".npy",".rle",".tif",".tiff"}
+ASSET_KEYS = {"path","url","mask","mask_path","image_path","resource","heightmap_resource","semantic_resource","overlay_path"}
+ASSET_SUFFIXES = {".webp",".png",".jpeg",".jpg",".gif",".bin",".u16",".npy",".rle",".tif",".tiff",".f32",".glb"}
 BLOCKED_FILENAMES = {"answer.json","sources.json","manifest.json"}
 
 def safe_relative(root: Path, relative: str) -> Path:
@@ -109,7 +109,7 @@ class Package:
         return bool(self.manifest.get("terrain_available",self.files.get("terrain")))
 
     def question(self, remaining_ep: int, base: str):
-        fields = ("target_id","geometry_type","bbox","polygon","inspect_available","match_available","priority")
+        fields = ("target_id","geometry_type","bbox","polygon","polygons","mask_runs","area_pixels","inspect_available","match_available","priority")
         targets = [{k:t[k] for k in fields if k in t} for t in self.targets]
         return {"schema_version":str(self.manifest.get("schema_version","1.0")),
                 "question_id":self.question_id,"image":urls(self.image,base),
@@ -125,7 +125,7 @@ class Package:
         knowledge_id = target.get("knowledge_id")
         for clue in self.json_file("knowledge",[]):
             if clue.get("knowledge_id") == knowledge_id:
-                return {**clue, **{k:target[k] for k in ("target_id","geometry_type","bbox","polygon") if k in target}}
+                return {**clue, **{k:target[k] for k in ("target_id","geometry_type","bbox","polygon","polygons","mask_runs","area_pixels") if k in target}}
         fail(503,"dataset_unavailable","鉴定资源不可用，未扣除 EP。")
 
     def match(self,target_id):

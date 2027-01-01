@@ -957,6 +957,51 @@
             ],
             "title": "Polygon"
           },
+          "polygons": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Polygons"
+          },
+          "mask_runs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mask Runs"
+          },
+          "area_pixels": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Pixels"
+          },
           "inspect_available": {
             "type": "boolean",
             "title": "Inspect Available"
@@ -1223,6 +1268,14 @@
           },
           "provenance": {
             "title": "Provenance"
+          },
+          "technical_effects": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Technical Effects"
           }
         },
         "type": "object",
@@ -1602,6 +1655,14 @@
           },
           "provenance": {
             "title": "Provenance"
+          },
+          "technical_effects": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Technical Effects"
           },
           "answer": {
             "additionalProperties": true,

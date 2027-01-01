@@ -178,3 +178,12 @@ body{font-family:"Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif}
 @media(min-width:1060px){.stage:not(.tools-folded) .scene.original{width:min(calc(100vw - var(--fan-width)*2 - 108px),var(--photo-height),1150px)}}
 .dial-option.activated,.dial-option.focused{text-shadow:none}
 @media(min-width:481px){.tool-wheel:not(.dial-collapsed) .dial-fold{top:max(8px,calc(50% - var(--card-gap)*3.3))}}
+/* Real inference preview: technical results rather than a long geographic essay. */
+.real-tech-review{max-height:32dvh;overflow:auto;display:grid;gap:6px;padding:8px;border:1px solid currentColor}
+.real-tech-review h3{font-size:14px;margin:0 0 3px}.real-tech-review div{display:grid;gap:2px;border-bottom:1px dashed #888;padding-bottom:5px}
+.real-tech-review small{font-size:11px;line-height:1.4}.real-tech-review b{font-size:12px}
+.stage .clue-crop{max-width:200px;max-height:118px}
+.real-terrain-tabs{display:flex;justify-content:center;margin:0 0 7px}.real-terrain-tabs button{min-height:40px;flex:1;max-width:240px}
+.real-tech-review{grid-template-columns:repeat(2,minmax(0,1fr));max-height:34dvh}
+.real-tech-review h3{grid-column:1/-1}.real-tech-review div{min-width:0}
+@media(max-width:500px){.real-tech-review{grid-template-columns:minmax(0,1fr);max-height:26dvh}}

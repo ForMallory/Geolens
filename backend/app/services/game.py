@@ -86,6 +86,19 @@ class GameService:
             if not rows:
                 fail(503,"dataset_not_ready","请先导入模拟或真实题库。")
             count = max(1,min(count or self.settings.question_count,len(rows)))
+            real=[row for row in rows if json.loads(row["manifest_json"]).get("data_mode") in ("model_inference","human_verified")]
+            if real:
+                # Mix categories instead of always beginning with the same city.
+                import random
+                buckets={}
+                for row in real: buckets.setdefault(json.loads(row["manifest_json"]).get("question_type","other"),[]).append(row)
+                for bucket in buckets.values(): random.shuffle(bucket)
+                mixed=[]
+                while any(buckets.values()):
+                    for bucket in buckets.values():
+                        if bucket: mixed.append(bucket.pop())
+                rows=mixed
+                count=min(count,len(rows))
             qids = [row["question_id"] for row in rows[:count]]
             sid,token = secrets.token_urlsafe(24),secrets.token_urlsafe(32)
             conn.execute("INSERT INTO game_sessions(session_id,token_hash,question_ids,created_at,expires_at) VALUES(?,?,?,?,?)",
@@ -207,7 +220,7 @@ class GameService:
                 "inspections":urls(package.all_inspections(),base),"matches":urls(package.all_matches(),base),
                 "terrain":urls(package.terrain(),base) if package.terrain_available else None,
                 "annotations":urls(package.annotations(),base),"tool_usage":usage,
-                "explanation":answer.get("explanation",""),"provenance":package.provenance()}
+                "explanation":answer.get("explanation",""),"technical_effects":answer.get("technical_effects",[]),"provenance":package.provenance()}
 
     def review(self,sid,token,prefix):
         with connection(self.settings) as conn:

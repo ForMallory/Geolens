@@ -4,41 +4,853 @@
   "title": "GeoLens question manifest 1.0",
   "description": "Manifest validation plus definitions for linked JSON records. The offline validator checks cross-file references, binary resources and dimensional consistency.",
   "type": "object",
-  "required": ["schema_version","question_id","is_tutorial","question_type","data_type","image","image_credit","interactive_targets","terrain_available","files"],
+  "required": [
+    "schema_version",
+    "question_id",
+    "is_tutorial",
+    "question_type",
+    "data_type",
+    "image",
+    "image_credit",
+    "interactive_targets",
+    "terrain_available",
+    "files"
+  ],
   "properties": {
-    "schema_version":{"const":"1.0"},
-    "question_id":{"$ref":"#/$defs/id"},
-    "is_tutorial":{"type":"boolean"},
-    "question_type":{"type":"string"},
-    "data_type":{"enum":["demo","model_inference","human_verified"]},
-    "data_mode":{"enum":["demo","model_inference","human_verified"]},
-    "image":{"$ref":"#/$defs/imageAsset"},
-    "image_credit":{"$ref":"#/$defs/credit"},
-    "interactive_targets":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/target"}},
-    "terrain_available":{"type":"boolean"},
-    "files":{"type":"object","required":["detections","instances","semantic","semantic_classes","ocr","classification","knowledge","matching","terrain","answer","sources"],"additionalProperties":{"$ref":"#/$defs/path"}}
+    "schema_version": {
+      "const": "1.0"
+    },
+    "question_id": {
+      "$ref": "#/$defs/id"
+    },
+    "is_tutorial": {
+      "type": "boolean"
+    },
+    "question_type": {
+      "type": "string"
+    },
+    "data_type": {
+      "enum": [
+        "demo",
+        "model_inference",
+        "human_verified"
+      ]
+    },
+    "data_mode": {
+      "enum": [
+        "demo",
+        "model_inference",
+        "human_verified"
+      ]
+    },
+    "image": {
+      "$ref": "#/$defs/imageAsset"
+    },
+    "image_credit": {
+      "$ref": "#/$defs/credit"
+    },
+    "interactive_targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/target"
+      }
+    },
+    "terrain_available": {
+      "type": "boolean"
+    },
+    "files": {
+      "type": "object",
+      "required": [
+        "detections",
+        "instances",
+        "semantic",
+        "semantic_classes",
+        "ocr",
+        "classification",
+        "knowledge",
+        "matching",
+        "terrain",
+        "answer",
+        "sources"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/path"
+      }
+    }
   },
-  "$defs":{
-    "id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"},
-    "path":{"type":"string","pattern":"^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$","description":"Package-relative, no dot or dot-dot segment, symlink or absolute path"},
-    "point":{"type":"array","prefixItems":[{"type":"number","minimum":0},{"type":"number","minimum":0}],"items":false,"minItems":2,"maxItems":2},
-    "bbox":{"type":"array","items":{"type":"number","minimum":0},"minItems":4,"maxItems":4},
-    "polygon":{"type":"array","minItems":3,"items":{"$ref":"#/$defs/point"}},
-    "geometry":{"type":"object","required":["geometry_type","bbox"],"properties":{"geometry_type":{"enum":["bbox","polygon"]},"bbox":{"$ref":"#/$defs/bbox"},"polygon":{"$ref":"#/$defs/polygon"}},"if":{"properties":{"geometry_type":{"const":"polygon"}}},"then":{"required":["polygon"]}},
-    "score":{"type":"number","minimum":0,"maximum":1},
-    "credit":{"type":"object","required":["author","license","license_url"],"properties":{"author":{"type":"string","minLength":1},"license":{"type":"string","minLength":1},"license_url":{"type":"string","minLength":1}}},
-    "imageAsset":{"type":"object","required":["path","width","height"],"properties":{"path":{"$ref":"#/$defs/path"},"width":{"type":"integer","minimum":1,"maximum":10000},"height":{"type":"integer","minimum":1,"maximum":10000},"image_credit":{"$ref":"#/$defs/credit"}}},
-    "target":{"allOf":[{"$ref":"#/$defs/geometry"},{"type":"object","required":["target_id","inspect_available","match_available","priority"],"properties":{"target_id":{"$ref":"#/$defs/id"},"inspect_available":{"type":"boolean"},"match_available":{"type":"boolean"},"knowledge_id":{"$ref":"#/$defs/id"},"match_id":{"$ref":"#/$defs/id"},"priority":{"type":"integer","minimum":0,"maximum":100}}}]},
-    "detection":{"type":"object","required":["detection_id","target_id","class_id","class_name","bbox","score","score_type","model_name","model_version","interactive"],"properties":{"detection_id":{"$ref":"#/$defs/id"},"target_id":{"$ref":"#/$defs/id"},"class_id":{"type":"integer","minimum":0},"class_name":{"type":"string"},"bbox":{"$ref":"#/$defs/bbox"},"score":{"$ref":"#/$defs/score"},"score_type":{"type":"string"},"model_name":{"type":"string"},"model_version":{"type":"string"},"interactive":{"type":"boolean"},"knowledge_id":{"$ref":"#/$defs/id"},"feature_match_id":{"$ref":"#/$defs/id"}}},
-    "instanceMask":{"type":"object","required":["instance_id","target_id","class_name","bbox","mask","mask_format","image_width","image_height","score","model_name","model_version"],"properties":{"instance_id":{"$ref":"#/$defs/id"},"target_id":{"$ref":"#/$defs/id"},"bbox":{"$ref":"#/$defs/bbox"},"mask":{"oneOf":[{"$ref":"#/$defs/path"},{"$ref":"#/$defs/polygon"}]},"mask_format":{"enum":["polygon","png"]},"image_width":{"type":"integer"},"image_height":{"type":"integer"},"score":{"$ref":"#/$defs/score"}}},
-    "semanticMask":{"type":"object","required":["segmentation_id","mask","mask_format","image_width","image_height","classes","interactive_regions","model_name","model_version"],"properties":{"segmentation_id":{"$ref":"#/$defs/id"},"mask":{"$ref":"#/$defs/path"},"mask_format":{"const":"indexed_png"},"classes":{"type":"array","items":{"type":"object","required":["class_id","class_name","color"],"properties":{"class_id":{"type":"integer","minimum":0,"maximum":255},"class_name":{"type":"string"},"color":{"type":"string","pattern":"^#[0-9A-Fa-f]{6}$"}}}},"interactive_regions":{"type":"array"},"overlay_path":{"$ref":"#/$defs/path"}}},
-    "ocr":{"type":"object","required":["ocr_id","target_id","polygon","recognized_text","language","translation","detection_score","recognition_score","language_score","model_name","model_version"],"properties":{"ocr_id":{"$ref":"#/$defs/id"},"target_id":{"$ref":"#/$defs/id"},"polygon":{"$ref":"#/$defs/polygon"},"detection_score":{"$ref":"#/$defs/score"},"recognition_score":{"$ref":"#/$defs/score"},"language_score":{"$ref":"#/$defs/score"}}},
-    "classification":{"type":"object","required":["classification_id","target_id","category","predicted_label","candidate_labels","score","score_type","model_name","model_version"],"properties":{"classification_id":{"$ref":"#/$defs/id"},"target_id":{"$ref":"#/$defs/id"},"candidate_labels":{"type":"array"},"score":{"$ref":"#/$defs/score"}}},
-    "knowledge":{"type":"object","required":["knowledge_id","category","title","label","description","professional_attributes","uncertainty","related_methods","methods","knowledge_source","review_status","score","score_type"],"properties":{"knowledge_id":{"$ref":"#/$defs/id"},"category":{"enum":["language","transport","building","plant","landform"]},"professional_attributes":{"type":"object"},"methods":{"type":"array","items":{"type":"string"}},"related_methods":{"type":"array","items":{"type":"string"}},"score":{"$ref":"#/$defs/score"}}},
-    "featureMatch":{"type":"object","required":["match_id","source_target_id","reference_image_id","reference_image","source_target_geometry","reference_target_geometry","source_keypoints","reference_keypoints","matches","similarity_score","similarity_metric","local_match_count","inlier_count","inlier_ratio","geometric_verification","matching_method","model_name","model_version"],"properties":{"match_id":{"$ref":"#/$defs/id"},"source_target_id":{"$ref":"#/$defs/id"},"reference_image_id":{"$ref":"#/$defs/id"},"reference_image":{"$ref":"#/$defs/imageAsset"},"source_target_geometry":{"$ref":"#/$defs/geometry"},"reference_target_geometry":{"$ref":"#/$defs/geometry"},"source_keypoints":{"type":"array","items":{"$ref":"#/$defs/point"}},"reference_keypoints":{"type":"array","items":{"$ref":"#/$defs/point"}},"matches":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":0}}},"similarity_score":{"$ref":"#/$defs/score"},"local_match_count":{"type":"integer","minimum":0},"inlier_count":{"type":"integer","minimum":0},"inlier_ratio":{"$ref":"#/$defs/score"},"geometric_verification":{"type":"boolean"}}},
-    "terrain":{"type":"object","required":["terrain_id","scale_id","width","height","extent_width_m","extent_height_m","resolution_m","elevation_min","elevation_max","elevation_unit","heightmap_format","heightmap_resource","nodata_value","mesh_parameters","color_mapping","vertical_exaggeration","local_coordinate_system"],"properties":{"terrain_id":{"$ref":"#/$defs/id"},"scale_id":{"enum":["local","regional","macro"]},"width":{"type":"integer","minimum":2,"maximum":1024},"height":{"type":"integer","minimum":2,"maximum":1024},"extent_width_m":{"type":"number","exclusiveMinimum":0},"extent_height_m":{"type":"number","exclusiveMinimum":0},"resolution_m":{"type":"number","exclusiveMinimum":0},"elevation_min":{"type":"integer","minimum":0,"maximum":65534},"elevation_max":{"type":"integer","minimum":0,"maximum":65534},"elevation_unit":{"const":"m"},"heightmap_format":{"const":"uint16_le"},"heightmap_resource":{"$ref":"#/$defs/path"},"nodata_value":{"const":65535},"mesh_parameters":{"type":"object"},"color_mapping":{"type":"object"},"vertical_exaggeration":{"type":"number","exclusiveMinimum":0},"local_coordinate_system":{"const":"local_xyz"}}},
-    "groundTruth":{"type":"object","required":["latitude","longitude","label","explanation"],"properties":{"latitude":{"type":"number","minimum":-90,"maximum":90},"longitude":{"type":"number","minimum":-180,"maximum":180},"label":{"type":"string"},"explanation":{"type":"string"}}},
-    "sourceCredit":{"type":"object","required":["source_url","author","license","processing"],"properties":{"source_url":{"type":"string"},"author":{"type":"string"},"license":{"type":"string"},"license_url":{"type":"string"},"processing":{"type":"string"}}},
-    "dataProvenance":{"type":"object","required":["data_provenance","image","references","dem","maps","models","review_status"],"properties":{"data_provenance":{"enum":["demo","model_inference","human_verified"]},"image":{"$ref":"#/$defs/sourceCredit"},"references":{"type":"array","items":{"$ref":"#/$defs/sourceCredit"}},"dem":{"type":"object"},"maps":{"type":"object"},"models":{"type":"array"},"review_status":{"type":"string"}}}
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$",
+      "description": "Package-relative, no dot or dot-dot segment, symlink or absolute path"
+    },
+    "point": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "number",
+          "minimum": 0
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "bbox": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "polygon": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/point"
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "required": [
+        "geometry_type",
+        "bbox"
+      ],
+      "properties": {
+        "geometry_type": {
+          "enum": [
+            "bbox",
+            "polygon"
+          ]
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "polygon": {
+          "$ref": "#/$defs/polygon"
+        },
+        "polygons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/polygon"
+          }
+        },
+        "mask_runs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Exact row-major bbox-local start,length pairs."
+        },
+        "area_pixels": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "if": {
+        "properties": {
+          "geometry_type": {
+            "const": "polygon"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "polygon"
+        ]
+      }
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "credit": {
+      "type": "object",
+      "required": [
+        "author",
+        "license",
+        "license_url"
+      ],
+      "properties": {
+        "author": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license_url": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "imageAsset": {
+      "type": "object",
+      "required": [
+        "path",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "image_credit": {
+          "$ref": "#/$defs/credit"
+        }
+      }
+    },
+    "target": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/geometry"
+        },
+        {
+          "type": "object",
+          "required": [
+            "target_id",
+            "inspect_available",
+            "match_available",
+            "priority"
+          ],
+          "properties": {
+            "target_id": {
+              "$ref": "#/$defs/id"
+            },
+            "inspect_available": {
+              "type": "boolean"
+            },
+            "match_available": {
+              "type": "boolean"
+            },
+            "knowledge_id": {
+              "$ref": "#/$defs/id"
+            },
+            "match_id": {
+              "$ref": "#/$defs/id"
+            },
+            "priority": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        }
+      ]
+    },
+    "detection": {
+      "type": "object",
+      "required": [
+        "detection_id",
+        "target_id",
+        "class_id",
+        "class_name",
+        "bbox",
+        "score",
+        "score_type",
+        "model_name",
+        "model_version",
+        "interactive"
+      ],
+      "properties": {
+        "detection_id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "class_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "class_name": {
+          "type": "string"
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "score": {
+          "$ref": "#/$defs/score"
+        },
+        "score_type": {
+          "type": "string"
+        },
+        "model_name": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "interactive": {
+          "type": "boolean"
+        },
+        "knowledge_id": {
+          "$ref": "#/$defs/id"
+        },
+        "feature_match_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "instanceMask": {
+      "type": "object",
+      "required": [
+        "instance_id",
+        "target_id",
+        "class_name",
+        "bbox",
+        "mask_format",
+        "image_width",
+        "image_height",
+        "score",
+        "model_name",
+        "model_version"
+      ],
+      "properties": {
+        "instance_id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "mask": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/path"
+            },
+            {
+              "$ref": "#/$defs/polygon"
+            }
+          ]
+        },
+        "mask_format": {
+          "enum": [
+            "polygon",
+            "png",
+            "rle"
+          ]
+        },
+        "image_width": {
+          "type": "integer"
+        },
+        "image_height": {
+          "type": "integer"
+        },
+        "score": {
+          "$ref": "#/$defs/score"
+        },
+        "mask_runs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Exact row-major bbox-local start,length pairs."
+        },
+        "polygons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/polygon"
+          }
+        },
+        "area_pixels": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "semanticMask": {
+      "type": "object",
+      "required": [
+        "segmentation_id",
+        "mask",
+        "mask_format",
+        "image_width",
+        "image_height",
+        "classes",
+        "interactive_regions",
+        "model_name",
+        "model_version"
+      ],
+      "properties": {
+        "segmentation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "mask": {
+          "$ref": "#/$defs/path"
+        },
+        "mask_format": {
+          "const": "indexed_png"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "class_id",
+              "class_name",
+              "color"
+            ],
+            "properties": {
+              "class_id": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "class_name": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              }
+            }
+          }
+        },
+        "interactive_regions": {
+          "type": "array"
+        },
+        "overlay_path": {
+          "$ref": "#/$defs/path"
+        }
+      }
+    },
+    "ocr": {
+      "type": "object",
+      "required": [
+        "ocr_id",
+        "target_id",
+        "polygon",
+        "recognized_text",
+        "language",
+        "translation",
+        "detection_score",
+        "recognition_score",
+        "language_score",
+        "model_name",
+        "model_version"
+      ],
+      "properties": {
+        "ocr_id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "polygon": {
+          "$ref": "#/$defs/polygon"
+        },
+        "detection_score": {
+          "$ref": "#/$defs/score"
+        },
+        "recognition_score": {
+          "$ref": "#/$defs/score"
+        },
+        "language_score": {
+          "$ref": "#/$defs/score"
+        }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "required": [
+        "classification_id",
+        "target_id",
+        "category",
+        "predicted_label",
+        "candidate_labels",
+        "score",
+        "score_type",
+        "model_name",
+        "model_version"
+      ],
+      "properties": {
+        "classification_id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "candidate_labels": {
+          "type": "array"
+        },
+        "score": {
+          "$ref": "#/$defs/score"
+        }
+      }
+    },
+    "knowledge": {
+      "type": "object",
+      "required": [
+        "knowledge_id",
+        "category",
+        "title",
+        "label",
+        "description",
+        "professional_attributes",
+        "uncertainty",
+        "related_methods",
+        "methods",
+        "knowledge_source",
+        "review_status",
+        "score",
+        "score_type"
+      ],
+      "properties": {
+        "knowledge_id": {
+          "$ref": "#/$defs/id"
+        },
+        "category": {
+          "enum": [
+            "language",
+            "transport",
+            "building",
+            "plant",
+            "landform"
+          ]
+        },
+        "professional_attributes": {
+          "type": "object"
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related_methods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "score": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/score"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "featureMatch": {
+      "type": "object",
+      "required": [
+        "match_id",
+        "source_target_id",
+        "reference_image_id",
+        "reference_image",
+        "source_target_geometry",
+        "reference_target_geometry",
+        "source_keypoints",
+        "reference_keypoints",
+        "matches",
+        "similarity_score",
+        "similarity_metric",
+        "local_match_count",
+        "inlier_count",
+        "inlier_ratio",
+        "geometric_verification",
+        "matching_method",
+        "model_name",
+        "model_version"
+      ],
+      "properties": {
+        "match_id": {
+          "$ref": "#/$defs/id"
+        },
+        "source_target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "reference_image_id": {
+          "$ref": "#/$defs/id"
+        },
+        "reference_image": {
+          "$ref": "#/$defs/imageAsset"
+        },
+        "source_target_geometry": {
+          "$ref": "#/$defs/geometry"
+        },
+        "reference_target_geometry": {
+          "$ref": "#/$defs/geometry"
+        },
+        "source_keypoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "reference_keypoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "similarity_score": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "local_match_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inlier_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inlier_ratio": {
+          "$ref": "#/$defs/score"
+        },
+        "geometric_verification": {
+          "type": "boolean"
+        }
+      }
+    },
+    "terrain": {
+      "type": "object",
+      "required": [
+        "terrain_id",
+        "scale_id",
+        "width",
+        "height",
+        "extent_width_m",
+        "extent_height_m",
+        "resolution_m",
+        "elevation_min",
+        "elevation_max",
+        "elevation_unit",
+        "heightmap_format",
+        "heightmap_resource",
+        "nodata_value",
+        "mesh_parameters",
+        "color_mapping",
+        "vertical_exaggeration",
+        "local_coordinate_system"
+      ],
+      "properties": {
+        "terrain_id": {
+          "$ref": "#/$defs/id"
+        },
+        "scale_id": {
+          "enum": [
+            "local",
+            "regional",
+            "macro"
+          ]
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 1024
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 1024
+        },
+        "extent_width_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "extent_height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "resolution_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "elevation_min": {
+          "type": "number"
+        },
+        "elevation_max": {
+          "type": "number"
+        },
+        "elevation_unit": {
+          "const": "m"
+        },
+        "heightmap_format": {
+          "enum": [
+            "uint16_le",
+            "float32_le"
+          ]
+        },
+        "heightmap_resource": {
+          "$ref": "#/$defs/path"
+        },
+        "nodata_value": {
+          "enum": [
+            65535,
+            null
+          ]
+        },
+        "mesh_parameters": {
+          "type": "object"
+        },
+        "color_mapping": {
+          "type": "object"
+        },
+        "vertical_exaggeration": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "local_coordinate_system": {
+          "const": "local_xyz"
+        }
+      }
+    },
+    "groundTruth": {
+      "type": "object",
+      "required": [
+        "latitude",
+        "longitude",
+        "label",
+        "explanation"
+      ],
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "label": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      }
+    },
+    "sourceCredit": {
+      "type": "object",
+      "required": [
+        "source_url",
+        "author",
+        "license",
+        "processing"
+      ],
+      "properties": {
+        "source_url": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "license_url": {
+          "type": "string"
+        },
+        "processing": {
+          "type": "string"
+        }
+      }
+    },
+    "dataProvenance": {
+      "type": "object",
+      "required": [
+        "data_provenance",
+        "image",
+        "references",
+        "dem",
+        "maps",
+        "models",
+        "review_status"
+      ],
+      "properties": {
+        "data_provenance": {
+          "enum": [
+            "demo",
+            "model_inference",
+            "human_verified"
+          ]
+        },
+        "image": {
+          "$ref": "#/$defs/sourceCredit"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceCredit"
+          }
+        },
+        "dem": {
+          "type": "object"
+        },
+        "maps": {
+          "type": "object"
+        },
+        "models": {
+          "type": "array"
+        },
+        "review_status": {
+          "type": "string"
+        }
+      }
+    }
   }
 }
