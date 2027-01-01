@@ -88,6 +88,10 @@ class GameService:
             count = max(1,min(count or self.settings.question_count,len(rows)))
             real=[row for row in rows if json.loads(row["manifest_json"]).get("data_mode") in ("model_inference","human_verified")]
             if real:
+                v3=[row for row in real if json.loads(row["manifest_json"]).get("dataset_revision")=="v3"]
+                if len(v3)==200:
+                    real=v3 if count==200 else [row for row in v3 if row["question_id"]!="v3_0150"]
+                elif v3:real=[row for row in real if json.loads(row["manifest_json"]).get("dataset_revision")!="v3"] or rows
                 # Mix categories instead of always beginning with the same city.
                 import random
                 buckets={}
@@ -217,10 +221,10 @@ class GameService:
     def full_review(self,package,base,score,usage,ep):
         answer=package.answer()
         return {"question":package.question(ep,base),"score":score,
-                "inspections":urls(package.all_inspections(),base),"matches":urls(package.all_matches(),base),
+                "inspections":urls(package.all_inspections(review=True),base),"matches":urls(package.all_matches(review=True),base),
                 "terrain":urls(package.terrain(),base) if package.terrain_available else None,
                 "annotations":urls(package.annotations(),base),"tool_usage":usage,
-                "explanation":answer.get("explanation",""),"technical_effects":answer.get("technical_effects",[]),"provenance":package.provenance()}
+                "explanation":answer.get("explanation",""),"review_variants":answer.get("review_variants",{}),"technical_effects":answer.get("technical_effects",[]),"provenance":package.provenance()}
 
     def review(self,sid,token,prefix):
         with connection(self.settings) as conn:
@@ -269,12 +273,22 @@ class GameService:
                     "average_error_km":round(sum(s["distance_km"] for s in results)/len(results),2) if results else None,
                     "results":results,"tool_stats":stats,"remaining_ep_total":sum(s["remaining_ep"] for s in results)}
 
+    def tutorial_package(self,conn):
+        # Deliberately whitelist a single real V3 practice question. It is
+        # public in the tutorial and must not make other game assets public.
+        row=conn.execute("SELECT * FROM dataset_questions WHERE question_id=?",("v3_0150",)).fetchone()
+        if row is not None:
+            package=Package(row,self.settings)
+            if package.manifest.get("dataset_revision")=="v3" and package.terrain_available and any(t.get("inspect_available") and t.get("match_available") for t in package.targets):
+                return package
+        rows=dataset_rows(conn,True)
+        return Package(rows[0],self.settings) if rows else None
+
     def tutorial(self,prefix):
         with connection(self.settings) as conn:
-            rows=dataset_rows(conn,True)
-            if not rows:
+            package=self.tutorial_package(conn)
+            if package is None:
                 fail(503,"tutorial_not_ready","请先导入新手示例。")
-            package=Package(rows[0],self.settings)
             result=self.full_review(package,f"{prefix}/api/v1/tutorial/assets/{package.question_id}",None,[],100)
             return {**result,"answer":package.answer(),"free":True}
 
@@ -296,10 +310,9 @@ class GameService:
 
     def tutorial_asset(self,qid,path):
         with connection(self.settings) as conn:
-            rows=dataset_rows(conn,True)
-            if not rows or rows[0]["question_id"]!=qid:
+            package=self.tutorial_package(conn)
+            if package is None or package.question_id!=qid:
                 fail(404,"asset_not_found","资源不存在或无权访问。")
-            package=Package(rows[0],self.settings)
             allowed=asset_paths(package.image)|asset_paths(package.all_inspections())|asset_paths(package.all_matches())|asset_paths(package.annotations())
             if package.terrain_available:
                 allowed|=asset_paths(package.terrain())

@@ -1,0 +1,21 @@
+{
+  "instance_question": "v3_0024",
+  "targets": 114,
+  "clue_source": "vlm_visual_draft",
+  "instance_match_geometry": false,
+  "unavailable_status": "unassigned_or_not_meaningful_category",
+  "review_ms": 222.0,
+  "page_errors": [],
+  "local_http_errors": [],
+  "semantic_question": "v3_0024",
+  "semantic_geometry": false,
+  "semantic_page_errors": [],
+  "semantic_local_http_errors": [],
+  "tutorial_question": "v3_0150",
+  "tutorial_mode": "model_inference",
+  "tutorial_model_data": true,
+  "tutorial_paid_requests": [],
+  "tutorial_page_errors": [],
+  "tutorial_local_http_errors": [],
+  "screenshots": 14
+}

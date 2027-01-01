@@ -186,7 +186,7 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
         if p.is_file():
             require(p.suffix.lower() in allowed and p.stat().st_size<=MAX_FILE,f"{root}: unsupported or oversized file")
             total+=p.stat().st_size; count+=1
-    require(count<=300 and total<=150*1024*1024,f"{root}: package size/file count limit exceeded")
+    require(count<=1600 and total<=150*1024*1024,f"{root}: package size/file count limit exceeded")
 
     m=object_(load_json(root,"manifest.json","manifest"),"manifest")
     require(m.get("schema_version")==SCHEMA_VERSION,"manifest: unsupported schema_version")
@@ -196,6 +196,9 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
     boolean(m.get("terrain_available"),"manifest.terrain_available")
     require(m.get("data_type") in {"demo","model_inference","human_verified"},"manifest: invalid data_type")
     require(m.get("data_mode",m["data_type"])==m["data_type"],"manifest: data_mode disagrees with data_type")
+    if m.get("dataset_revision")=="v3":
+        require(re.fullmatch(r"v3_[0-9]+",qid) and m["data_type"]=="model_inference" and not m["is_tutorial"],"V3 question identity invalid")
+        require(m.get("v3_source_group_id")=="raw_"+qid[3:] and re.fullmatch(r"[a-f0-9]{64}",m.get("v3_source_sha256","")),"V3 source identity invalid")
     cr=object_(m.get("image_credit"),"manifest.image_credit")
     for f in ("author","license","license_url"): text_(cr.get(f),"manifest.image_credit."+f)
     w,h=image_dimensions(root,m.get("image"),"manifest.image")
@@ -323,6 +326,10 @@ def validate_manifest(root: Path) -> tuple[dict,str]:
         if t["match_available"]:
             require(t["match_id"] in matching,f"{tid}: unknown match")
             require(matching[t["match_id"]]["source_target_id"]==tid,f"{tid}: match target mismatch")
+            if m.get("dataset_revision")=="v3":
+                f=matching[t["match_id"]]
+                require(f.get("reference_is_crop") is True,"V3 reference must be cropped")
+                require(all(f["source_target_geometry"].get(k)==t.get(k) for k in ("bbox","mask_runs","area_pixels","polygons")),"V3 matching source geometry mismatch")
 
     terrain=object_(read("terrain"),"terrain")
     scales=indexed(terrain.get("scales"),"scale_id","terrain.scales")
@@ -405,7 +412,7 @@ CREATE TABLE IF NOT EXISTS dataset_image_hashes (
 );
 """
 
-def import_dataset(source: Path, storage: Path, *, dry_run: bool=False) -> list[dict]:
+def import_dataset(source: Path, storage: Path, *, dry_run: bool=False, allow_v3_upgrade: bool=False, trusted_private_stage: bool=False) -> list[dict]:
     validated=validate_source(source)
     storage=storage.resolve()
     db=storage/"geolens.sqlite3"
@@ -414,7 +421,7 @@ def import_dataset(source: Path, storage: Path, *, dry_run: bool=False) -> list[
     # Existing IDs and identical image bytes are rejected; production imports do not overwrite.
     def check_conflicts(conn):
         tables={r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        ids=set(); hashes=set()
+        ids=set(); hashes=set(); legacy=set(); nonlegacy=set()
         if "dataset_questions" in tables:
             ids={r[0] for r in conn.execute("SELECT question_id FROM dataset_questions")}
             existing_tutorial=conn.execute("SELECT COUNT(*) FROM dataset_questions WHERE is_tutorial=1").fetchone()[0]
@@ -422,13 +429,15 @@ def import_dataset(source: Path, storage: Path, *, dry_run: bool=False) -> list[
             # New importer hashes exist; calculate old imported row image hashes if absent.
             for row in conn.execute("SELECT package_dir,manifest_json FROM dataset_questions"):
                 old=json.loads(row[1]); p=protected/row[0]/old["image"]["path"]
-                if p.is_file(): hashes.add(hashlib.sha256(p.read_bytes()).hexdigest())
+                if p.is_file():
+                    oldsha=hashlib.sha256(p.read_bytes()).hexdigest(); hashes.add(oldsha)
+                    (legacy if old["question_id"].startswith("pilot_") else nonlegacy).add(oldsha)
         if "dataset_image_hashes" in tables:
             hashes.update(r[0] for r in conn.execute("SELECT image_sha256 FROM dataset_image_hashes"))
         for _,m,sha in validated:
             qid=m["question_id"]
             require(qid not in ids and not(protected/qid).exists(),f"duplicate imported question ID {qid}")
-            require(sha not in hashes, f"duplicate imported image {qid}")
+            require(sha not in hashes or (allow_v3_upgrade and m.get("dataset_revision")=="v3" and sha in legacy and sha not in nonlegacy), f"duplicate imported image {qid}")
     if dry_run:
         if db.exists():
             with closing(sqlite3.connect(f"file:{db}?mode=ro",uri=True)) as c, c: check_conflicts(c)
@@ -440,10 +449,17 @@ def import_dataset(source: Path, storage: Path, *, dry_run: bool=False) -> list[
     stage=Path(tempfile.mkdtemp(prefix=".import-",dir=protected))
     conn=None; moved=[]
     try:
-        # Validate the copied snapshot again; never import a mutable source by reference.
+        # Normal imports copy bytes. V3 installer owns its 0700 temporary
+        # source tree and may safely reuse hardlinks to reduce duplicate crops.
+        # Cross-volume installations transparently fall back to copying.
+        def private_link(src,dst):
+            try: os.link(src,dst); return dst
+            except OSError:return shutil.copy2(src,dst)
+        require(not trusted_private_stage or allow_v3_upgrade,"trusted staging limited to V3")
+        # Validate the staged snapshot again.
         for src,m,sha in validated:
             target=stage/m["question_id"]
-            shutil.copytree(src,target,symlinks=False)
+            shutil.copytree(src,target,symlinks=False,copy_function=private_link if trusted_private_stage else shutil.copy2)
             mm,ss=validate_manifest(target)
             require(mm==m and ss==sha,"dataset changed while staging")
         conn=sqlite3.connect(db,timeout=15,isolation_level=None)
@@ -454,7 +470,7 @@ def import_dataset(source: Path, storage: Path, *, dry_run: bool=False) -> list[
         for _,m,sha in validated:
             qid=m["question_id"]
             conn.execute("INSERT INTO dataset_questions VALUES (?,?,?,?,?)",(qid,qid,json.dumps(m,ensure_ascii=False,separators=(",",":")),int(m["is_tutorial"]),datetime.now(timezone.utc).isoformat()))
-            conn.execute("INSERT INTO dataset_image_hashes VALUES (?,?)",(sha,qid))
+            conn.execute("INSERT OR IGNORE INTO dataset_image_hashes VALUES (?,?)",(sha,qid))
             dest=protected/qid
             require(not dest.exists(),f"destination collision {qid}")
             os.replace(stage/qid,dest)

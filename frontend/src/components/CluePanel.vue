@@ -3,6 +3,7 @@ import { BookOpen,Info } from 'lucide-vue-next'
 import type {Clue,ImageAsset,Target} from '../types'
 import { computed,ref,watch,onBeforeUnmount,nextTick } from 'vue'
 import {useAsset} from '../composables/useAsset'
+import {clueText,uniqueReward,clueProvenance} from '../composables/evidenceText'
 const props=defineProps<{clue:Clue;image:ImageAsset;token?:string;target?:Target;demo?:boolean}>()
 const crop=ref<HTMLCanvasElement>(), {src}=useAsset(()=>props.image.url,()=>props.token)
 const bbox=computed(()=>props.target?.bbox??(props.clue as any).bbox)
@@ -14,10 +15,14 @@ const method=computed(()=>props.clue.methods?.length?props.clue.methods:props.cl
 </script>
 <template>
   <article class="clue-card">
-    <div class="clue-head"><canvas ref="crop" v-show="bbox" class="clue-crop" aria-label="目标局部图"/><div><div class="eyebrow">{{demo?clue.category+" · ":""}}视觉证据</div><h3>{{clue.title||clue.label}}</h3><span v-if="clue.label&&clue.title!==clue.label" class="small muted">{{clue.label}}</span></div><span v-if="demo" class="tag demo-tag">模拟</span></div>
-    <p>{{clue.description}}</p>
-    <h4 v-if="attrs.length" class="eyebrow">计算机视觉参数</h4><dl v-if="attrs.length" class="attributes"><template v-for="[k,v] in attrs" :key="k"><dt>{{k}}</dt><dd>{{Array.isArray(v)?v.join('、'):typeof v==='object'?JSON.stringify(v):v}}</dd></template></dl>
-    <div class="clue-methods"><span v-if="demo&&typeof clue.score==='number'"><b>{{clue.score.toFixed(2)}}</b> {{clue.score_type||'模型分数'}}</span><span v-for="m in method" :key="m" class="method-chip">{{m}}</span></div>
+    <div class="clue-head"><canvas ref="crop" v-show="bbox" class="clue-crop" aria-label="目标局部图"/><div><div class="eyebrow">{{demo?clue.category+" · ":""}}视觉证据</div><h3>{{clue.recognized_label||clue.title||clue.label}}</h3><span v-if="!clue.recognized_label&&clue.label&&clue.title!==clue.label" class="small muted">{{clue.label}}</span></div><span v-if="demo" class="tag demo-tag">模拟</span></div>
+    <p class="target-hint">{{clueText(clue)}}</p>
+    <p v-if="clueProvenance(clue)" class="clue-provenance" aria-label="线索文本来源">{{clueProvenance(clue)}}</p>
+    <p v-if="uniqueReward(clue)" class="verified-marker" role="status">{{uniqueReward(clue)}}</p>
+    <p v-if="clue.region_type?.includes('semantic')" class="inline-note">语义区域 · 非独立物体实例</p>
+    <h4 v-if="clue.technical_analysis?.length" class="eyebrow">实际计算机视觉参数</h4><ul v-if="clue.technical_analysis?.length" class="technical-facts"><li v-for="(fact,i) in clue.technical_analysis" :key="i">{{fact}}</li></ul>
+    <h4 v-if="attrs.length&&!clue.technical_analysis?.length" class="eyebrow">计算机视觉参数</h4><dl v-if="attrs.length&&!clue.technical_analysis?.length" class="attributes"><template v-for="[k,v] in attrs" :key="k"><dt>{{k}}</dt><dd>{{Array.isArray(v)?v.join('、'):typeof v==='object'?JSON.stringify(v):v}}</dd></template></dl>
+    <div class="clue-methods"><span v-if="(demo||!clue.technical_analysis?.length)&&typeof clue.score==='number'"><b>{{clue.score.toFixed(2)}}</b> {{clue.score_type||'模型分数'}}</span><span v-for="m in method" :key="m" class="method-chip">{{m}}</span></div>
     <p v-if="clue.uncertainty" class="inline-note"><Info :size="14"/>{{clue.uncertainty}}</p>
     <p v-if="clue.knowledge_source" class="source-note"><BookOpen :size="13"/>来源：{{clue.knowledge_source}} · {{clue.review_status}}</p>
   </article>

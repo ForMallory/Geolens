@@ -134,4 +134,11 @@ def map_asset(name: str, request: Request):
             return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"private, no-store"})
     if name.startswith("open_") and name.endswith(".gz"):
         return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"public, max-age=86400"})
-    return file_response(p,False)
+    response=file_response(p,False)
+    # Public map assets can be reused from the browser cache across rounds.
+    # Never cache optional local preview or any session-protected evidence.
+    if name.startswith("dev_"):
+        response.headers["Cache-Control"]="private, no-store"
+    else:
+        response.headers["Cache-Control"]="public, max-age=86400"
+    return response

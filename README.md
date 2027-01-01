@@ -1,107 +1,185 @@
-# GeoLens | 地理推理工作台
+# GeoLens · 地理推理工作台
 
-## 真实题库试跑 · 25 张
+**观察照片，使用计算机视觉证据推断地理位置。**
 
-本次预览新增 25 张公开许可的真实照片（城市、乡村、建筑、山地、沿海各五张）。首次启动或更新后，`python start.py --build` 会自动校验并导入题包（保持原有 SQLite 会话）。开始游戏将优先从真实题库按类别抽题；默认每局五题，可使用环境变量 `GEOLENS_QUESTION_COUNT=25` 检查全套。新手教程仍保留原流程演示。**不需要 GPU、云端模型调用或模型权重**。
+GeoLens 是一个可本地运行的地理推理游戏。玩家观察真实照片、选择实例或语义区域、解锁线索、比较参考图、查看地形，并在地图确认位置。作答后展示真实来源和算法效果。所有主要视觉模型均在离线环境中预计算，网页运行无需 GPU、模型下载、付费 API 或注册。
 
-真实 AutoDL GPU 试跑：1,193 个 SAM2.1 实例候选、2,237 个可选区域、1,480/1,480 条预定 Qwen3-VL 草稿解析成功；保留真值来源，自动对高置信语义和检测冲突作保守处理（20 处）。语义连通区域不是实例；检测/分割分数不是地理概率。视觉相似候选无可靠几何对应时，不展示虚假连线。照片三维为相对深度可见面，限小角度旋转；15 × 15 km 地形来自公开 Copernicus DSM，带有效掩膜。
+[快速开始](#快速开始) · [功能演示](#功能演示) · [技术栈](#技术栈) · [离线模型流程](#离线模型流程) · [数据与验证](#数据与验证) · [模型复用](#模型复用)
 
-`datasets/pilot/` 是用于本地验收的压缩题包，含公开图源和答案；不是隐藏测试集。真正上线应把正式题库保存在后端受保护目录，不在前端发送答案或原始来源地址。模型结果与地理解释仍需人工复核，不能将结构校验通过当作识别准确率。参考图通过实际 DINOv2 检索计算，非同地点证明。
+## 功能演示
 
+以下为本次真实 V3 数据运行截图（不是设计稿、不是第一阶段模拟数据）。
 
+| 主页 | 游戏工作台 |
+|---|---|
+| ![真实首页](docs/screenshots/v3/00-v3-home.jpg) | ![原图工作台](docs/screenshots/v3/01-v3-original.jpg) |
+| **点击推理** | **特征匹配** |
+| ![真实点击推理](docs/screenshots/v3/03-v3-clue.jpg) | ![真实参考匹配](docs/screenshots/v3/04-v3-instance-match.jpg) |
+| **照片三维** | **15×15 km 地形** |
+| ![单图相对深度](docs/screenshots/v3/05-v3-photo-mesh.jpg) | ![区域地形](docs/screenshots/v3/06-v3-regional-terrain.jpg) |
+| **真实新手教程** | **教程的真实几何对应** |
+| ![山地练习照片](docs/screenshots/v3/11-v3-tutorial-photo.jpg) | ![匹配实际内点](docs/screenshots/v3/13-v3-tutorial-match.jpg) |
+| **定位复盘** | **移动端** |
+| ![真实技术复盘](docs/screenshots/v3/07-v3-review.jpg) | ![移动端证据](docs/screenshots/v3/10-v3-mobile-semantic.jpg) |
 
-**观察照片，用视觉证据推断地理位置。** 计算机视觉负责理解，玩家负责推理。
+[全部真实 V3 运行截图](docs/screenshots/v3/) · [V3 真实题库与浏览器验收](docs/v3/ACCEPTANCE.md)
 
-GeoLens 是一个可本地运行的计算机视觉地理推理游戏：5 道固定题目、每题 100 EP，观察、地图与定位免费，三种工具解锁技术线索，提交后开放完整算法复盘。第一阶段使用真实授权照片和明确标注的模拟模型结果；没有在线模型、注册登录、充值、自动预测地点或倒计时。
+- **点击推理**：选择 SAM2.1 实例候选或 SegFormer 语义补充区域，显示识别类别、简洁地理提示和真实计算参数。
+- **特征匹配**：查看独立参考图及相似度；仅在几何验证通过时展示实际对应点，不绘制虚假连线。
+- **立体地形**：照片可见面相对深度网格、局部地形、15 × 15 km 区域 DSM；可旋转、缩放。
+- **确认定位与复盘**：自动收起照片定位地图，确认后提交；复盘展示真实图源、地理线索和各项技术效果。
 
 ## 快速开始
 
-下载本仓库 ZIP 并解压，或执行：
+Python 3.11、Node.js 22、Git（或直接下载 [ZIP](https://github.com/ForMallory/Geolens/archive/refs/heads/main.zip)）。
 
 ```bash
 git clone https://github.com/ForMallory/Geolens.git
 cd Geolens
 conda create -n geolens python=3.11 -y
 conda activate geolens
-conda install -n geolens -c conda-forge nodejs=22 -y
+conda install -c conda-forge nodejs=22 -y
 python -m pip install -r requirements.txt
 python start.py
 ```
 
-浏览器访问 **http://127.0.0.1:8000/**。首次启动会验证并导入六道示例题、安装前端依赖及构建页面，后续启动不会重置会话或 EP；`python start.py --build` 可重新构建。无需 GPU 或密钥。默认附带公开领域的 Natural Earth 国界、一级区划和国名（粗略地理参考、无审图号），无需密钥或再下载。可选 `python start.py --local-map-preview` 本机下载更细的开发参考矢量。开发模式、详细导入与 Nginx/systemd 示例见 [部署指南](docs/DEPLOYMENT.md)。
+访问 <http://127.0.0.1:8000/>。首次启动验证并导入真实题库（约200 MB）、从参考原图生成实际裁剪图、构建前端；需预留约1 GB运行空间，首次导入耗时较长。之后已存在的本地游戏会话不会被清空。更新后使用 `git pull --ff-only origin main`、`python start.py --build`。默认每局5题，开发验收时可通过环境变量 `GEOLENS_QUESTION_COUNT=200` 检查全部题目。
 
-## 如何游玩
+可使用 `python start.py --port 8001` 指定端口。开发模式及服务器配置示例见 [部署指南](docs/DEPLOYMENT.md)。
 
-| 工具 | 每题价格 | 游戏内作用 |
-|---|---:|---|
-| 查看、缩放、拖动与地图 | 0 EP | 在照片上观察可用线索；卫星地图、行政边界叠加、观察定位不限次数 |
-| 点击推理 | 10 EP | 选择目标，解锁识别信息、知识与不确定性 |
-| 特征比较 | 25 EP | 单张参考照片、独立缩放、匹配指标与可验证对应 |
-| 立体地形 | 40 EP | 10 / 50 / 200 km 高程，二维/三维切换、旋转、光照 |
-| 提交与完整复盘 | 0 EP | 滚动到「确认定位」自动收起照片并显示定位预览，移动地图后明确确认坐标；评分与复盘 |
+## 玩法
 
-同一题的已解锁内容免费复看；失败不扣费；刷新后仍保留当前题、点数及状态。定位最高 5,000 分、剩余 EP 每点 10 分，满分 6,000 分；默认5题。定位评分为 `round(5000 * exp(-distance_km / 2000))`（Haversine 距离），难度不区分档位。
-
-## 功能与界面
-
-主页为共享地球、小型黑白错位描边字标与右侧漫画游戏式拨轮卡片。滚动、触屏滑动或方向键切换焦点，点击或 Enter 执行；唯有切换到「确认定位」会自动预览地图，绝不自动提交。游戏页不显示字标和教程入口；原照片保持真实比例，以黑白双层边框和角落网点呈现，查看照片或证据时仅背景地图适度虚化，主体清晰；定位和结果回到清晰地图。右侧拨轮整合点击推理、特征比较、立体地形及确认定位；先选择目标、确认费用后显示证据，已解锁可直接复看，每类证据内部可选择已解锁条目，不另设证据总览。工具栏随时可收起/展开。选中确认定位后立即显示固定中心红图钉与非模态坐标提示，地图仍可拖动和缩放；点「确认当前位置」或再次激活定位项，才出现最后确认对话框。取消不提交；切换至其他工具焦点、点击图钉或「返回照片」恢复原图及背景虚化。复盘时同一拨轮提供已解锁工具、算法标注和结果。页面底部提供 GitHub 源码链接。
-
-新手教程与正式界面共用同一地图及组件，独立练习状态，十步按「下一步」锁定对应操作，隐藏 EP；完成回主页，正式的题号、得分、余额及历史证据均保持。结算与完整算法复盘逻辑不变。
-
-| 主页 | 正式游戏 |
-|---|---|
-| ![主页实际运行](docs/screenshots/comic/home.jpg) | ![原图工作台](docs/screenshots/comic/game.jpg) |
-| 特征比较 | 立体地形 |
-| ![特征比较旋转实测](docs/screenshots/comic/match.jpg) | ![三维地形实测](docs/screenshots/comic/terrain.jpg) |
-| 固定图钉 | 整局结算 |
-| ![图钉定位](docs/screenshots/comic/pin.jpg) | ![整局结算](docs/screenshots/comic/summary.jpg) |
-
-[本次实际验收截图](docs/screenshots/comic/) · [本轮游戏视觉与定位验收记录](docs/COMIC_ACCEPTANCE.md) · [地图图源与授权调研](docs/MAP_SOURCES.md) · [第一阶段历史验收](docs/ACCEPTANCE.md)
+每题100 EP，观察地图与提交均免费。点击推理10 EP、特征匹配25 EP、立体地形40 EP，购买过的证据免费复看；不存在可靠匹配时不会强行扣费。最高定位分5000，剩余EP每点10分，按 Haversine 距离评分。首页有独立新手教程，使用真实 V3 山地题图及真实匹配/地形（练习不消耗正式游戏 EP）；普通随机对局不重复抽取这道已公开答案的教程题，明确请求200题用于全量验收时仍含全库。右侧拨轮支持滚动、键盘和触屏操作，可折叠；照片展开时背景地图模糊，切换定位时恢复清晰地图。
 
 ## 技术栈
 
-- Vue 3 / TypeScript / Vite / Vue Router：组件化 UI、状态管理、响应式交互
-- Canvas / SVG：原图像素坐标映射、框/多边形/蒙版及关键点
-- Three.js / WebGL：真实 DEM 数值三角网格、多尺度视角、光照
-- MapLibre GL JS：全站唯一共享地图，球面到平面连续过渡、卫星影像与行政透明叠加、固定图钉精确反投影、复盘位置展示
-- FastAPI / Pydantic / SQLite / Uvicorn：权威会话、事务扣费、幂等、权限、评分、离线文件服务
+| 模块 | 技术 |
+|---|---|
+| Web UI | Vue 3、TypeScript、Vite、Vue Router |
+| 图像交互 | Canvas / SVG、实例与语义掩膜、像素坐标映射 |
+| 地图 | MapLibre GL JS、真实卫星影像、公开行政图层 |
+| 三维 | Three.js / WebGL、相对深度网格、Copernicus DSM |
+| 服务 | FastAPI、Pydantic、Uvicorn、SQLite |
+| 离线视觉 | SAM2.1、Grounding DINO、SegFormer、RapidOCR、DINOv2、SIFT/RANSAC、Depth Anything V2 |
+| 多模态文字 | Qwen3-VL-4B-Instruct、40类提示工程、证据整理与文本安全筛查 |
+
+## 离线模型流程
+
+本项目不是从零训练一个新的大模型，也没有修改预训练模型权重：以固定版本的多个开源/公开预训练模型执行真实离线推理，并生成可重复使用的地理视觉证据库。
+
+```text
+公开图片 + 题库 manifest                     242 张独立参考图
+         │                                        │
+         ├─ SAM2.1 / Grounding DINO / SegFormer ───┤
+         ├─ RapidOCR（题图文字）                    │
+         ├─ 实例候选 + 语义连通区域                 │
+         ├─ DINOv2 区域描述符 ─── 语义类别约束 + 余弦检索
+         │                              └─ SIFT / RANSAC 核验
+         ├─ Depth Anything V2 ─── 相对深度 + GLB 可见面
+         ├─ Copernicus DSM ────── 局部 / 15×15 km 地形
+         └─ Qwen3-VL + V3.0 规则 ── 可核验文字候选 / 补充证据
+                       │
+                   结构审核与导入
+                       │
+                   GeoLens 网页
+```
+
+### 模型与主要参数
+
+| 模块 | 具体模型 / 方法 | 参数及输出 |
+|---|---|---|
+| 实例候选 | [SAM2.1 hiera tiny](https://huggingface.co/facebook/sam2.1-hiera-tiny/tree/de431c4043854a71d8101e17995dfe596bf101a5) | 点网格参数32、每批16、预测 IoU≥0.78、稳定度≥0.88、无多层裁剪 |
+| 开放词表检测 | [Grounding DINO tiny](https://huggingface.co/IDEA-Research/grounding-dino-tiny/tree/a2bb814dd30d776dcf7e30523b00659f4f141c71) | 框和文本阈值均0.25、标签与候选框 |
+| 语义分割 | [SegFormer B0 ADE20K](https://huggingface.co/nvidia/segformer-b0-finetuned-ade-512-512/tree/489d5cd81a0b59fab9b7ea758d3548ebe99677da) | 像素类别、未覆盖的语义连通区域 |
+| OCR | RapidOCR | 可辨文字、区域、多边形与识别分数 |
+| 区域特征 | [DINOv2 small](https://huggingface.co/facebook/dinov2-small/tree/ed25f3a31f01632728cabb09d1542f84ab7b0056) | L2归一化的区域描述符、同类独立样本余弦排序，Top-5 |
+| 几何验证 | OpenCV SIFT / RANSAC | 双向Lowe比率0.75、3px重投影；至少8内点、内点率≥0.35、源/参考覆盖比≥0.035 |
+| 照片深度 | [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf/tree/5426e4f0f36572d16453bbda7a8389317b1bef99) | 单目相对深度、近视角可见面GLB；不代表测量尺寸 |
+| 地形 | 公开 [Copernicus DEM](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | 局部与15×15km范围，30m/90m来源，根据实际有效掩膜处理 |
+| 文本推理 | [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17) | BF16、SDPA、每批8区域、8路并行、确定性生成；图片与编号局部证据拼图 |
+
+### 文字提示词 V3.0
+
+完整 [最终提示词（40 类）](docs/GeoLens-V3.0.md) 保留原版本及机器输出契约。实际游戏规则包括：
+
+- 车牌只在版式有可靠支持时提供最多大洲级信息，不显示完整号码或国家。
+- 路牌、招牌、品牌解释含义、语种与文字体系，不公布能够直接定位的专名。
+- 植物说明可靠物种/类群及自然分布；宗教建筑只说明宗教类型。交通方向只输出左/右侧或无法可靠判断；天空与阴影仅天气。
+- 特殊地貌在可靠时给出地貌类型及形成环境；电杆、消防栓、建筑等不凭普通外观编造地域标准。
+- 独有地理标志奖励要求照片识别、地域独有性、来源地点三个方面独立核验；未核验则不显示。
+- 游戏提示不提供操作建议，不直接揭露国家或答案；复盘与游戏提示分离。
+
+## 数据与验证
+
+真实题库（非模拟）：200道公开许可照片，另有242张不作为答题图片的独立参考照片。所有原始来源、作者、许可与哈希在数据清单中。用户可用于本地课程验证；这不是隐藏测试集。
+
+实际离线推理在 RTX PRO 6000 Blackwell 96GB、PyTorch 2.8.0 + CUDA 12.8 环境运行。第一个文字生成任务因 JSON 格式不兼容而中断；修复解析、恢复缓存并补跑后，获得如下真实结果：
+
+| 项目 | 实测数量 |
+|---|---:|
+| 题图 / 独立参考图 | 200 / 242 |
+| SAM2.1 实例候选 | 8,021 |
+| 可选择区域（实例 + 语义） | 15,117 |
+| Grounding DINO 检测候选框 | 7,168 |
+| OCR 识别文本区域 | 66 |
+| DINOv2 视觉参考候选（原始 / 展示） | 11,940 / 11,684 |
+| 通过严格二维几何验证的候选 | 2 |
+| 预定VLM文字区域 / 成功解析原始草稿 | 13,490 / 12,771（94.7%） |
+| VLM文字完整题目 | 192 / 200 |
+| 余下8题人工证据整理 | 784个可选区域（719个原计划VLM区域），227个基于图像的补充提示，557个谨慎回退 |
+| 局部 / 15×15km地形 | 200 / 200（区域地形199完整，1题含真实缺失掩膜） |
+| GPU存储数值完整性检查 | 200题，0项错误 |
+
+对已生成文字进一步筛查：160道题共1123个显示文本调整记录（66个针对实际选区的人工核对，其他是规则复述、语义冲突等保守筛查；统计为调整项，不代表准确率）。视觉参考候选中的225处检测/语义冲突经保守门控处理；所有实际测量的几何、技术参数和模型输出计数均与文字修订分离。**自动审核通过不等于模型识别准确率或定位准确率。** 最终展示文本的来源分别为：11,648 个模型草稿经保守筛查、1,350 个视觉证据整理项（227个缺失区域补写＋1,123条展示校订）、2,119 个确定性保守提示。没有足够独立证据触发专属地理标志奖励，故本版奖励核验记录为0。页面显式区分 VLM 生成、视觉证据整理和保守提示。未进行新权重训练，也不将人工补写冒充 GPU 推理。
+
+## 模型复用
+
+[完整 GPU 推理包、公开许可输入、参考图库及复现脚本（data/gpu-kit-v3 分支）](https://github.com/ForMallory/Geolens/tree/data/gpu-kit-v3/GeoLens-GPU)。[下载分支 ZIP](https://github.com/ForMallory/Geolens/archive/refs/heads/data/gpu-kit-v3.zip)。
+
+**输入：** 具有来源与许可的 RGB 图片，及 manifest 中的图片尺寸、SHA256、题目/参考角色与用于复盘的公开地点标注。模型文件从上表固定版本单独获取，遵循各自许可；不重复分发权重。
+
+**输出：** 实例掩膜、检测框、语义图/连通区域、OCR、区域特征与视觉候选、实际几何匹配、单图深度/GLB、公开 DSM 网格及带来源的提示与复盘 JSON。可用于图像分析教学、地理知识线索系统、视觉区域检索和离线游戏交互；不属于自动精确定位服务。
+
+在独立 GPU 环境中下载该分支，进入 `GeoLens-GPU`。RTX 5090 / RTX PRO 6000 使用自带 PyTorch 2.8.0 + CUDA 12.8 或更新兼容镜像；已有正确 CUDA PyTorch 环境不要重复安装旧 CUDA 轮子。
+
+```bash
+python -m venv --system-site-packages .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+HF_HUB_OFFLINE=0 bash run.sh pilot prepare
+bash run.sh pilot vision
+bash run.sh pilot references
+bash run.sh pilot dem
+bash run.sh pilot match
+bash run.sh pilot text
+bash run.sh pilot audit
+```
+
+先测少量真实图片与解析有效率，再使用 `all`，避免配置错误导致高额无效计算。原 GPU 包 README 提供实际依赖、缓存与分阶段命令；网页运行不需要执行这些 GPU 步骤。
 
 ## 项目结构
 
 ```text
-frontend/              Vue 工作台和组件、前端测试
-backend/app/           FastAPI / schema / game / repo / core
-backend/tests/         API、状态、并发、安全与导入集成测试
-backend/openapi.json   OpenAPI 接口文件
-datasets/demo/         1 道指导 + 5 道模拟游戏题（完整包）
-schemas/               版本化题库字段规范
-storage/maps/          公开领域行政图层、离线卫星影像及来源记录
-storage/public/        公共资源占位（不直接挂载）
-storage/protected/     私有运行时题库（不提交实际数据）
-scripts/               题库验证导入、开发地图生成
-deploy/                Nginx 与 systemd 示例
-docs/                  架构、数据、测试、部署指南
-start.py               本机一键启动
+frontend/              Vue 界面、地图、三维和交互测试
+backend/app/           FastAPI 接口、题库、游戏状态与证据权限
+backend/tests/         API、权限、计分与数据导入测试
+datasets/v3/           真实题库包、242张参考照片与裁剪索引
+datasets/demo/         独立教程与历史模拟演示（明确标注）
+datasets/pilot/        25张历史真实试跑（保留回滚）
+storage/maps/          地图资产与图源说明
+scripts/               真实输出转换、题库验证与导入
+docs/                  提示词、截图、架构、部署与测试
+start.py               本地启动入口
 ```
 
-## 导入与接口
+## 限制与改进
 
-```bash
-python scripts/validate_dataset.py --source datasets/demo
-python scripts/import_dataset.py --source datasets/demo --dry-run
-python scripts/import_dataset.py --source datasets/demo
-```
+- 视觉相似度不是地点概率；候选检测与掩膜存在语义冲突，无法保证覆盖照片中的所有实例。2个几何验证通过的匹配仍不能证明同一地点。
+- 地理知识与物种识别依赖可见证据，普通物体或不清楚的选区返回低信息提示。公开图源地点不是现场实测真值；不声称专属特征识别准确率。
+- 地图使用 [公开图源与授权说明](docs/MAP_SOURCES.md) 所列 EOX Sentinel-2 Cloudless 约10m影像和 Natural Earth 简化行政区划；仅作本地教育参考，不是官方审图认证，正式境内公开服务仍需依法合规。卫星影像由浏览器 MapLibre 直接请求图源，跨页面复用同一地图，公开本地地图资产设置24小时 HTTP缓存；玩家私有证据仍禁止公共缓存。远程瓦片缓存遵循提供者响应头，不能保证完全离线或永久缓存。
+- 单目三维只能近似重建照片可见面，15km地形只展示真实有效掩膜，不提供精细建筑屋顶。未做生产服务器部署、并发负载和地理知识逐项人工准确率评估。
 
-同题重复导入会拒绝，已导入可直接启动。新增独立题库包不需要改前端。API 使用 `/api/v1`，OpenAPI 在 http://127.0.0.1:8000/docs。详见 [接口清单](docs/API.md)、[题库规范](docs/DATASET_SCHEMA.md)、[导入操作](docs/DATA_IMPORT.md) 和 [架构](docs/ARCHITECTURE.md)。
-
-## 数据来源 / 合规与限制
-
-- 模拟题库为真实许可照片（各题 `sources.json` 提供出处及许可），手工标注演示框及示例知识、模型分数、匹配与 DEM；不是运行 Grounding DINO、SAM、OCR、DINOv2 等模型的输出。模型分数不是同国概率，模拟地形没有地理配准。答案公开在演示源码，用于开发验收；实际游戏服务不发送锁定材料，正式真实题库应私下保存。
-- 地图默认 EOX Sentinel-2 Cloudless 2025 原生约10m的真实影像，适合建筑群和街区观察（非商业教育许可、无密钥、完整署名）；限制瓦片z14及相机zoom13，不使用屋顶级信息。网络不通时使用 NASA Blue Marble (2004) 16张z2真实瓦片拼接的低精度离线图（含来源哈希）。两处城区影像实际瓦片及CORS已核验，正式境内公开服务仍需依法审图。默认行政叠加使用 Natural Earth 公开领域 China POV 国界、一级行政线和国家名（481/9836/200 个源要素，经0.04°简化；并非官方完整行政数据，不供导航）；无需购买或密钥，来源、许可及哈希可查。未取得正式公开地图审图认证，也未发布商业瓦片。详见 [图源调研](docs/MAP_SOURCES.md)。本地开发数据不是中国官方地图、导航或公开地图合规认证。
-- 不做在线视觉推理、多人排行榜、上传/注册、真实支付。第二阶段用独立 GPU 环境预计算视觉结果，保持离线导入规范。
-- 2核2GB 目标仅设计约束；未在真实生产服务器上部署/基准压测。
-
-## 测试与验收
+## 测试
 
 ```bash
 python -m unittest discover -s backend/tests -v
@@ -110,4 +188,4 @@ npm test
 npm run build
 ```
 
-测试覆盖情况及未完成项见 [本轮游戏视觉与定位验收记录](docs/COMIC_ACCEPTANCE.md)；此前版本记录见 [上一轮扇形拨轮](docs/FAN_ACCEPTANCE.md)、[第一次交互重构](docs/REDESIGN_ACCEPTANCE.md) 和 [第一阶段验收记录](docs/ACCEPTANCE.md)。仅提交本次相关源码、测试和文档，未改现有服务器。
+[V3 最终验收](docs/v3/ACCEPTANCE.md) · [前期验收记录](docs/COMIC_ACCEPTANCE.md) · [地图图源](docs/MAP_SOURCES.md) · [部署指南](docs/DEPLOYMENT.md)

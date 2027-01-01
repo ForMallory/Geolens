@@ -53,3 +53,32 @@ test('satellite and administrative providers require source metadata, with low-r
  assert.equal(open.overlayApproved,false)
  assert.equal(open.overlayCredit,"Natural Earth public domain")
 })
+test('V3 clue reward is stripped from drafts and shown only with verified gate',async()=>{
+ const {clueText,uniqueReward,UNIQUE_REWARD}=await import('../src/composables/evidenceText.ts')
+ const base={description:'实际视觉线索',game_hint:'观测线索 '+UNIQUE_REWARD,unique_marker_verified:false}
+ assert.equal(clueText(base),'观测线索')
+ assert.equal(uniqueReward(base),'')
+ assert.equal(uniqueReward({...base,unique_marker_verified:true}),UNIQUE_REWARD)
+ assert.equal(uniqueReward({...base,unique_marker_verified:'true'}),'')
+})
+test('V3 references distinguish missing and verified geometry without coercing values',async()=>{
+ const {matchState,matchStatusText,unavailableMatchText,formatMetric}=await import('../src/composables/evidenceText.ts')
+ const match={reference_image:{url:'/crop'},similarity_score:0.71,matches:[[0,0]],geometric_verification:false}
+ assert.equal(matchState(match),'visual')
+ assert.equal(matchState({...match,geometric_verification:'true'}),'visual')
+ assert.equal(matchState({...match,geometric_verification:true}),'geometry')
+ assert.equal(matchState({...match,reference_image:null,similarity_score:null}),'none')
+ assert.match(matchStatusText(match),/不绘制连线/)
+ assert.match(unavailableMatchText('too_small_for_feature_crop'),/过小/)
+ assert.equal(formatMetric(null),'—')
+ assert.equal(formatMetric(0),'0.000')
+})
+
+test('V3 clue distinguishes model text, editorial completion, and low-information fallback',async()=>{
+ const {clueProvenance}=await import('../src/composables/evidenceText.ts')
+ assert.match(clueProvenance({text_source:'curated_evidence',game_hint:'石质拱券'}),/非模型生成/)
+ assert.match(clueProvenance({text_source:'vlm_visual_draft',game_hint:'石质拱券'}),/模型生成/)
+ assert.match(clueProvenance({text_source:'vlm_visual_draft',game_hint:'该特征缺乏可靠的地理辨识信息'}),/保守提示/)
+ assert.match(clueProvenance({text_source:'deterministic_evidence_template',game_hint:'图像纹理'}),/保守模板/)
+ assert.equal(clueProvenance({description:'旧版'}),'')
+})

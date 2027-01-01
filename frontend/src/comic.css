@@ -187,3 +187,44 @@ body{font-family:"Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif}
 .real-tech-review{grid-template-columns:repeat(2,minmax(0,1fr));max-height:34dvh}
 .real-tech-review h3{grid-column:1/-1}.real-tech-review div{min-width:0}
 @media(max-width:500px){.real-tech-review{grid-template-columns:minmax(0,1fr);max-height:26dvh}}
+/* V3 evidence: geographic clue first, traceable measurements second. */
+.target-hint{font-size:15px!important;line-height:1.65;overflow-wrap:anywhere}
+.technical-facts{display:grid;gap:5px;padding:0 0 0 18px;margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.clue-card .verified-marker{font-weight:700;border-left:3px solid var(--signal);padding:6px 10px}
+.compare-grid.single-reference{grid-template-columns:minmax(0,1fr)}
+.clue-card .clue-provenance{font-size:12px!important;margin-top:-4px;line-height:1.4;color:#d0d0c6}
+
+/* Evidence HUD: ink/paper speech boxes rather than the former blue glass.
+   Don't recolor the photograph, geometry, satellite layer, or DEM values. */
+.stage .spatial-message.glass{
+ background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:1px;
+ box-shadow:4px 5px 0 #000d,0 0 0 1px var(--paper);backdrop-filter:none;-webkit-backdrop-filter:none;
+ font-weight:750;line-height:1.5;overflow-wrap:anywhere
+}
+.stage .spatial-message[role="alert"]{border-left:5px solid #9f2222;color:#741c1c}
+.stage .spatial-message button{background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:0;padding:6px 9px;margin-left:6px;min-height:34px}
+.stage .spatial-message button:hover:not(:disabled){background:#393a3c}
+.stage .hover-tip,.stage .inline-note{
+ background:#222325;color:var(--paper);border:1px solid #d5d5cb;border-radius:1px;
+ box-shadow:3px 3px 0 #0009
+}
+.stage .hover-tip .blue-dot{background:var(--paper);border-radius:0}
+.stage .hover-tip .btn,.stage .asset-state .btn{border-radius:0;background:var(--ink);color:var(--paper);border:1px solid var(--paper)}
+.stage .hover-tip .btn:hover:not(:disabled),.stage .asset-state .btn:hover:not(:disabled){background:var(--paper);color:var(--ink)}
+.stage .inline-note svg,.stage .photo-label svg,.stage .photo-label span,.stage .result-heading h2 svg,.stage .source-note svg{color:#d5d5cb}
+.stage .method-chip,.stage .tag:not(.demo-tag){background:#303133;color:var(--paper);border:1px solid #77786f;border-radius:1px}
+.stage .demo-tag{background:#303133;color:var(--paper);border:1px dashed #d5d5cb;border-radius:1px}
+.stage .photo-top,.stage .photo-controls{background:#18191b;border-color:#555650}
+.stage .photo-controls .icon-btn{color:var(--paper)}
+.stage .photo-controls .icon-btn:hover:not(:disabled){background:#333537;border-color:#b5b5af}
+.stage .asset-state{color:var(--paper)}
+.stage .confirm-dialog .dialog-heading svg{color:var(--ink)}
+.stage .confirm-dialog .icon-btn{border:1px solid var(--ink);border-radius:0;background:transparent}
+.stage .confirm-dialog .icon-btn:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+.stage .confirm-dialog .btn.primary:disabled,.stage .confirm-dialog .btn.ghost:disabled{opacity:.48;cursor:not-allowed}
+.stage .confirm-dialog input[type="checkbox"]{accent-color:var(--ink)}
+.stage .confirm-dialog :focus-visible,.stage .spatial-message :focus-visible{outline:2px solid #9f2222;outline-offset:3px}
+@media(max-width:600px){.stage .spatial-message button{min-height:44px}.stage .confirm-dialog .icon-btn{min-width:44px;min-height:44px}}
+.stage .attributes dt,.stage .attributes dd,.stage .photo-hint,.stage .photo-label span{color:#deded5}
+.stage .clue-crop{border-color:#b5b5af;border-radius:1px}
+.stage .source-note{color:#c6c6be!important}

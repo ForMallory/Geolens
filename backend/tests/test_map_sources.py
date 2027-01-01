@@ -32,6 +32,7 @@ class MapSourceTests(unittest.TestCase):
                 r=client.get(config["layers"]["satellite_fallback"])
                 self.assertEqual(r.status_code,200)
                 self.assertEqual(r.headers["content-type"],"image/jpeg")
+                self.assertEqual(r.headers["cache-control"],"public, max-age=86400")
                 self.assertEqual(r.content,raw)
     def test_public_domain_admin_overlay_assets(self):
         source=PROJECT_ROOT/"storage/maps"

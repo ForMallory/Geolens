@@ -918,6 +918,28 @@
       },
       "InteractiveTarget": {
         "properties": {
+          "region_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Type"
+          },
+          "match_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Status"
+          },
           "target_id": {
             "type": "string",
             "title": "Target Id"
@@ -1152,6 +1174,24 @@
       },
       "QuestionView": {
         "properties": {
+          "dataset_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Revision"
+          },
+          "match_status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Match Status Counts"
+          },
           "schema_version": {
             "type": "string",
             "title": "Schema Version"
@@ -1209,6 +1249,13 @@
       },
       "ReviewView": {
         "properties": {
+          "review_variants": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Review Variants"
+          },
           "question": {
             "$ref": "#/components/schemas/QuestionView"
           },
@@ -1596,6 +1643,13 @@
       },
       "TutorialView": {
         "properties": {
+          "review_variants": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Review Variants"
+          },
           "question": {
             "$ref": "#/components/schemas/QuestionView"
           },

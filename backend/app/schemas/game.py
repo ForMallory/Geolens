@@ -43,6 +43,8 @@ class ImageAsset(BaseModel):
     height: int
 
 class InteractiveTarget(BaseModel):
+    region_type: str | None = None
+    match_status: str | None = None
     target_id: str
     geometry_type: str
     bbox: list[float] | None = None
@@ -55,6 +57,8 @@ class InteractiveTarget(BaseModel):
     priority: int | float | None = None
 
 class QuestionView(BaseModel):
+    dataset_revision: str | None = None
+    match_status_counts: dict[str,int] = Field(default_factory=dict)
     schema_version: str
     question_id: str
     image: ImageAsset
@@ -101,6 +105,7 @@ class ScoreView(BaseModel):
     review_available: bool = True
 
 class ReviewView(BaseModel):
+    review_variants: dict[str,str] = Field(default_factory=dict)
     question: QuestionView
     score: ScoreView | None
     inspections: list[dict[str, Any]]

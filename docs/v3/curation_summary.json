@@ -1,0 +1,11 @@
+{
+  "groups": 160,
+  "overrides": 1123,
+  "automatic_screening_candidates": {
+    "unsupported_standard": 38,
+    "prompt_copy": 902,
+    "sky_conflict": 152,
+    "flag_guard": 2
+  },
+  "manual": 66
+}

@@ -11,6 +11,7 @@ import ReviewLayers from '../components/ReviewLayers.vue'
 import ScorePanel from '../components/ScorePanel.vue'
 import {request} from '../api/client'
 import {useOverlays} from '../composables/useOverlays'
+import {unavailableMatchText} from '../composables/evidenceText'
 import {game,openGame,unlock,submitGuess,nextQuestion,errText,refreshReview} from '../stores/game'
 import type {Review,Clue,Match,Terrain,Target,Position,Score} from '../types'
 const MatchPanel=defineAsyncComponent(()=>import('../components/MatchPanel.vue'))
@@ -19,7 +20,8 @@ const router=useRouter(),route=useRoute(),tutorial=computed(()=>!!route.meta.tut
 type Tool='inspect'|'match'|'terrain'
 const tutorialData=ref<Review|null>(null),tutorialLoading=ref(false),tutorialError=ref(''),tutorialInspections=ref<Clue[]>([]),tutorialMatches=ref<Match[]>([]),tutorialTerrain=ref<Terrain|null>(null),tutorialScore=ref<Score|null>(null),step=ref(0),stepDone=ref(true)
 const question=computed(()=>tutorial.value?tutorialData.value?.question??null:game.question)
-const demo=computed(()=>tutorial.value||question.value?.data_mode==='demo')
+// Tutorial is a free practice session, not necessarily simulated evidence.
+const demo=computed(()=>question.value?.data_mode==='demo')
 const token=computed(()=>tutorial.value?undefined:game.token)
 const score=computed(()=>tutorial.value?tutorialScore.value:game.score)
 const reviewed=computed(()=>!!score.value||!tutorial.value&&game.session?.status==='review')
@@ -144,7 +146,7 @@ function chooseTarget(kind:'inspect'|'match',t:Target){
   if(!t.inspect_available){message.value='该目标暂无鉴定资料，请选择其他对象';return}
  }else{
   const known=hasMatch(t);if(known){match.value=known;view.value='match';markToolDone(kind);return}
-  if(!t.match_available){message.value='该目标暂无比较资料，请选择其他对象';return}
+  if(!t.match_available){message.value=t.match_status?unavailableMatchText(t.match_status)+' 未消耗 EP。':'该目标暂无比较资料，请选择其他对象';return}
  }
  if(!freeTool(kind)&&remaining.value<cost(kind)){message.value='剩余点数不足';return}
  openConfirm(kind,t)
@@ -269,7 +271,7 @@ const overlays=useOverlays(overlayPaths,token)
    <div v-if="globalError&&!pending" class="spatial-message glass" role="alert">{{globalError}} <button v-if="reviewed" @click="refreshReview">重试</button></div>
    <section v-if="score&&results" class="center glass spatial-report" :class="{'tutorial-focus':tutorial&&step===9}" :inert="tutorial&&step!==9">
     <button v-if="!tutorial||step===9" class="disc glass collapse" aria-label="收起结果" @click="results=false;pin=false;view='photo'"><X/></button>
-    <ScorePanel :score="score" :demo="tutorial" :last="roundIndex+1===totalQuestions" :pending="uiBusy" :hide-next="tutorial"  :technical-effects="review?.technical_effects" :explanation="review?.explanation" @next="goNext"/>
+    <ScorePanel :score="score" :demo="tutorial" :last="roundIndex+1===totalQuestions" :pending="uiBusy" :hide-next="tutorial"  :technical-effects="review?.technical_effects" :explanation="review?.review_variants?.short??review?.explanation" @next="goNext"/>
    </section>
   </template>
   <ConfirmDialog :open="!!pending&&!autoConfirm" :title="dialogTitle" :message="dialogMessage" :confirm-text="dialogConfirm" :busy="uiBusy" :error="dialogError" @cancel="closeConfirm" @confirm="confirm">
