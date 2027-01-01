@@ -1,92 +1,69 @@
-# GeoLens GPU 运行包 V2（357张照片）
+# GeoLens 正式 GPU 数据包 V3.0
 
-**替换上一版 ZIP。无需训练模型，不需要 API Key。** 完整真实输入、离线视觉推理、相对深度3D、多档真实地形、可编辑多版本中文文字和质量检查脚本。用户租GPU自行执行，未在 Dot 云端运行 V2 模型。
+**200张真实题目 + 242张独立真实参考图，40类新文字规则。** 使用固定版本的预训练模型离线推理，不进行模型微调，不需要 API Key，不用重新下载昨天已缓存的六个权重。题库图与参考库严格分离；参考图不能进入游戏题目。图片逐张记录来源、许可、署名、哈希及题目公开地理坐标（坐标未经实地核实）。
 
-## 1. 数据
-- 200张题目候选 + 157张额外参考候选 = 357张独立真实照片。逐张附来源、作者、许可和公开地点标注；坐标不是地面核验值。见 data/manifest.jsonl 与 data/ATTRIBUTIONS.md。
-- 25张小试数据已预处理真实3×3km局部地形（山区5×5km）与15×15km粗地形。15km为167×167网格，约90m采样；24张有效覆盖100%，1张约92.2%（缺失处保留无效掩码）。没有模拟地形。
-- 全量357张用于分割与特征匹配；只给200张题目候选生成照片3D、地形和文字，参考池不必重复生成。25张小试相互匹配，全量重新匹配到157张独立参考池。
-- Natural Earth 1:10m Map Units 统计326张点落入46个地图单元，31张边界/海岸点未严格匹配。按10km距离聚类357张得151簇（200题目照片94簇）；不代表357独立地点或已核验答案。素材偏向亚洲等地区。
-- 游戏作答前不得显示原文件名、真实坐标、答案复盘、确切地址或参考图地理标注。不要公开原始 manifest 作为在线题库答案。CC BY-SA衍生素材遵原许可，保留署名。
+## AutoDL 原实例（推荐）
 
-## 2. 租GPU
-1. AutoDL：https://www.autodl.com/ → 控制台 → 租用实例 → 4090/4090D 24GB ×1，按量，约8核CPU、32GB内存，建议100GB以上可用持久磁盘，选PyTorch CUDA镜像和Python 3.10–3.12。详见 https://www.autodl.com/docs/quick_start/ 。
-2. 阿里云官方 ECS 规格表没有列RTX 4090：可选 PAI DSW 全卡A10 24GB或L20 48GB（库存、价格以控制台为准）。https://help.aliyun.com/zh/pai/create-and-manage-dsw-instances 。
-3. 选择CUDA 12.6兼容驱动，短期按量，不需要多卡或部署网站。先备份结果再停止/释放；关闭浏览器不等于关机。
-4. AutoDL可在**无卡模式**上传、安装、预下载权重（低配小额按量费用，实时以控制台为准），下载后关机并正常GPU开机。https://docs.autodl.com/best_practices/parallel/save_money 。无卡模式不保证重新获卡；若安装内存不足，正常GPU开机安装。
-5. AutoDL数据盘通常为 /root/autodl-tmp，建议在持久数据盘解压运行，防止系统盘不足；其它平台选自己的持久盘。
+先在原来的 **无卡模式** 中进入 /root/autodl-tmp，上传 V3 ZIP 并解压。新旧目录分开，不覆盖之前的文件和 25 张已运行的结果。
 
-## 3. 安装并提前下载权重
-JupyterLab左侧上传 GeoLens_GPU_357_v2.zip，Terminal进入ZIP目录：
+    cd /root/autodl-tmp
+    unzip -q Geolens-data-gpu-kit-v3.zip
+    cd Geolens-data-gpu-kit-v3/GeoLens-GPU
+    bash reuse_autodl_v2.sh
 
-    unzip GeoLens_GPU_357_v2.zip
-    cd GeoLens-GPU
-    python --version
-    bash install.sh
+此命令链接原环境和缓存，离线核对六个模型快照。如果旧目录不同，传入实际旧目录路径。不要删除旧目录。若缓存不存在，应先另行安装准备，不能直接假设模型已存在。
 
-无卡开机时用 SKIP_CUDA_CHECK=1 bash install.sh 替代最后一行；有GPU后用 nvidia-smi 确认。脚本创建.venv，安装官方 PyTorch 2.7.1/torchvision 0.22.1 cu126 及 Transformers 4.57.3 等。PyTorch下载另外占几GB：https://pytorch.org/get-started/previous-versions/ 。
+可先在无卡模式生成地形，降低 GPU 计费时长：
 
-提前下载约9.93GB官方模型权重：
+    bash run.sh all dem
 
-    bash run.sh pilot prepare
+若地形下载超时，可单独重试；网络失败或无覆盖不伪造高程。15×15 km 地形仅约90m粗略网格；不提供屋顶或精确建筑结构。单图相对深度另外在GPU运行。
 
-缓存默认 model_cache/，不要删除。脚本固定实际官方revision，不需要API Key：
-- SAM2.1 Tiny (156MB): https://huggingface.co/facebook/sam2.1-hiera-tiny
-- Grounding DINO Tiny (689MB): https://huggingface.co/IDEA-Research/grounding-dino-tiny
-- SegFormer B0 (15MB): https://huggingface.co/nvidia/segformer-b0-finetuned-ade-512-512
-- DINOv2 Small (88MB): https://huggingface.co/facebook/dinov2-small
-- Depth Anything V2 Small (99MB): https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf
-- Qwen3-VL-4B-Instruct (BF16约8.88GB): https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct
-- RapidOCR CPU 随pip包安装，默认偏中英；OpenCV SIFT/RANSAC随pip安装。
-- Copernicus DSM: https://registry.opendata.aws/copernicus-dem/ ，25张小试两档高程已做好，其余题目获取真实公开瓦片。覆盖不足保留掩码/失败，不伪造。
+随后在控制台关机、按有卡模式开机。进入相同 V3 目录：
 
-如果模型下载失败请检查网络；不要换不可信权重来源。
-
-## 4. 先跑25张
-开启GPU后，进入GeoLens-GPU：
-
+    cd /root/autodl-tmp/Geolens-data-gpu-kit-v3/GeoLens-GPU
     nvidia-smi
-    bash run.sh pilot full
+    HF_HUB_OFFLINE=1 GEOLENS_VLM_PARALLEL=8 GEOLENS_VLM_BATCH=8 bash run.sh all full
 
-25张先看 results/pilot/qa/v2_summary.json。不要套之前仅视觉模型的耗时估计：本版增加Qwen逐批生成，可能几十分钟至数小时，取决于提案数量和生成速度；按实际日志决定全量时长。少量运行确认效果后再全量。
-如果显存不足，SAM_BATCH=8 bash run.sh pilot vision；VLM显存不足，GEOLENS_VLM_BATCH=4 bash run.sh pilot text。默认所有SAM2提案和面积≥0.2%的语义备选区域生成独立VLM文字；更小语义碎片使用真实数据模板，不伪称实例。只想做快速文字小试可运行：
+RTX PRO 6000 96GB 之前实测 8 个并行批次成功；V3 提示与参考图不同，实际速度和显存以运行日志为准。显存不足时将并行数降至4或2，再次执行相同命令断点续跑。如果全量前想做新规则小试：
 
-    GEOLENS_VLM_MAX_FEATURES=12 bash run.sh pilot text
+    HF_HUB_OFFLINE=1 GEOLENS_VLM_PARALLEL=8 bash run.sh pilot full
 
-即每图最多12个显著特征用VLM，其余仍有模板解释。回复普通文本不可视作最终事实，需人工审核。模型解析失败保留原文与模板，重跑text阶段只重试缺失/无效批次。仅修改展示文案不必重复模型。
+pilot 和 all 使用同一个独立参考库；正式模式会复用内容和配置一致的小试文件。旧 v2 结果仅复用同一图片 SHA、同配置的 SAM/语义/OCR/深度/DEM 等；新分割标签、特征匹配及文本应重新生成，不复用旧版文字。
 
-## 5. 全量
-确认25张后，在同目录运行：
+## 分阶段（可重跑）
 
-    bash run.sh all full
+    bash run.sh all vision      # GPU: SAM、目标检测、语义、OCR、DINO及单图相对深度
+    bash run.sh all references  # GPU: 242张参考的视觉特征，不做地形/深度/文本
+    bash run.sh all dem         # CPU: 两尺度公开DSM，不需要GPU
+    bash run.sh all match       # CPU: 真实DINO特征匹配和几何验证
+    bash run.sh all text        # GPU: 40类提示、实际参考图与答案复盘
+    bash run.sh all audit       # CPU: 完整度检查
 
-同配置小试结果（视觉、深度、VLM原始批次）自动复用。不同参考池重新计算匹配和技术统计。断点继续同命令。不要改 SAM_GRID 或阈值后混用旧结果；特意修改参数时先单独备份旧结果并清洗输出目录。GPU/CPU可拆阶段：
+若全量运行途中断开浏览器，不保证终端进程继续。建议使用 tmux 或 nohup（平台支持时）；先检查正在运行的进程，避免重复启动同一任务。
 
-    bash run.sh all vision   # GPU识别、分割、特征、照片3D；OCR CPU
-    bash run.sh all dem      # CPU两档地形
-    bash run.sh all match    # CPU匹配
-    bash run.sh all text     # GPU逐特征文字
-    bash run.sh all audit    # CPU质量检查
+## 验收与打包
 
-全量地形下载需数GB原始瓦片，DEM、匹配和审计可以在独立非GPU环境运行以节省费用，但必须保存完整目录和Python环境；AutoDL无卡仅低配，可能不能胜任全量匹配。
+查看 results/v3_all/qa/v3_summary.json、summary.json、v3_details.json 和质量检查图；审计通过表示结构完整，不代表地理准确性。原图与真实匹配均需人工审核，失败的区域不宣称识别成功。
 
-## 6. 每个题目的实际输出
-results/<pilot|all>/<raw_id>/:
-- sam_masks.npz、sam_instances.json、semantic.png/json、semantic_fallback.png/json：真实实例候选和可选语义备选区域、覆盖、像素数、预测分数。
-- detections.json、ocr.json、features.npz/json、matching.json：真实检测、OCR、特征、余弦相似度和几何内点。相似度不是同地概率。
-- photo_depth.npz / photo_depth.json / photo_scene.glb：单目相对深度、可见面RGB彩色网格，支持浏览器小角度旋转缩放（比如±15°）。隐藏背面没有重建，尺寸不是测量值。
-- terrain_local.npz/json、terrain_15km.npz/json：真实signed float32米高程，显式有效掩码。15km仅约90m采样，无精确建筑结构。游戏禁止提前展示经纬度、地名或源URL。
-- explanations.json：每个特征的2种提示、2种推理、局限、实际技术参数、来源与审核状态。文本可以自由修改，参数不能由VLM编造。
-- answer_review.json：出答案后才可用，来源信息及两套复盘草稿、真实证据计数。严禁宣称未证实的地区独特性。
-- vlm_batches/*.json、answer_review_vlm_raw.json：真实生成原文，便于修改和重新解析；不公开。
-- qa/v2_summary.json / v2_details.json / summary.json / metrics.json / review sheets：结构检查、真实耗时与问题，不代表实际模型准确率或地理事实核验。
+    bash pack_results.sh all
 
-完成后打包，在JupyterLab下载安装包：
+生成 ../GeoLens_v3_all_results.tar.gz 并校验。先确认成功，再在 AutoDL 控制台关机（不等于释放数据盘）。后续无卡开机下载结果并交给 Dot 审核、接入网站。不要上传 .venv、权重、DEM原始缓存。
 
-    tar -czf GeoLens_results_v2.tar.gz results logs data/manifest.jsonl data/pilot25.jsonl data/ATTRIBUTIONS.md
-    ls -lh GeoLens_results_v2.tar.gz
+## 提示与专属标志
 
-确认下载成功再停止或释放实例。把结果包发给dot进行人工质检和网站接入。不需要上传权重、venv、DEM原始缓存到2核2GB网站服务器。
+- 最终40类完整提示：prompts/GeoLens-V3.0.md
+- 奖励句：看图真准，你找到了该地特有的地理标志！
+- 只有通过独立来源核验、目标识别、地理专属性及答案一致性，且排除多地共用体系后才触发。未经核验的候选默认不显示。
+- 模型候选统一保存到 QA 内部审核清单，后续审核见 prompts/UNIQUE_REVIEW.md；核验后重写奖励，不需再跑GPU。
+- 提示与答案复盘严格分开，来源/坐标/答案/原始 OCR 或模型候选不得公开给未答题玩家。
+- 技术分析直接使用实际计算值，不由大模型编造；DINO 相似不是地理概率，SIFT几何内点也不直接证明同一地点。
 
-## 7. 验证状态
-357张文件校验、25张两个尺度的真高程校验、GLB导出及文本JSON解析/真实参数模板3个离线逻辑测试通过。确认Transformers 4.57.3可导入所需模型类；已查官方权重和固定revision。没有重新运行GPU或CPU视觉模型，CUDA端到端仍需租卡实测。现有网站没有改动，输出尚未导入网站结构。建筑3D是可见面相对重建，不能当作实测建筑背面或完整结构。所有地理推理文案必须经人工复核。
+## 全新机器安装（仅没有旧缓存时）
+Python 3.10–3.12、兼容CUDA的PyTorch环境。运行 bash install.sh 再执行 HF_HUB_OFFLINE=0 bash run.sh pilot prepare。已有 AutoDL 环境不要重装。权重固定官方版本，详见 scripts/model_specs.py。
+
+## V3 交付校验
+- 200 道题：保留原138张并更换62张明显泄题或边缘高风险图。城市街道33、乡村45、建筑44、山地42、海岸/港口36；独立参考242张（157+85），严格零重复 SHA。共442张真实照片。
+- data/QUESTION_AUDIT.md、question_audit.csv、replacement_map.csv/.jsonl、summary.json：筛选与替换记录、来源/照片哈希、数量。视觉检查与辅助OCR不是隐藏文字绝对无风险的证明。
+- 19张与旧小试内容一致，原模型缓存可通过复用脚本安全保留；新检测标签和匹配、V3文字需要计算。
+- 442张输入解码、尺寸、EXIF、来源、哈希和角色分离检查通过，14项离线逻辑测试通过（测试使用明确标记的合成软件夹具；未发布任何虚构模型结果）。新一轮CUDA模型实际推理需要由AutoDL运行，不能把代码测试视作地理准确性验证。

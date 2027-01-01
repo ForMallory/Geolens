@@ -1,44 +1,53 @@
 {
-  "total": 357,
-  "question_candidates": 200,
-  "reference_candidates": 157,
-  "category": {
-    "urban": 59,
-    "rural": 76,
-    "architecture": 91,
-    "mountain": 71,
-    "coastal": 60
-  },
-  "by_role": {
-    "question_candidate": {
-      "urban": 39,
-      "rural": 43,
-      "architecture": 42,
-      "mountain": 42,
-      "coastal": 34
-    },
-    "reference_candidate": {
-      "urban": 20,
-      "mountain": 29,
-      "rural": 33,
-      "architecture": 49,
-      "coastal": 26
-    }
+  "questions": 200,
+  "replaced": 62,
+  "old_retained": 138,
+  "categories": {
+    "urban": 33,
+    "rural": 45,
+    "architecture": 44,
+    "mountain": 42,
+    "coastal": 36
   },
   "licenses": {
-    "CC BY-SA 4.0": 121,
-    "CC BY 2.0": 34,
-    "CC0": 29,
-    "CC BY-SA 3.0": 56,
-    "CC BY 4.0": 28,
-    "CC BY-SA 2.0": 30,
-    "CC BY-SA 2.5": 2,
-    "CC BY 3.0": 47,
-    "Public domain": 7,
-    "CC BY 2.5": 3
+    "CC BY-SA 4.0": 74,
+    "CC BY 2.0": 12,
+    "CC BY-SA 2.0": 15,
+    "CC BY 4.0": 12,
+    "CC0": 28,
+    "CC BY-SA 3.0": 29,
+    "CC BY 3.0": 26,
+    "Public domain": 4
   },
-  "bytes": 52723752,
-  "new_visual_candidates_screened": 242,
-  "valid_unique_sha256": 357,
-  "note": "Raw input photographs; no model output/run on the expanded collection; reference candidates are not matched pairs."
+  "candidate_visual_reviews": 116,
+  "candidate_accepted_before_overlap": 70,
+  "excluded_overlaps": [],
+  "pilot_categories": {
+    "urban": 5,
+    "rural": 5,
+    "architecture": 5,
+    "mountain": 5,
+    "coastal": 5
+  },
+  "total_image_bytes": 30660524,
+  "validation": "Unique IDs, source page IDs, image SHA256; image dimensions/EXIF, provenance, coordinate range, licenses, pilot count/balance checked",
+  "reference_images": 242,
+  "total_images": 442,
+  "retained_legacy_pilot": 19,
+  "reference_license_breakdown": {
+    "CC BY-SA 3.0": 30,
+    "CC BY-SA 4.0": 91,
+    "CC BY 3.0": 22,
+    "Public domain": 4,
+    "CC BY 2.0": 24,
+    "CC0": 12,
+    "CC BY-SA 2.0": 18,
+    "CC BY 4.0": 18,
+    "CC BY 2.5": 4,
+    "CC BY": 13,
+    "CC BY-SA": 3,
+    "MIT": 3
+  },
+  "all_image_bytes": 58353932,
+  "offline_tests_passed": 14
 }

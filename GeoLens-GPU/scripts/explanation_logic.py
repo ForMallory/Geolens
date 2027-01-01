@@ -28,7 +28,8 @@ def build_evidence(d):
   match=m.get(a['instance_id'],{})
   out.append({'id':a['instance_id'],'type':'instance_proposal','bbox':a['bbox'],'label':a.get('label'),'area_pixels':a['area_pixels'],'area_fraction':a['area_fraction'],'predicted_iou':a.get('predicted_iou'),'recognition_score':a.get('recognition_score'),'label_source':a.get('label_source'),'semantic_majority':a.get('semantic_majority'),'semantic_purity':a.get('semantic_purity'),'similarity_score':match.get('similarity_score'),'matching_status':match.get('status'),'local_match_count':match.get('local_match_count'),'inlier_count':match.get('inlier_count'),'inlier_ratio':match.get('inlier_ratio'),'geometric_verification':match.get('geometric_verification',False),'reference_group_id':match.get('reference_group_id')})
  for a in regions:
-  out.append({'id':'sem_'+str(a['region_id']),'type':'semantic_region_not_instance','bbox':a['bbox'],'label':a['label'],'area_pixels':a['area_pixels'],'area_fraction':a['area_pixels']/(sem['width']*sem['height']),'label_source':'SegFormer semantic connected component'})
+  rid='sem_'+str(a['region_id']);match=m.get(rid,{})
+  out.append({'id':rid,'type':'semantic_region_not_instance','bbox':a['bbox'],'label':a['label'],'area_pixels':a['area_pixels'],'area_fraction':a['area_pixels']/(sem['width']*sem['height']),'label_source':'SegFormer semantic connected component','similarity_score':match.get('similarity_score'),'matching_status':match.get('status'),'local_match_count':match.get('local_match_count'),'inlier_count':match.get('inlier_count'),'inlier_ratio':match.get('inlier_ratio'),'geometric_verification':match.get('geometric_verification',False),'reference_group_id':match.get('reference_group_id')})
  return out
 def technical(a):
  """Measured model parameters as data and human-readable templates, never VLM inventions."""
@@ -44,11 +45,20 @@ def technical(a):
  if a['type']=='semantic_region_not_instance':t.append('语义备选区域，不是独立物体实例。')
  return t
 def fallback(a):
- label=a.get('label') or a.get('semantic_majority') or '未识别区域'
- return {'hint_visual':f'观察这个{label}候选区域的外观。','hint_context':'比较它与周围场景的关系。','reason_visual':'模型识别类别仅作候选，需结合原图检查。','reason_context':'该线索不足以独立判断国家或地区。','uncertainty':'未经人工复核，不应视作确定分类或地点事实。'}
-def item(a,draft=None):
- # This is a candidate, not automatically safe; all language requires editorial review.
- return {'id':a['id'],'evidence':a,'draft_variants':draft or fallback(a),'technical_analysis':technical(a),'text_source':'vlm_visual_draft' if draft else 'deterministic_evidence_template','status':'pending_manual_review','publish_before_answer':False}
+ label=a.get('label') or a.get('semantic_majority')
+ hint='该特征缺乏可靠的地理辨识信息' if label else '该区域暂时无法可靠识别'
+ if label in ('sky','shadow','cloud'):hint='天气情况无法仅凭该区域可靠判断'
+ return {'hint_visual':hint,'hint_context':'','reason_visual':hint,'reason_context':'','uncertainty':'低信息区域或未完成视觉审核。'}
+def item(a,draft=None,row=None,markers=()):
+ from prompt_v3 import verified_reward, REWARD, PROMPT_VERSION, FINGERPRINT,text_quality_flags
+ if draft and 'hint' in draft:
+  candidate=draft['unique_candidate']
+  prize=bool(row and verified_reward(row,a['id'],markers))
+  hint=draft['hint']+(' '+REWARD if prize else '')
+  variants={'hint_visual':hint,'hint_context':'','reason_visual':hint,'reason_context':'','uncertainty':draft['uncertainty']}
+  return {'id':a['id'],'evidence':a,'category_id':draft['category_id'],'recognized_label':draft['label'],'game_hint':hint,'match_explanation':draft['match_explanation'] if a.get('reference_group_id') else '', 'unique_marker_verified':prize,'unique_marker_candidate':candidate,'unique_marker_candidate_reason':draft['unique_reason'],'text_quality_flags':text_quality_flags(draft['hint'],draft['match_explanation']),'prompt_sha256':FINGERPRINT,'prompt_version':PROMPT_VERSION,'draft_variants':variants,'technical_analysis':technical(a),'text_source':'vlm_visual_draft','status':'pending_manual_review','publish_before_answer':False}
+ variants=fallback(a)
+ return {'id':a['id'],'evidence':a,'category_id':'39' if a.get('label') in ('sky','shadow','cloud') else '40','recognized_label':a.get('label') or '未识别','game_hint':variants['reason_visual'],'match_explanation':'','unique_marker_verified':False,'unique_marker_candidate':False,'unique_marker_candidate_reason':'','prompt_sha256':FINGERPRINT,'prompt_version':PROMPT_VERSION,'draft_variants':variants,'technical_analysis':technical(a),'text_source':'deterministic_evidence_template','status':'pending_manual_review','publish_before_answer':False}
 def answer_review(row,evidence,terrain=None,depth=None,regional=None):
  o={'status':'pending_manual_review','source_page':row['source_page'],'source_credit':row['author'],'source_caption':row.get('source_description',''),'source_geotag':[row['latitude'],row['longitude']],'coordinate_reliability':row['coordinate_reliability'],'technical_effects':[],'geographic_summary':'图片来源中的公开地点标注可作为答案候选；地理因果和独特性须另核实，不依据模型输出编造。'}
  for key,model in [('sam','SAM2'),('det','Grounding DINO'),('semantic','SegFormer'),('ocr','RapidOCR'),('features','DINOv2'),('matching','SIFT/RANSAC')]:

@@ -4,6 +4,7 @@ from __future__ import annotations
 import collections,json,math,hashlib,statistics,zipfile,os
 from pathlib import Path
 import numpy as np
+from explanation_logic import write
 from PIL import Image,ImageDraw,ImageFont
 P=Path(__file__).resolve().parents[1];ROOT=P/'data';OUT=P/os.environ.get('GEOLENS_OUTPUT','results')
 ROWS=[json.loads(x) for x in (P/'data'/os.environ.get('GEOLENS_MANIFEST','pilot25.jsonl')).read_text().splitlines()]
@@ -23,7 +24,9 @@ def validate(r):
   masks=np.unpackbits(z['masks'],axis=-1,count=w).astype(bool)
   s=read(d/'sam_instances.json')['instances'];f=read(d/'features.json')['instances'];det=read(d/'detections.json')['detections'];sem=read(d/'semantic.json');ocr=read(d/'ocr.json')['items'];match=read(d/'matching.json')['matches']
   assert z['width']==w and z['height']==h and masks.shape==(len(s),h,w)
-  assert len(masks)==len(f)==len(match)
+  assert len(masks)==len(f)
+  sem_regions=read(d/'semantic_fallback.json')['regions']
+  assert len(match)==len(s)+len(sem_regions)
   assert np.isfinite(z['scores']).all()
   assert np.array_equal(masks.sum(axis=(1,2)),np.asarray([x['area_pixels'] for x in s]))
   for x in s:
@@ -38,7 +41,7 @@ def validate(r):
    assert np.isfinite(dz['height_m'][dz['valid']]).all()
    assert dem['extent_m']<=5000
   else:dem={}
-  assert {x['source_instance_id'] for x in match}=={x['instance_id'] for x in s}
+  assert {x['source_instance_id'] for x in match}==({x['instance_id'] for x in s}|{'sem_'+str(x['region_id']) for x in sem_regions})
   for x in match:
    if x.get('reference_group_id'):assert x['reference_group_id']!=q
    if not x.get('geometric_verification',False):assert not x.get('matches')
