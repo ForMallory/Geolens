@@ -1,0 +1,31 @@
+{
+  "group_id": "raw_0017",
+  "source": "Copernicus public DSM, coarse 15 km crop",
+  "source_terms": "https://registry.opendata.aws/copernicus-dem/",
+  "extent_m": 15000,
+  "grid_spacing_m": 89.82035928143712,
+  "width": 167,
+  "height": 167,
+  "height_format": "float32_m_with_valid_mask",
+  "valid_fraction": 1.0,
+  "horizontal_source_res_m": 30,
+  "source_resolutions_m": [
+    30
+  ],
+  "sources": [
+    {
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W124_00_DEM/Copernicus_DSM_COG_10_N49_00_W124_00_DEM.tif",
+      "sha256": "792d723aa1af11eab8d8738b2e73ed0285de4d8c62bbc7d462e0cf112811d83c",
+      "source_resolution_m": 30,
+      "valid_pixels": 27889
+    }
+  ],
+  "failed_sources": [],
+  "elapsed_s": 0.3109580669988645,
+  "geotag_unverified": true,
+  "review_required": false,
+  "no_labels_no_coordinates_before_answer": true,
+  "status": "modelled_from_public_dem",
+  "min_m": -1.1721936464309692,
+  "max_m": 537.8336791992188
+}

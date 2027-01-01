@@ -1,0 +1,44 @@
+{
+  "total": 357,
+  "question_candidates": 200,
+  "reference_candidates": 157,
+  "category": {
+    "urban": 59,
+    "rural": 76,
+    "architecture": 91,
+    "mountain": 71,
+    "coastal": 60
+  },
+  "by_role": {
+    "question_candidate": {
+      "urban": 39,
+      "rural": 43,
+      "architecture": 42,
+      "mountain": 42,
+      "coastal": 34
+    },
+    "reference_candidate": {
+      "urban": 20,
+      "mountain": 29,
+      "rural": 33,
+      "architecture": 49,
+      "coastal": 26
+    }
+  },
+  "licenses": {
+    "CC BY-SA 4.0": 121,
+    "CC BY 2.0": 34,
+    "CC0": 29,
+    "CC BY-SA 3.0": 56,
+    "CC BY 4.0": 28,
+    "CC BY-SA 2.0": 30,
+    "CC BY-SA 2.5": 2,
+    "CC BY 3.0": 47,
+    "Public domain": 7,
+    "CC BY 2.5": 3
+  },
+  "bytes": 52723752,
+  "new_visual_candidates_screened": 242,
+  "valid_unique_sha256": 357,
+  "note": "Raw input photographs; no model output/run on the expanded collection; reference candidates are not matched pairs."
+}

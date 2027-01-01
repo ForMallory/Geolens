@@ -1,0 +1,26 @@
+{
+  "group_id": "raw_0045",
+  "status": "modelled_from_public_dem",
+  "source": "Copernicus DEM GLO-30 public DSM",
+  "source_terms": "https://registry.opendata.aws/copernicus-dem/",
+  "extent_m": 3000,
+  "horizontal_source_res_m": 30,
+  "grid_spacing_m": 30.0,
+  "width": 100,
+  "height": 100,
+  "height_format": "float32_m_with_valid_mask",
+  "valid_fraction": 1.0,
+  "min_m": 378.7298889160156,
+  "max_m": 926.2772216796875,
+  "sources": [
+    {
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S11_00_E038_00_DEM/Copernicus_DSM_COG_10_S11_00_E038_00_DEM.tif",
+      "sha256": "8d62cf2dfa1ad35bbc4712cf503ed92d3696917da6e811e42fa17acdaef01980",
+      "valid_pixels": 10000
+    }
+  ],
+  "failed_sources": [],
+  "elapsed_s": 7.4055566800007,
+  "geotag_unverified": true,
+  "review_required": false
+}

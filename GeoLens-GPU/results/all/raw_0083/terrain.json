@@ -1,0 +1,31 @@
+{
+  "group_id": "raw_0083",
+  "status": "modelled_from_public_dem",
+  "source": "Copernicus DEM GLO-90 public DSM",
+  "source_terms": "https://registry.opendata.aws/copernicus-dem/",
+  "extent_m": 3000,
+  "horizontal_source_res_m": 90,
+  "grid_spacing_m": 88.23529411764706,
+  "width": 34,
+  "height": 34,
+  "height_format": "float32_m_with_valid_mask",
+  "valid_fraction": 1.0,
+  "min_m": 1249.5672607421875,
+  "max_m": 1366.83203125,
+  "sources": [
+    {
+      "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N31_00_W008_00_DEM/Copernicus_DSM_COG_30_N31_00_W008_00_DEM.tif",
+      "sha256": "6f38ab9a1bd0ed09f88e6bae5be5e1c942ac3658061799da64d45b364c1ec7b3",
+      "valid_pixels": 1156
+    }
+  ],
+  "failed_sources": [
+    {
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N31_00_W008_00_DEM/Copernicus_DSM_COG_10_N31_00_W008_00_DEM.tif",
+      "error": "HTTP Error 503: Service Unavailable"
+    }
+  ],
+  "elapsed_s": 6.080913163000332,
+  "geotag_unverified": true,
+  "review_required": false
+}
