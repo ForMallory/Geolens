@@ -61,7 +61,7 @@ def run():
             assert abs(r["x"]-r["w"]/2)<1 and abs(r["y"]-r["h"]/2)<1,r
             return r
         def submit():
-            click('确认定位')
+            click('确认当前位置')
             # Exact payload check when submitting a real game (tutorial is local).
             if "/tutorial" not in p.url:
                 camera=p.locator(".earth").evaluate("e=>({latitude:Number(e.dataset.latitude),longitude:Number(e.dataset.longitude)})")
@@ -76,14 +76,27 @@ def run():
         canvas.evaluate("el=>window.firstCanvas=el")
         # Wheel and keyboard only choose focus; Enter opens.
         home=p.locator(".home .curved-dial")
-        home.hover();p.mouse.wheel(0,120);expect(home.locator('.dial-option.focused')).to_have_text("新手教程")
+        home.hover();p.mouse.wheel(0,120);expect(home.locator('.dial-option.focused .dial-label')).to_have_text("新手教程")
         expect(p.locator(".home")).to_be_visible()
         home.locator('.dial-option.focused').focus();p.keyboard.press("ArrowUp")
-        expect(home.locator('.dial-option.focused')).to_have_text("开始游戏")
+        expect(home.locator('.dial-option.focused .dial-label')).to_have_text("开始游戏")
         shot("home")
         p.keyboard.press("Enter");photo();ep(100)
         assert canvas.evaluate("el=>el===window.firstCanvas")
         shot("game")
+        # Selecting the location card by wheel previews immediately, but does not submit.
+        expect(p.locator(".focus-backdrop")).to_have_css("opacity","1")
+        tool=p.locator(".tool-wheel .curved-dial");tool.hover()
+        n=len(paid);p.mouse.wheel(0,-120)
+        expect(tool.locator(".dial-option.focused .dial-label")).to_have_text("确认定位")
+        pin_point();expect(p.locator(".location-prompt")).to_be_visible()
+        expect(p.locator(".focus-backdrop")).to_have_css("opacity","0")
+        expect(p.locator(".confirm-dialog[open]")).to_have_count(0);assert len(paid)==n
+        shot("auto-location")
+        p.wait_for_timeout(250);p.mouse.wheel(0,120);photo();expect(p.locator(".location-prompt")).to_have_count(0)
+        expect(p.locator(".focus-backdrop")).to_have_css("opacity","1");assert len(paid)==n
+        click("确认定位");pin_point();expect(p.locator(".location-prompt")).to_be_visible();expect(p.locator(".confirm-dialog[open]")).to_have_count(0)
+        click("确认当前位置");expect(p.locator(".confirm-dialog[open]")).to_be_visible();click("取消");assert len(paid)==n;click("返回照片");photo()
         # First paid analysis, then protect a real existing save through tutorial.
         select_target(hover_check=True)
         n=len(paid);click("点击推理");click("取消");ep(100);assert len(paid)==n
@@ -140,11 +153,11 @@ def run():
                     if w==375:shot("mobile-pin")
                 p.set_viewport_size({"width":1440,"height":900})
                 prior=len(paid);click("恢复照片");photo();assert len(paid)==prior
-                click("收起照片");expect(p.locator(".pin-confirm")).to_have_count(0);expect(button("确认定位")).to_be_visible()
+                click("收起照片");expect(p.locator(".location-prompt")).to_be_visible();expect(button("确认定位")).to_be_visible()
                 toggle=button("行政区划叠加");toggle.click();expect(toggle).to_have_attribute("aria-pressed","true");toggle.click();expect(toggle).to_have_attribute("aria-pressed","false")
                 prior=len(paid)
                 click("收起工具栏");p.mouse.move(190,260);p.mouse.down();p.mouse.move(400,320,steps=7);p.mouse.up();click("展开工具栏")
-                click("确认定位");expect(p.locator(".confirm-dialog[open]")).to_be_visible();click("取消");assert len(paid)==prior
+                click("确认当前位置");expect(p.locator(".confirm-dialog[open]")).to_be_visible();click("取消");assert len(paid)==prior
                 shot("pin")
             submit()
             if i==0:

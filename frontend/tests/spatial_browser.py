@@ -44,7 +44,7 @@ def run():
         # Mouse wheel over mode selector cannot zoom the underlying map.
         p.locator(".home .curved-dial").hover();p.mouse.wheel(0,110);p.wait_for_timeout(300)
         assert camera(p)==c0,(camera(p),c0)
-        assert p.locator(".dial-option.focused").inner_text()=="新手教程"
+        assert p.locator(".dial-option.focused .dial-label").inner_text()=="新手教程"
         # Free globe background drag (not dial) changes view.
         p.mouse.move(730,420);p.mouse.down();p.mouse.move(830,460,steps=8);p.mouse.up()
         p.wait_for_timeout(1000);assert camera(p)!=c0
@@ -80,9 +80,12 @@ def run():
             assert abs(rb["x"]+rb["width"]/2-w/2)<1.5 and abs(rb["y"]+rb["height"]/2-h/2)<1.5,(w,h,rb)
             shot(p,f"workspace-{w}x{h}")
         p.set_viewport_size({"width":1440,"height":900})
-        p.get_by_role("button",name="收起照片",exact=True).click()
-        expect(p.get_by_role("button",name="确认定位",exact=True)).to_be_visible();shot(p,"pin-confirm")
-        p.get_by_role("button",name="确认定位",exact=True).click()
+        p.locator(".tool-wheel .curved-dial").hover();p.mouse.wheel(0,-120)
+        expect(p.locator(".location-prompt")).to_be_visible()
+        expect(p.locator(".focus-backdrop")).to_have_css("opacity","0")
+        expect(p.locator(".confirm-dialog[open]")).to_have_count(0)
+        shot(p,"pin-confirm")
+        p.get_by_role("button",name="确认当前位置",exact=True).click()
         text=p.locator(".confirm-dialog[open] p").first.inner_text()
         c=camera(p)
         assert f"{c[0]:.4f}°" in text and f"{c[1]:.4f}°" in text,(text,c)
@@ -99,19 +102,25 @@ def run():
         session.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y-75}]})
         session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
         t.wait_for_timeout(1200)
-        expect(t.locator(".home .dial-option.focused")).to_have_text("新手教程")
+        expect(t.locator(".home .dial-option.focused .dial-label")).to_have_text("新手教程")
         t.get_by_role("button",name="开始游戏",exact=True).tap()
         t.locator(".original-photo .photo-plane img").first.wait_for()
         shot(t,"mobile-touch-photo")
-        t.get_by_role("button",name="收起照片",exact=True).tap()
+        # Swipe toward the preceding (location) card; no tap or POST needed.
+        b=t.locator(".tool-wheel .dial-option.focused").bounding_box();x=int(b["x"]+b["width"]/2);y=int(b["y"]+b["height"]/2)
+        session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+        session.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y+70}]})
+        session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
         expect(t.locator(".pin-tip")).to_be_attached()
+        expect(t.locator(".location-prompt")).to_be_visible()
+        expect(t.locator(".confirm-dialog[open]")).to_have_count(0)
         t.get_by_role("button",name="收起工具栏",exact=True).tap()
         expect(t.locator(".tool-wheel .curved-dial")).to_have_count(0)
         t.get_by_role("button",name="展开工具栏",exact=True).tap()
         expect(t.get_by_role("button",name="确认定位",exact=True)).to_be_visible()
         shot(t,"mobile-touch-pin")
         # Actual touch confirmation, then cancel; pin must not auto-submit.
-        t.get_by_role("button",name="确认定位",exact=True).tap();expect(t.locator(".confirm-dialog[open]")).to_be_visible()
+        t.get_by_role("button",name="确认当前位置",exact=True).tap();expect(t.locator(".confirm-dialog[open]")).to_be_visible()
         t.get_by_role("button",name="取消",exact=True).tap()
         assert not any(method=="POST" and url.endswith("/submit") for method,url in requests)
         assert not errors,errors

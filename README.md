@@ -28,25 +28,25 @@ python start.py
 | 点击推理 | 10 EP | 选择目标，解锁识别信息、知识与不确定性 |
 | 特征比较 | 25 EP | 单张参考照片、独立缩放、匹配指标与可验证对应 |
 | 立体地形 | 40 EP | 10 / 50 / 200 km 高程，二维/三维切换、旋转、光照 |
-| 提交与完整复盘 | 0 EP | 点击拨轮「确认定位」或收起照片，移动地图，拨轮确认坐标并提交；评分与复盘 |
+| 提交与完整复盘 | 0 EP | 滚动到「确认定位」自动收起照片并显示定位预览，移动地图后明确确认坐标；评分与复盘 |
 
 同一题的已解锁内容免费复看；失败不扣费；刷新后仍保留当前题、点数及状态。定位最高 5,000 分、剩余 EP 每点 10 分，满分 6,000 分；默认5题。定位评分为 `round(5000 * exp(-distance_km / 2000))`（Haversine 距离），难度不区分档位。
 
 ## 功能与界面
 
-主页为共享地球、大号银白渐变字标与右侧相机式扇形拨轮；滚动、触屏滑动或方向键仅切换焦点，点击扇区或 Enter 执行。游戏不显示大字标和教程入口，原照片采用轻薄毛玻璃边框。右侧拨轮整合点击推理、特征比较、立体地形及确认定位；选择目标、确认费用后即显示证据，已解锁可直接复看，每类证据内部可选择已解锁条目，不另设证据总览。可随时收起/展开工具栏；Esc 返回原图。首次点击「确认定位」进入地图，移动地图让红色图钉固定尖端对准地点，再点击同一拨轮项、确认坐标提交。点击图钉只恢复照片。复盘时同一拨轮提供已解锁工具、算法标注和结果。页面底部提供 GitHub 源码链接。
+主页为共享地球、小型黑白错位描边字标与右侧漫画游戏式拨轮卡片。滚动、触屏滑动或方向键切换焦点，点击或 Enter 执行；唯有切换到「确认定位」会自动预览地图，绝不自动提交。游戏页不显示字标和教程入口；原照片保持真实比例，以黑白双层边框和角落网点呈现，查看照片或证据时仅背景地图适度虚化，主体清晰；定位和结果回到清晰地图。右侧拨轮整合点击推理、特征比较、立体地形及确认定位；先选择目标、确认费用后显示证据，已解锁可直接复看，每类证据内部可选择已解锁条目，不另设证据总览。工具栏随时可收起/展开。选中确认定位后立即显示固定中心红图钉与非模态坐标提示，地图仍可拖动和缩放；点「确认当前位置」或再次激活定位项，才出现最后确认对话框。取消不提交；切换至其他工具焦点、点击图钉或「返回照片」恢复原图及背景虚化。复盘时同一拨轮提供已解锁工具、算法标注和结果。页面底部提供 GitHub 源码链接。
 
 新手教程与正式界面共用同一地图及组件，独立练习状态，十步按「下一步」锁定对应操作，隐藏 EP；完成回主页，正式的题号、得分、余额及历史证据均保持。结算与完整算法复盘逻辑不变。
 
 | 主页 | 正式游戏 |
 |---|---|
-| ![主页实际运行](docs/screenshots/polish/home.jpg) | ![原图工作台](docs/screenshots/polish/game.jpg) |
+| ![主页实际运行](docs/screenshots/comic/home.jpg) | ![原图工作台](docs/screenshots/comic/game.jpg) |
 | 特征比较 | 立体地形 |
-| ![特征比较旋转实测](docs/screenshots/polish/match.jpg) | ![三维地形实测](docs/screenshots/polish/terrain.jpg) |
+| ![特征比较旋转实测](docs/screenshots/comic/match.jpg) | ![三维地形实测](docs/screenshots/comic/terrain.jpg) |
 | 固定图钉 | 整局结算 |
-| ![图钉定位](docs/screenshots/polish/pin.jpg) | ![整局结算](docs/screenshots/polish/summary.jpg) |
+| ![图钉定位](docs/screenshots/comic/pin.jpg) | ![整局结算](docs/screenshots/comic/summary.jpg) |
 
-[本次实际验收截图](docs/screenshots/polish/) · [本轮扇形拨轮验收记录](docs/FAN_ACCEPTANCE.md) · [地图图源与授权调研](docs/MAP_SOURCES.md) · [第一阶段历史验收](docs/ACCEPTANCE.md)
+[本次实际验收截图](docs/screenshots/comic/) · [本轮游戏视觉与定位验收记录](docs/COMIC_ACCEPTANCE.md) · [地图图源与授权调研](docs/MAP_SOURCES.md) · [第一阶段历史验收](docs/ACCEPTANCE.md)
 
 ## 技术栈
 
@@ -100,4 +100,4 @@ npm test
 npm run build
 ```
 
-测试覆盖情况及未完成项见 [本轮扇形拨轮验收记录](docs/FAN_ACCEPTANCE.md)；此前版本记录见 [第一次交互重构](docs/REDESIGN_ACCEPTANCE.md) 和 [第一阶段验收记录](docs/ACCEPTANCE.md)。仅提交本次相关源码、测试和文档，未改现有服务器。
+测试覆盖情况及未完成项见 [本轮游戏视觉与定位验收记录](docs/COMIC_ACCEPTANCE.md)；此前版本记录见 [上一轮扇形拨轮](docs/FAN_ACCEPTANCE.md)、[第一次交互重构](docs/REDESIGN_ACCEPTANCE.md) 和 [第一阶段验收记录](docs/ACCEPTANCE.md)。仅提交本次相关源码、测试和文档，未改现有服务器。

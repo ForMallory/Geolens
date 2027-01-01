@@ -1,0 +1,180 @@
+/* GeoLens: original monochrome editorial-game HUD.
+   Asymmetric ink outlines, offset paper panels and halftone details unify
+   the wordmark, selector, photograph and confirmation surfaces. */
+:root{
+ --ink:#101113;--paper:#f5f4ec;--paper-muted:#d5d5cb;--signal:#f1cf70;
+ --fan-width:clamp(156px,14vw,210px);--fan-height:62px;--card-gap:72px;--fan-right:18px;
+ --comic-shape:polygon(2% 8%,98% 0,100% 88%,0 100%);
+ --comic-punch:radial-gradient(circle,#141416 1px,transparent 1.5px)
+}
+body{font-family:"Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif}
+.home-wordmark{
+ top:max(25px,env(safe-area-inset-top));left:max(29px,env(safe-area-inset-left));
+ color:var(--paper);background:var(--ink);-webkit-text-fill-color:currentColor;background-clip:border-box;-webkit-background-clip:border-box;
+ font-family:Arial,"Segoe UI",sans-serif;font-size:clamp(36px,4.3vw,62px);font-weight:950;letter-spacing:-.07em;
+ line-height:1;transform:rotate(-2deg);padding:10px 20px 13px 17px;border:3px solid var(--paper);border-radius:1px;
+ box-shadow:7px 7px 0 #141416cc;filter:none;text-shadow:none;overflow:visible;isolation:isolate
+}
+.home-wordmark::after{content:"";position:absolute;width:25px;height:22px;right:-11px;bottom:-11px;background-color:var(--paper);background-image:var(--comic-punch);background-size:5px 5px;clip-path:polygon(0 0,100% 0,100% 20%,20% 100%);z-index:-1}
+.home .curved-dial{--fan-width:clamp(180px,17vw,244px);--fan-height:72px;--card-gap:84px;--fan-right:24px}
+.curved-dial{height:calc(var(--card-gap)*5 + 12px);width:calc(var(--fan-width) + 21px);right:var(--fan-right)}
+.dial-option{
+ top:calc(50% + var(--dial-offset)*var(--card-gap));right:calc(var(--dial-bend)*3px);
+ width:var(--fan-width);height:var(--fan-height);transform-origin:center;transform:rotate(calc(-3deg*var(--dial-offset)));
+ translate:0 -50%;padding:8px 13px 8px 13px;clip-path:none;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;
+ color:var(--paper);background:none;border:none;isolation:isolate;filter:drop-shadow(4px 5px 0 #000a);
+ font-family:"Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif;font-size:clamp(16px,1.3vw,20px);font-weight:850;
+ text-shadow:none;letter-spacing:.025em;text-align:left;transition:top .2s cubic-bezier(.2,.8,.25,1),transform .2s cubic-bezier(.2,.8,.25,1),right .2s,opacity .16s
+}
+.dial-option::before,.dial-option::after{clip-path:var(--comic-shape)}
+.dial-option::before{background:var(--paper);inset:0}
+.dial-option::after{inset:3px;background:linear-gradient(115deg,#101113 0%,#141517 83%,#282a2c 100%)}
+.dial-option.focused{right:6px;transform:rotate(-2deg) translateX(-10px);font-size:clamp(17px,1.45vw,22px);color:var(--ink);font-weight:950;filter:drop-shadow(5px 6px 0 #000d)}
+.dial-option.focused::before{background:var(--ink)}
+.dial-option.focused::after{background:linear-gradient(100deg,var(--paper) 0%,var(--paper) 78%,#deded5 100%);inset:3px}
+.dial-option.activated:not(.focused)::before{background:var(--signal)}
+.dial-option:focus-visible::before,.dial-option.focused:focus-visible::before{background:var(--signal)}
+.dial-option:not(:disabled):hover::before{background:var(--signal)}
+.dial-option:not(:disabled):hover{color:var(--paper)}
+.dial-option.focused:not(:disabled):hover{color:var(--ink)}
+.dial-number{align-self:center;display:grid;place-items:center;flex:none;font:900 13px/1 Consolas,monospace;letter-spacing:-.07em;width:25px;height:25px;color:var(--ink);background:var(--paper);transform:rotate(-3deg);box-shadow:2px 2px 0 #ffffff40}
+.dial-option.focused .dial-number{background:var(--ink);color:var(--paper);box-shadow:2px 2px 0 #10111335}
+.dial-copy{display:flex;flex-direction:column;min-width:0;align-items:flex-start;justify-content:center;gap:3px}
+.dial-label{font-weight:inherit;white-space:nowrap}
+.dial-detail{font:700 10px/1.1 Consolas,"Microsoft YaHei UI",sans-serif;text-transform:none;letter-spacing:.03em;color:#d9d9cc}
+.dial-option.focused .dial-detail{color:#474744}
+.home .dial-option,.home .dial-option.focused{font-size:clamp(20px,1.8vw,26px)}
+.home .dial-number{width:29px;height:29px;font-size:15px}
+.dial-option[aria-disabled=true]{opacity:.44}.dial-option[aria-disabled=true].focused{opacity:.6}
+.home-return,.dial-fold,.layers .disc.glass,.spatial-report .collapse{
+ background:var(--ink);border:2px solid var(--paper);border-radius:2px;color:var(--paper);
+ box-shadow:4px 4px 0 #000a;backdrop-filter:none
+}
+.home-return:hover,.dial-fold:hover,.layers .disc.glass:hover{background:var(--paper);color:var(--ink)}
+.dial-fold{top:calc(50% - var(--card-gap)*2.7);right:max(21px,env(safe-area-inset-right));transform:rotate(-2deg)}
+.dial-collapsed .dial-fold{top:50%;right:20px;transform:none}
+.game-status{padding:9px 13px 11px;top:max(20px,env(safe-area-inset-top));right:max(23px,env(safe-area-inset-right));transform:rotate(1deg);background:var(--ink);
+ color:var(--paper);border:2px solid var(--paper);border-radius:1px;box-shadow:4px 4px 0 #000a;text-shadow:none;gap:12px}
+.round-status{font-size:12px;font-weight:780}.ep-status{color:var(--signal);font-weight:900;font-size:26px}
+.focus-backdrop{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse at center,#08090b09 34%,#090b1148 100%),#12131426;
+ backdrop-filter:blur(8px) saturate(.62) brightness(.77);-webkit-backdrop-filter:blur(8px) saturate(.62) brightness(.77);
+ transition:opacity .18s ease}
+.stage.focus-backdrop-on .focus-backdrop{opacity:1}
+.scene.original{width:min(calc(100vw - var(--fan-width)*2 - 80px),var(--photo-height),1150px);border-radius:1px}
+.scene.original::before{inset:-8px;background:var(--ink);border:3px solid var(--paper);border-radius:1px;box-shadow:8px 9px 0 #000a,0 22px 50px #0009;backdrop-filter:none}
+.scene.original::after{content:"";position:absolute;inset:-15px -14px auto auto;width:42px;height:34px;background-color:var(--paper);background-image:var(--comic-punch);background-size:5px 5px;clip-path:polygon(33% 0,100% 0,100% 100%,80% 100%,80% 20%,0 20%);pointer-events:none;z-index:-1}
+.original-photo,.original-photo .photo-view.frameless,.original-photo .photo-viewport{border-radius:0}
+.photo-collapse{width:44px;height:44px;top:8px;right:8px;border:2px solid var(--paper);border-radius:1px;background:var(--ink);color:var(--paper);box-shadow:3px 3px 0 #0008;backdrop-filter:none}
+.photo-collapse:hover{background:var(--paper);color:var(--ink)}
+.spatial-scene .result-pane,.spatial-report,.tutorial-guide{
+ border:2px solid var(--paper);border-radius:2px;background:#171819f2;color:var(--paper);
+ box-shadow:6px 7px 0 #000b,0 18px 50px #0008;backdrop-filter:none
+}
+.stage .result-heading h2,.stage .guide-counter,.stage .tutorial-guide p{color:var(--paper)}
+.stage .tool-history button,.stage .btn.ghost{border:1px solid #c9c9c6;background:#202123;color:var(--paper);border-radius:2px}
+.stage .tool-history button.active{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.stage .guide-next,.stage .btn.primary{background:var(--paper);border:2px solid var(--ink);color:var(--ink);border-radius:1px;font-weight:850;box-shadow:2px 2px 0 #555}
+.stage .guide-next:not(:disabled):hover,.stage .btn.primary:not(:disabled):hover{background:var(--signal)}
+.stage .tutorial-guide::after{background:#171819;border-color:var(--paper)}
+.stage .confirm-dialog{background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:2px;box-shadow:6px 6px 0 #000d,0 0 0 2px var(--paper),0 20px 60px #0009;padding:20px}
+.stage .confirm-dialog .dialog-heading,.stage .confirm-dialog h2,.stage .confirm-dialog p{color:var(--ink);text-shadow:none}
+.stage .confirm-dialog .icon-btn{color:var(--ink)}
+.stage .confirm-dialog .error{color:#9f2222}.stage .confirm-dialog label{color:var(--ink)}
+.stage .confirm-dialog .btn.primary{background:var(--ink);color:var(--paper)}
+.stage .confirm-dialog .btn.primary:hover{background:#353535;color:var(--paper)}
+.stage .confirm-dialog .btn.ghost{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
+.stage .confirm-dialog::backdrop{background:#08090999}
+.location-prompt{position:absolute;top:calc(50% + 22px);left:50%;transform:translateX(-50%);z-index:14;width:min(330px,calc(100vw - 34px));pointer-events:auto;
+ background:var(--paper);border:3px solid var(--ink);color:var(--ink);border-radius:1px;box-shadow:5px 6px 0 #000b,0 0 0 1px var(--paper);padding:11px 13px 12px}
+.location-prompt::before{content:"";position:absolute;top:-10px;left:calc(50% - 8px);height:16px;width:16px;background:var(--paper);border-left:3px solid var(--ink);border-top:3px solid var(--ink);transform:rotate(45deg)}
+.location-prompt-copy{position:relative;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.location-kicker{display:inline-block;align-self:flex-start;padding:3px 6px;background:var(--ink);color:var(--paper);font-size:11px;font-weight:900;letter-spacing:.08em;transform:rotate(-1deg)}
+.location-coordinates{font-size:17px;letter-spacing:-.02em;line-height:1.15}
+.location-prompt-copy p{margin:0;color:#53534d;font-size:11px;font-weight:600}
+.location-prompt-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.location-prompt-actions button{min-height:40px;padding:7px 10px;color:var(--ink);background:var(--paper);border:2px solid var(--ink);font-size:13px;font-weight:850;border-radius:0}
+.location-prompt-actions .location-ok{display:flex;align-items:center;gap:2px;background:var(--ink);color:var(--paper)}
+.location-prompt-actions .location-ok:hover:not(:disabled){background:var(--signal);color:var(--ink)}
+.location-prompt-actions .location-back:hover{background:#e1e1d8}
+.layer-toggle,.github-footer{border-radius:1px}
+.github-footer{background:#111213e6;border:1px solid #f1f0e9;color:var(--paper)}
+.scene-credit{border-radius:1px;background:#101113cc}
+@media(max-width:1050px){:root{--fan-width:160px;--card-gap:66px;--fan-height:57px;--fan-right:12px}.scene.original{width:min(calc(100vw - var(--fan-width)*2 - 64px),var(--photo-height),1150px)}}
+@media(max-width:760px){
+ :root{--fan-width:124px;--card-gap:60px;--fan-height:52px;--fan-right:8px}
+ .home-wordmark{font-size:clamp(32px,7.2vw,48px);left:18px;top:20px;padding:8px 15px 10px 11px}
+ .home .curved-dial{--fan-width:151px;--card-gap:70px;--fan-height:58px;--fan-right:12px}
+ .dial-option,.dial-option.focused{font-size:14px;padding:5px 8px;gap:5px}
+ .dial-option.focused{right:2px;transform:rotate(-2deg) translateX(-3px)}
+ .dial-number{width:20px;height:20px;font-size:11px}
+ .dial-detail{font-size:9px}
+ .home .dial-option,.home .dial-option.focused{font-size:18px}
+ .home .dial-number{width:22px;height:22px;font-size:12px}
+ .scene.original{width:min(calc(100vw - 2*var(--fan-width) - 40px),var(--photo-height),760px)}
+ .scene.original::before{inset:-5px;border-width:2px;box-shadow:5px 5px 0 #000a,0 14px 32px #0008}
+ .scene.original::after{width:26px;height:24px;inset:-10px -10px auto auto}
+ .game-status{padding:6px 9px 7px;right:10px;top:17px;gap:6px}.ep-status{font-size:21px}.round-status{font-size:10px}
+ .dial-fold{top:calc(50% - var(--card-gap)*2.65);right:10px}
+ .scene.wide,.scene.insight{width:calc(100vw - var(--fan-width) - 27px);left:calc((100vw - var(--fan-width) - 8px)/2)}
+ .location-prompt{width:min(310px,calc(100vw - 32px));top:calc(50% + 18px);padding:9px 10px}
+}
+@media(max-width:480px){
+ :root{--fan-width:110px;--fan-height:48px;--card-gap:53px}
+ .dial-option,.dial-option.focused{font-size:13px;gap:4px}
+ .dial-number{width:17px;height:19px;font-size:10px}
+ .scene.original{width:min(calc(100vw - 2*var(--fan-width) - 35px),var(--photo-height))}
+ .stage:not(.tutorial) .tool-wheel .curved-dial{--fan-width:126px;--fan-height:48px;--card-gap:52px;--fan-right:8px}
+ .stage:not(.tutorial) .dial-fold{right:142px}
+ .stage:not(.tutorial) .dial-collapsed .dial-fold{right:10px}
+ .stage:not(.tutorial) .location-prompt{left:12px;transform:none;width:min(215px,calc(100vw - 151px));top:calc(50% + 24px)}
+ .stage:not(.tutorial) .location-prompt::before{left:calc(50vw - 28px)}
+ .location-coordinates{font-size:14px}.location-prompt-actions{flex-wrap:wrap;gap:5px}
+ .location-prompt-actions button{min-height:38px;font-size:12px;padding:5px 7px}
+}
+@media(max-width:480px) and (min-height:700px){
+ .stage:not(.tutorial) .scene.original{width:min(86vw,var(--photo-height),700px)}
+ .stage:not(.tutorial) .tool-wheel .curved-dial{top:74%;--fan-width:126px;--fan-height:48px;--card-gap:52px}
+ .stage:not(.tutorial) .dial-fold{top:72%;right:145px}
+ .stage:not(.tutorial) .dial-collapsed .dial-fold{top:74%;right:10px}
+ .stage:not(.tutorial) .scene.wide,.stage:not(.tutorial) .scene.insight{left:50%;width:90vw;top:39%}
+ .stage:not(.tutorial) .location-prompt{top:calc(50% + 19px);width:min(215px,calc(100vw - 150px))}
+}
+@media(max-height:620px) and (orientation:landscape){
+ :root{--fan-height:48px;--card-gap:53px}.home .curved-dial{--fan-height:58px;--card-gap:68px}
+ .home-wordmark{font-size:clamp(32px,4.3vw,56px);top:12px}
+ .dial-fold{top:calc(50% - var(--card-gap)*2.6)}
+ .focus-backdrop{backdrop-filter:blur(5px) saturate(.7) brightness(.77);-webkit-backdrop-filter:blur(5px) saturate(.7) brightness(.77)}
+}
+@media(prefers-reduced-motion:reduce){.dial-option,.focus-backdrop{transition:none}}
+@media(prefers-reduced-transparency:reduce){.focus-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:#10111370}}
+/* Keep evidence and end-of-round surfaces in the same ink/paper family.
+   Preserve the actual colored evidence overlays, DEM and map symbology. */
+.stage,.app-shell{
+ --panel:#171819;--surface:#222325;--surface2:#303133;--line:#5c5d57;--line2:#3e403d;
+ --text:#f5f4ec;--muted:#d0d0c6;--dim:#b5b5af;--accent:var(--signal);--accent-hover:#ffe29b;--tint:#30302b;--blue:var(--signal)
+}
+.stage .clue-card,.stage .attributes,.stage .match-metrics>div,.stage .provenance,
+.stage .provenance pre,.stage .score-location,.stage .score-parts>span,.stage .layer-option{
+ background:#222325;border-color:#555650;border-radius:1px
+}
+.stage .clue-card p,.stage .attributes,.stage .match-metrics span,.stage .match-metrics b,.stage .result-explain,
+.stage .layer-option,.stage .layer-option small,.stage .provenance{color:#e0dfd7}
+.stage .photo-label,.stage .eyebrow,.stage .source-note,.stage .clue-methods,.stage .compare-toolbar,.stage .terrain-footer{color:#d0d0c6}
+.stage .match-metrics b,.stage .score-total strong{color:var(--signal)}
+.stage .toolbar,.stage .segmented,.stage .segmented button,.stage .method-chip{border-color:#77786f}
+.app-shell .topbar{background:#131415;border-bottom:2px solid var(--paper);box-shadow:0 4px 0 #0009}
+.app-shell .summary-top,.app-shell .summary-card,.app-shell .summary-metrics>div{
+ background:#191a1bee;border:2px solid var(--paper);border-radius:2px;box-shadow:5px 5px 0 #000a
+}
+.app-shell .summary-top h1{font-weight:900}
+.app-shell .summary-top p,.app-shell .summary-metrics span{color:#deded6}
+.app-shell .btn.primary{border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:1px;font-weight:900}
+.app-shell .btn.ghost{border:2px solid var(--paper);background:var(--ink);color:var(--paper);border-radius:1px}
+.app-shell .app-footer{background:#131415;border-color:#d5d5cb;color:#deded6}
+/* Credits are HUD, not scenery; keep them above the backdrop filter.
+   Reserve a narrow ink-frame gutter between the photo and the focused card. */
+.scene-credit{z-index:7}
+@media(min-width:1060px){.stage:not(.tools-folded) .scene.original{width:min(calc(100vw - var(--fan-width)*2 - 108px),var(--photo-height),1150px)}}
+.dial-option.activated,.dial-option.focused{text-shadow:none}
+@media(min-width:481px){.tool-wheel:not(.dial-collapsed) .dial-fold{top:max(8px,calc(50% - var(--card-gap)*3.3))}}
