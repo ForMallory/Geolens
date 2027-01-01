@@ -6,11 +6,15 @@ from collections import Counter
 from functools import lru_cache
 from dataset_lib import import_dataset,validate_manifest,require
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def reference_manifest_sha(p):
+ # Git on Windows may check out tracked JSONL with CRLF. Normalize only
+ # line endings of this UTF-8 text manifest; binary hashes remain byte-exact.
+ return hashlib.sha256(p.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
 def load(p):return json.loads(p.read_text(encoding='utf-8'))
 def install(source,storage,dry_run=False,expected=200,expected_refs=242):
  b=load(source/'bundle.json')
  require(b['dataset_revision']=='v3' and b['mode']=='all' and b['question_count']==expected and len(b['archives'])==expected and b['reference_count']==expected_refs,'full V3 bundle required')
- rp=source/'reference_sources/manifest.jsonl';require(sha(rp)==b['reference_manifest_sha256'],'reference manifest digest mismatch')
+ rp=source/'reference_sources/manifest.jsonl';require(reference_manifest_sha(rp)==b['reference_manifest_sha256'],'reference manifest digest mismatch')
  refs=[json.loads(x) for x in rp.read_text(encoding='utf-8').splitlines()]
  require(len(refs)==expected_refs and len({x['group_id'] for x in refs})==expected_refs and len({x['sha256'] for x in refs})==expected_refs,'bad reference manifest')
  ref_by={r['group_id']:r for r in refs}

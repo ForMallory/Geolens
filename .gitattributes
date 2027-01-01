@@ -1,0 +1,5 @@
+# Preserve checksummed V3 metadata across platforms.
+datasets/v3/reference_sources/manifest.jsonl text eol=lf
+datasets/v3/bundle.json text eol=lf
+datasets/v3/questions/*.zip binary
+datasets/v3/reference_sources/images/*.webp binary
