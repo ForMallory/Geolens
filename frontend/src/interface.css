@@ -1,0 +1,175 @@
+/* Shared controls and navigation */
+.brand, .brand-name { color:var(--text) }
+.brand svg, .mission-label, .field-guide svg, .dialog-heading svg { color:var(--accent) }
+.brand { gap:9px; min-width:auto }
+.btn, .icon-btn, .tool-btn, .confirm-dialog { border-radius:var(--radius) }
+.btn { min-height:42px }
+.btn:active:not(:disabled), .icon-btn:active:not(:disabled) { transform:translateY(1px) }
+.btn.ghost:hover, .icon-btn:hover, .tool-btn:hover:not(:disabled) { border-color:var(--accent); color:var(--text); background:var(--surface2) }
+.app-footer { color:var(--dim); background:var(--bg); font-size:11px }
+.confirm-dialog { max-height:90dvh; overscroll-behavior:contain; background:var(--panel); border-color:var(--line) }
+.app-shell, .lobby { overflow-wrap:anywhere }
+.lobby .topbar { padding-inline:7vw; background:var(--bg); justify-content:space-between }
+.lobby nav, .lobby nav a, .mission-label, .launch-actions, .mission-meta, .field-guide a { display:flex; align-items:center; gap:9px }
+.lobby nav { gap:32px; align-self:stretch }
+.lobby nav a { color:var(--muted); border-bottom:2px solid transparent }
+.lobby nav a:hover, .lobby nav .router-link-active { color:var(--accent); border-color:currentColor; text-decoration:none }
+
+/* The globe stays behind the copy and has no pointer handlers. */
+.hero, .summary-top { position:relative; overflow:hidden; isolation:isolate; background:radial-gradient(ellipse at 80% 65%,#153846,transparent 64%),var(--bg) }
+.hero { min-height:clamp(520px,70svh,850px); display:flex; align-items:center; padding:60px 7vw; border-bottom:1px solid var(--line) }
+.planet { position:absolute; z-index:-1; pointer-events:none; width:min(58vw,90vh); aspect-ratio:1; left:76%; top:64%; transform:translate(-50%,-50%); border-radius:50%; box-shadow:0 0 3px var(--accent),0 0 55px #49cbc540; background:radial-gradient(circle at 29% 20%,#29636c,#091923 63%) }
+.planet canvas, .planet svg { position:absolute; width:100%; height:100%; inset:0; color:#a9eada91; overflow:visible }
+.planet canvas { opacity:0; transition:opacity .45s }
+.planet .ready { opacity:1 }
+.source { position:absolute; bottom:14px; right:3%; background:#081219cb; color:var(--muted); padding:3px 7px }
+.launch h1 { font:750 clamp(76px,9.4vw,168px)/1.1 "Segoe UI",system-ui,sans-serif; letter-spacing:-.065em; margin:10px 0 22px -.05em }
+.launch h2 { font-size:clamp(24px,2.3vw,40px); letter-spacing:.03em }
+.launch p, .field-guide p { color:var(--muted); line-height:1.8; margin-top:8px }
+.launch p { font-size:clamp(15px,1.1vw,20px) }
+.launch-actions { margin-block:32px 20px; gap:14px }
+.launch-actions a { min-height:52px; font-size:16px; padding-inline:26px; text-decoration:none }
+.launch-actions .primary { gap:26px }
+.mission-meta { font-size:13px; color:var(--muted); gap:0 }
+.mission-meta span + span { margin-left:16px; padding-left:16px; border-left:1px solid var(--line) }
+.field-guide { display:grid; grid-template-columns:1.2fr 1fr; gap:7vw; padding:6vw 7vw; max-width:1800px; margin:auto; align-items:center }
+.field-guide figure { margin:0; position:relative; display:grid; place-items:center; background:var(--panel); aspect-ratio:4/3; overflow:hidden }
+.field-guide img { width:100%; height:100%; position:absolute; object-fit:cover }
+.field-guide figcaption { position:absolute; bottom:0; right:0; background:#081219ed; padding:6px 10px; font-size:11px }
+.field-guide figcaption a { display:inline }
+.field-guide h2 { font-size:clamp(25px,2.3vw,38px) }
+.field-guide ol { padding:0; list-style:none; margin:24px 0 }
+.field-guide li { display:flex; gap:16px; padding:16px 0; border-top:1px solid var(--line) }
+.field-guide p { margin-top:4px }
+
+/* Investigation desk */
+.left-panel, .right-panel { gap:10px; container-type:inline-size }
+.workspace-heading { align-items:center }
+.workspace-heading h1 { font-size:20px }
+.tool-ribbon { gap:4px }
+.tool-btn { flex-wrap:wrap; align-content:center; gap:6px; padding:9px }
+.tool-btn.active { border-color:var(--accent) }
+.tool-btn small { display:none }
+.tool-icon, .tool-btn.active .tool-icon { background:transparent; width:24px; height:24px }
+.tool-cost { align-self:center }
+.photo-viewport { height:clamp(280px,43dvh,640px); background:var(--bg) }
+.map-panel { padding:12px; gap:9px; border-top:2px solid var(--blue-strong) }
+.map-heading>div { display:flex; flex-direction:row-reverse; align-items:center; gap:14px }
+.map-heading h2 { font-size:18px; margin:0 }
+.map-heading .eyebrow, .segmented button.active { color:var(--accent) }
+.map-canvas { height:clamp(320px,calc(100dvh - 416px),790px); border-radius:2px }
+.map-action { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:center }
+.map-marker-status,.map-action p { grid-column:1/-1 }
+.map-marker-status { color:var(--text); font-size:13px }
+.map-marker-status output { color:var(--accent); font-size:15px }
+.map-action p { margin:0 }
+.map-panel.expanded { overflow:auto; overscroll-behavior:contain; z-index:50 }
+.map-panel.expanded .map-canvas { min-height:170px }
+body:has(.expanded) { overflow:hidden }
+.workspace-grid:has(.expanded) .right-panel { position:static; container-type:normal }
+.map-panel.expanded .map-heading .mobile-jump { display:none }
+.map-panel.expanded .map-heading .eyebrow { display:none }
+@media(min-width:720px) {
+  .map-panel.expanded .map-action { grid-template-columns:1fr 180px 180px }
+  .expanded .map-marker-status { grid-column:auto }
+}
+.investigation-note { flex-direction:row; align-items:center; background:transparent; border:0; padding:4px 0; color:var(--amber) }
+.investigation-note strong { margin-left:auto }
+.tutorial-banner { border:0; border-left:3px solid var(--accent); border-radius:0 }
+.guide-index { border:0; background:none }
+.guide-index b { color:var(--accent) }
+.score-panel { border-top:2px solid var(--amber); scroll-margin-block:100px }
+.score-total strong,.score-location .distance b { color:var(--amber) }
+.score-location span { min-width:0 }
+.score-parts span { white-space:normal; flex-wrap:wrap }
+.reviewed .map-panel:not(.expanded) .map-canvas { height:clamp(240px,35dvh,510px) }
+@container (max-width:555px) {
+  .tool-btn { flex-direction:column; align-items:center; gap:4px; padding:6px 2px }
+  .tool-cost { margin:0 }
+  .tool-btn b { font-size:12px }
+  .photo-hint, .heading-right, .map-heading .eyebrow { display:none }
+  .target-select { max-width:110px }
+  .compare-grid { grid-template-columns:1fr }
+  .compare-grid .photo-viewport { height:250px }
+  .layer-grid { grid-template-columns:1fr }
+  .compare-toolbar, .result-heading { flex-wrap:wrap }
+  .match-metrics { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .terrain-controls .segmented { flex-wrap:wrap }
+  .segmented button { padding-inline:5px }
+  .evidence-heading .small { display:none }
+}
+@container (min-width:680px) {
+  .map-action { grid-template-columns:1fr auto minmax(150px,27%) }
+  .map-marker-status { grid-column:auto }
+  .tool-btn small { display:block }
+}
+
+/* Debrief */
+.summary-top { padding:clamp(20px,3vw,44px); border:0; border-bottom:1px solid var(--line) }
+.summary-top .planet { width:48%; top:80%; left:85% }
+.summary-score b { font-size:clamp(42px,5vw,76px); color:var(--amber) }
+.summary-bar { max-width:52% }
+.summary-metrics { gap:0; background:var(--panel) }
+.summary-metrics>div, .summary-card { border:0; border-radius:0 }
+.summary-metrics>div + div { border-left:1px solid var(--line) }
+.summary-card td { font-variant-numeric:tabular-nums }
+.round-bar { min-width:48px; padding-bottom:5px; background:linear-gradient(var(--accent),var(--accent)) bottom left / var(--score) 2px no-repeat }
+.summary-actions { flex-wrap:wrap }
+.summary-actions a { margin-right:auto }
+@media(max-width:900px) {
+  .hero { min-height:540px }
+  .planet { left:83%; top:50% }
+  .planet { z-index:-2 }
+  .hero::before, .summary-top::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,var(--bg),transparent); z-index:-1 }
+  .field-guide { grid-template-columns:1fr; gap:28px; padding-block:42px }
+  .field-guide figure { aspect-ratio:16/9 }
+  .map-canvas { height:clamp(280px,49dvh,520px) }
+  .workspace-grid { gap:18px }
+  .workspace-grid .photo-viewport { height:clamp(225px,65vw,440px) }
+  .workspace-grid .compare-grid .photo-viewport { height:clamp(190px,52vw,320px) }
+  .workspace-grid .photo-controls { height:56px }
+  .workspace-grid .target-select { height:44px }
+  .workspace-grid .control-group { gap:2px }
+  .workspace-grid .photo-controls .icon-btn { width:44px }
+  .map-mode button, .icon-btn, .map-zoom .icon-btn { min-height:44px; min-width:44px }
+  .workspace-heading, .map-panel { scroll-margin-top:140px }
+}
+@media(max-width:600px) {
+  .lobby .topbar { padding:0 5vw; min-height:58px; flex-wrap:nowrap }
+  .lobby nav { gap:12px; font-size:12px }
+  .lobby nav svg { display:none }
+  .hero { align-items:flex-end; padding:56vw 6vw 44px }
+  .hero .planet { width:90vw; top:8vw; left:62%; transform:translateX(-50%) }
+  .hero::before { background:linear-gradient(transparent 23%,var(--bg) 56%) }
+  .launch h1 { font-size:19vw; margin:5px 0 12px }
+  .launch h2 { font-size:6vw }
+  .launch p { font-size:14px }
+  .launch-actions { margin-block:22px 16px; gap:8px }
+  .launch-actions a { flex:auto; padding:8px; font-size:14px }
+  .mission-meta { font-size:11px }
+  .mission-meta span + span { padding-left:8px; margin-left:8px }
+  .source { font-size:10px; bottom:6px }
+  .summary-top .planet { width:74%; left:100%; top:65% }
+  .summary-top p { max-width:65% }
+  .summary-actions .primary { flex-basis:100% }
+  .summary-card table, .summary-card tbody { display:block }
+  .summary-card thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+  .summary-card tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid var(--line); padding:10px 0 }
+  .summary-card td { padding:6px 3px; white-space:normal; border:0 }
+  .summary-card td:nth-child(2) { grid-column:span 2; text-align:right }
+  .summary-card td:nth-child(n+3)::before { content:attr(data-label); display:block; color:var(--dim); font-size:11px }
+  .summary-card td:last-child { grid-column:1/-1 }
+  .map-panel { padding:8px }
+  .map-action .btn { padding-inline:4px; font-size:12px }
+  .map-notice { font-size:10px }
+  .guide-copy { min-width:60% }
+  .photo-controls { padding-inline:6px }
+  .photo-controls .control-group { gap:3px }
+  .workspace-heading h1 { font-size:17px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes enter { from {opacity:0; transform:translateY(6px)} }
+  @keyframes fill { from {transform:scaleX(0)} }
+  .launch, .score-panel, .summary-top, .confirm-dialog[open], .tutorial-banner { animation:enter .25s ease-out }
+  .summary-bar i, .progress-track .current { transform-origin:left; animation:fill .4s ease-out }
+}

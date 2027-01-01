@@ -5,8 +5,8 @@ defineProps<{score:Score;demo?:boolean;last?:boolean;pending?:boolean;explanatio
 defineEmits<{next:[]}>()
 const format=(x:number|undefined)=>Math.round(x??0).toLocaleString('zh-CN')
 </script>
-<template><div class="score-panel"><div class="score-header"><div><div class="eyebrow"><Flag :size="15"/> ROUND COMPLETE</div><h2>{{demo?'示例已完成':'本题结果'}}</h2></div><div class="score-total"><strong>{{format(score.total_score)}}</strong><span> / 6,000 分</span></div></div>
- <div class="score-location"><MapPin :size="20"/><span><small>真实地点</small><b>{{score.true_position?.label??score.location_label??'已揭晓'}}</b></span><span class="distance"><small>定位误差</small><b>{{score.distance_km?.toFixed(1)}} km</b></span></div>
+<template><div class="score-panel" tabindex="-1" aria-label="本题结算"><div class="score-header"><div><div class="eyebrow"><Flag :size="15"/> 定位完成</div><h2>{{demo?'示例已完成':'本题结果'}}</h2></div><div class="score-total"><strong>{{format(score.total_score)}}</strong><span> / 6,000 分</span></div></div>
+ <div class="score-location"><MapPin :size="20"/><span><small>真实地点</small><b>{{score.true_position?.label??score.location_label??'已揭晓'}}</b><small class="mono">{{score.true_position.latitude.toFixed(3)}}°, {{score.true_position.longitude.toFixed(3)}}°</small></span><span class="distance"><small>定位误差</small><b>{{score.distance_km?.toFixed(1)}} km</b></span></div>
  <div class="score-parts"><span><Target :size="17"/>定位分 <b>{{format(score.location_score)}}</b></span><span><Zap :size="17"/>EP 奖励 <b>+{{format(score.ep_bonus)}}</b></span></div>
  <p v-if="explanation" class="result-explain">{{explanation}}</p>
  <button class="btn primary full" :disabled="pending" @click="$emit('next')">{{pending?'载入中…':demo?'开始正式游戏':last?'查看整局结果':'下一题'}} <ArrowRight :size="18"/></button>

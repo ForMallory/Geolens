@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import Brand from '../components/Brand.vue'
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick, defineAsyncComponent } from 'vue'
 import { useRoute,useRouter } from 'vue-router'
-import { Compass, CircleHelp, Zap, ScanSearch, GitCompareArrows, Mountain, ChevronDown, ChevronUp, ChevronRight, Info, Layers, BookOpen, ArrowRight, MapPin, Flag, LayoutPanelLeft, PanelTopOpen, X, RefreshCcw, Check, CircleDot } from 'lucide-vue-next'
+import { CircleHelp, Zap, ScanSearch, GitCompareArrows, Mountain, ChevronDown, ChevronUp, ChevronRight, Info, Layers, BookOpen, ArrowRight, MapPin, Flag, LayoutPanelLeft, PanelTopOpen, X, RefreshCcw, Check, CircleDot } from 'lucide-vue-next'
 import ImageCanvas from '../components/ImageCanvas.vue'
 import CluePanel from '../components/CluePanel.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -32,7 +33,7 @@ const matches=computed<Match[]>(()=>reviewed.value?(Array.isArray(review.value?.
 const terrain=computed(()=>reviewed.value?review.value?.terrain??null:tutorial.value?tutorialTerrain.value:game.terrain)
 const selected=ref<Target|null>(null),tool=ref<'inspect'|'match'|'terrain'>('inspect'),view=ref<'photo'|'match'|'terrain'>('photo'),clue=ref<Clue|null>(null),match=ref<Match|null>(null),guess=ref<Position|null>(null),cluesExpanded=ref(true),layers=ref<string[]>(['detections']),pending=ref<{action:'inspect'|'match'|'terrain'|'submit';target?:Target}|null>(null),dialogError=ref('')
 const uiBusy=computed(()=>!tutorial.value&&game.pending)
-const layout=ref<HTMLElement>(),split=ref(65),resizing=ref(false)
+const layout=ref<HTMLElement>(),split=ref(42),resizing=ref(false)
 const effectiveGuess=computed(()=>score.value?.player_position??guess.value)
 const actual=computed(()=>score.value?.true_position??null)
 const pageTools= [
@@ -69,9 +70,9 @@ function resetUI(){selected.value=null;tool.value='inspect';view.value='photo';c
 watch(()=>question.value?.question_id,resetUI)
 onMounted(init)
 function resizeStart(e:PointerEvent){if(innerWidth<900)return;resizing.value=true;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)}
-function resizingMove(e:PointerEvent){if(!resizing.value||!layout.value)return;const r=layout.value.getBoundingClientRect();split.value=Math.max(46,Math.min(75,(e.clientX-r.left)/r.width*100))}
+function resizingMove(e:PointerEvent){if(!resizing.value||!layout.value)return;const r=layout.value.getBoundingClientRect();split.value=Math.max(36,Math.min(64,(e.clientX-r.left)/r.width*100))}
 function resizeEnd(){resizing.value=false}
-function separatorKey(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){split.value=Math.max(46,Math.min(75,split.value+(e.key==='ArrowLeft'?-2:2)));e.preventDefault()}}
+function separatorKey(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){split.value=Math.max(36,Math.min(64,split.value+(e.key==='ArrowLeft'?-2:2)));e.preventDefault()}}
 function onTool(id:'inspect'|'match'|'terrain'){
  if(unavailable(id))return;tool.value=id
  if(id==='terrain'){if(terrain.value){view.value='terrain';return}openConfirm('terrain');return}
@@ -109,6 +110,8 @@ async function confirm(){
     const distance=haversine(guess.value,ans),points=Math.round(5000*Math.exp(-distance/2000));tutorialScore.value={question_id:question.value!.question_id,player_position:guess.value,true_position:ans,distance_km:distance,location_score:points,ep_bonus:1000,total_score:points+1000};step.value=8
    }else await submitGuess(guess.value)
    view.value='photo';clue.value=null;cluesExpanded.value=true
+   await nextTick()
+   layout.value?.querySelector<HTMLElement>('.score-panel')?.focus()
   }else if(p.action==='inspect'&&p.target){
    let result:Clue
    if(tutorial.value){const c=tutorialClue(p.target);if(!c)throw Error('此目标暂无示例鉴定数据');result=c;if(!tutorialInspections.value.some(x=>x.knowledge_id===result.knowledge_id))tutorialInspections.value.push(result);setStep(Math.max(step.value,4))}
@@ -133,7 +136,7 @@ function pick(p:Position){if(!reviewed.value){guess.value=p;if(tutorial.value&&s
 function submit(){if(guess.value&&!reviewed.value)openConfirm('submit')}
 function jumpMap(){const el=layout.value?.querySelector<HTMLElement>('.map-panel');el?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});el?.querySelector<HTMLElement>('.map-root')?.focus({preventScroll:true})}
 function jumpPhoto(){const el=layout.value?.querySelector<HTMLElement>('.workspace-heading');el?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});layout.value?.querySelector<HTMLElement>('.photo-viewport')?.focus({preventScroll:true})}
-async function goNext(){if(tutorial.value){completeTutorial();return}try{await nextQuestion();if(game.session?.status==='finished')router.push('/summary')}catch{}}
+async function goNext(){if(tutorial.value){completeTutorial();return}try{await nextQuestion();window.scrollTo(0,0);if(game.session?.status==='finished')router.push('/summary')}catch{}}
 function selectClue(c:Clue){clue.value=c;selected.value=question.value?.interactive_targets.find(t=>t.target_id===c.target_id)??null;view.value='photo';cluesExpanded.value=true}
 function selectMatch(m:Match){match.value=m;view.value='match'}
 const currentAnnotations=computed(()=>reviewed.value?review.value?.annotations??{}:{})
@@ -157,7 +160,7 @@ onBeforeUnmount(()=>{resizing.value=false})
 <template>
  <div class="app-shell">
   <header class="topbar">
-    <router-link to="/" class="brand" aria-label="GeoLens 首页"><div class="brand-mark"><Compass :size="27" :stroke-width="1.8"/></div><div><span class="brand-name">Geo<span>Lens</span></span><small>地理推理工作台</small></div></router-link>
+    <Brand/>
     <div class="header-progress"><div class="progress-copy"><span>{{tutorial?'新手指导':reviewed?'答题复盘':'探索进度'}}</span><b class="mono">{{tutorial?String(step+1).padStart(2,'0')+' / 09':String(roundIndex+1).padStart(2,'0')+' / '+String(totalQuestions).padStart(2,'0')}}</b></div><div class="progress-track"><i v-for="i in (tutorial?9:totalQuestions)" :key="i" :class="{done:i<=(tutorial?step:roundIndex),current:i===(tutorial?step:roundIndex)+1}"/></div></div>
     <div class="header-stat score-stat"><span>累计得分</span><strong class="mono">{{tutorial?'练习':(game.session?.total_score??0).toLocaleString('zh-CN')}}</strong></div>
     <div class="header-stat ep-stat"><span><Zap :size="14"/> 探索点数 EP</span><strong class="mono">{{tutorial?'∞':remaining}} <small v-if="!tutorial">/ 100</small></strong></div>
@@ -169,17 +172,17 @@ onBeforeUnmount(()=>{resizing.value=false})
     </section>
     <section v-if="loading" class="workspace-state"><span class="loader large"/><h2>正在读取题库</h2><p>加载照片、地图及当前会话…</p></section>
     <section v-else-if="!question" class="workspace-state"><Info :size="36"/><h2>暂时无法开始</h2><p role="alert">{{globalError||'没有可用的题目，请确认后端已运行且题库导入完成。'}}</p><button class="btn primary" @click="init"><RefreshCcw :size="17"/> 重试</button></section>
-    <div v-else ref="layout" class="workspace-grid" :style="{'--left-size':split+'%'}">
+    <div v-else ref="layout" class="workspace-grid" :class="{reviewed}" :style="{'--left-size':split+'%'}">
       <div class="left-panel">
-        <div class="workspace-heading"><div><div class="eyebrow"><span class="blue-dot"/>{{reviewed?'技术复盘':'现场观察'}} <span class="tag demo-tag" v-if="demo">DEMO · 模拟数据</span></div><h1>{{reviewed?'重新审视你的线索':'探索现场，寻找地理线索'}}</h1></div><button class="btn ghost mobile-jump" @click="jumpMap"><MapPin :size="16"/>地图定位</button><span class="heading-right mono">{{reviewed?'结果已解锁':(question.interactive_targets.length+' 个可交互目标')}}</span></div>
+        <div class="workspace-heading"><div><div class="eyebrow"><span class="blue-dot"/>{{reviewed?'分析图层':'观察'}} <span class="tag demo-tag" v-if="demo">DEMO · 模拟数据</span></div><h1>{{reviewed?'线索复盘':'现场照片'}}</h1></div><button class="btn ghost mobile-jump" @click="jumpMap"><MapPin :size="16"/>地图定位</button><span class="heading-right mono">{{reviewed?'结果已解锁':(question.interactive_targets.length+' 个可交互目标')}}</span></div>
         <div v-if="globalError&&!pending" class="error-banner" role="alert"><Info :size="17"/>{{globalError}}<button v-if="reviewed&&!review" class="btn ghost" @click="refreshReview">重试复盘</button><button v-else class="icon-btn" aria-label="关闭错误" @click="game.error=''"><X :size="15"/></button></div>
         <div class="tool-ribbon">
-          <button v-for="t in pageTools" :key="t.id" class="tool-btn" :class="{active:tool===t.id&&!reviewed}" :disabled="unavailable(t.id)" @click="onTool(t.id)"><div class="tool-icon"><component :is="t.icon" :size="21"/></div><div><b>{{t.name}}</b><small>{{t.description}}</small></div><span class="tool-cost" :class="{free:freeTool(t.id)}">{{freeTool(t.id)?'免费':t.cost+' EP'}}</span></button>
+          <button v-for="t in pageTools" :key="t.id" class="tool-btn" :title="t.description" :aria-pressed="tool===t.id&&!reviewed" :class="{active:tool===t.id&&!reviewed}" :disabled="unavailable(t.id)" @click="onTool(t.id)"><div class="tool-icon"><component :is="t.icon" :size="21"/></div><div><b>{{t.name}}</b><small>{{t.description}}</small></div><span class="tool-cost" :class="{free:freeTool(t.id)}">{{freeTool(t.id)?'免费':t.cost+' EP'}}</span></button>
         </div>
         <div v-if="view==='photo'" class="image-workarea">
           <ImageCanvas :key="question.question_id" :image="question.image" :token="token" :targets="annotatedTargets" :selected-id="selected?.target_id" :interactive="!reviewed" :show-all="reviewed" :overlay-images="overlays" @select="chooseTarget" @hover="onHover"/>
           <div v-if="question.image_credit" class="photo-credit">图片：{{question.image_credit.author}} · <a v-if="question.image_credit.license_url" :href="question.image_credit.license_url" target="_blank" rel="noopener noreferrer">{{question.image_credit.license}}</a><span v-else>{{question.image_credit.license}}</span></div>
-          <div v-if="!reviewed" class="photo-instruction"><ScanSearch :size="16"/> {{tool==='match'?'选择一个目标，打开它的视觉参考图':'悬停寻找目标，点击获取专业知识；缩放、观察永久免费。'}}</div>
+          <div v-if="!reviewed" class="photo-instruction"><ScanSearch :size="16"/> {{tool==='match'?'选择一个目标，打开它的视觉参考图':'轻触照片中的目标，或从列表选择。缩放与观察免费。'}}</div>
         </div>
         <Suspense v-else-if="view==='match'&&match"><MatchPanel :match="match" :image="question.image" :token="token" @back="view='photo'"/><template #fallback><div class="asset-state">载入比较工作区…</div></template></Suspense>
         <Suspense v-else-if="view==='terrain'&&terrain"><TerrainPanel :terrain="terrain" :token="token" :demo="demo" @back="view='photo'"/><template #fallback><div class="asset-state">载入地形工作区…</div></template></Suspense>
@@ -195,11 +198,14 @@ onBeforeUnmount(()=>{resizing.value=false})
           </div>
         </div>
       </div>
-      <div class="splitter" role="separator" tabindex="0" aria-label="调整左右工作区宽度" aria-orientation="vertical" :aria-valuenow="split" :aria-valuemin="46" :aria-valuemax="75" @pointerdown="resizeStart" @pointermove="resizingMove" @pointerup="resizeEnd" @pointercancel="resizeEnd" @keydown="separatorKey"><span/></div>
+      <div class="splitter" role="separator" tabindex="0" aria-label="调整左右工作区宽度" aria-orientation="vertical" :aria-valuenow="split" :aria-valuemin="36" :aria-valuemax="64" @pointerdown="resizeStart" @pointermove="resizingMove" @pointerup="resizeEnd" @pointercancel="resizeEnd" @keydown="separatorKey"><span/></div>
       <aside class="right-panel">
        <Suspense><WorldMap :position="effectiveGuess" :actual="actual" :locked="reviewed" :busy="uiBusy" @pick="pick" @submit="submit" @photo="jumpPhoto"/><template #fallback><div class="asset-state">载入世界地图…</div></template></Suspense>
        <ScorePanel v-if="score" :score="score" :demo="tutorial" :last="roundIndex+1===totalQuestions" :pending="uiBusy" :explanation="review?.explanation" @next="goNext"/>
-       <div v-else class="investigation-note"><div class="section-title"><Info :size="16"/><h3>推理原则</h3></div><p>计算机视觉负责理解，定位由你完成。没有自动定位、地点搜索和强制倒计时。</p><span>保留 EP 也能获得额外奖励。</span></div>
+       <div v-else class="investigation-note">
+         <Zap :size="16"/> <span>每保留 1 EP，结算加 10 分</span>
+         <strong class="mono">+{{remaining*10}} 分</strong>
+       </div>
        <div v-if="reviewed&&review" class="review-tools-note"><div class="section-title"><Flag :size="16"/><h3>操作记录</h3></div><div v-if="(review.tool_usage?.length??0)>0" class="small dim">{{review.tool_usage?.length}} 次工具调用 · 全部结果现已免费</div><div v-else class="small dim">未付费使用工具，结果已开放。</div><ul v-if="review.tool_usage?.length"><li v-for="(t,i) in review.tool_usage as any[]" :key="i">{{t.tool??t.action??t.tool_type}} · {{t.charged_ep??t.cost??0}} EP</li></ul></div>
       </aside>
     </div>
