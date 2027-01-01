@@ -3,6 +3,12 @@ import {request,freshId,ApiError} from '../api/client'
 import type {Session,Question,Clue,Match,Terrain,Position,Score,Unlocked,Review,Summary} from '../types'
 const SESSION_KEY='geolens-session-v1'
 const saved=()=>{try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null') as {id:string;token:string}|null}catch{return null}}
+// The lobby may read progress, but must never start or reset a session.
+export async function savedProgress(signal: AbortSignal) {
+ const current = saved()
+ if (!current?.id || !current.token) return null
+ return request<Session>('/sessions/'+encodeURIComponent(current.id), {token:current.token, signal})
+}
 export const game=reactive({
  session:null as Session|null, token:'', question:null as Question|null, inspections:[] as Clue[], matches:[] as Match[], terrain:null as Terrain|null, toolUsage:[] as unknown[],
  review:null as Review|null, score:null as Score|null, summary:null as Summary|null, loading:false,error:'',pending:false

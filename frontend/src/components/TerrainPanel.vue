@@ -74,7 +74,7 @@ onMounted(load);onBeforeUnmount(()=>{generation++;abort?.abort();destroy()})
 <template>
  <div class="result-pane terrain-pane">
   <div class="result-heading"><button class="btn ghost" @click="$emit('back')"><ArrowLeft :size="16"/>返回原图</button><h2><Mountain :size="19"/> 立体地形</h2><span class="tag demo-tag" v-if="demo">程序生成 DEM 示例</span></div>
-  <div class="terrain-controls"><div class="segmented"><button v-for="s in terrain.scales" :key="s.scale_id" :class="{active:id===s.scale_id}" @click="id=s.scale_id">{{names[s.scale_id]??s.scale_id}} {{Math.round(s.extent_width_m/1000)}} km</button></div><div class="segmented"><button :class="{active:mode==='2d'}" @click="mode='2d'"><MapIcon :size="15"/>二维</button><button :class="{active:mode==='3d'}" @click="mode='3d'"><Box :size="15"/>三维</button></div></div>
+  <div class="terrain-controls"><div class="segmented"><button v-for="s in terrain.scales" :key="s.scale_id" :aria-pressed="id===s.scale_id" :class="{active:id===s.scale_id}" @click="id=s.scale_id">{{names[s.scale_id]??s.scale_id}} {{Math.round(s.extent_width_m/1000)}} km</button></div><div class="segmented"><button :aria-pressed="mode==='2d'" :class="{active:mode==='2d'}" @click="mode='2d'"><MapIcon :size="15"/>二维</button><button :aria-pressed="mode==='3d'" :class="{active:mode==='3d'}" @click="mode='3d'"><Box :size="15"/>三维</button></div></div>
   <div ref="stage" class="terrain-stage">
     <div v-if="loading" class="asset-state"><span class="loader"/>按需读取高程数据…</div>
     <div v-else-if="!grid" class="asset-state">{{error}} <button class="btn ghost" @click="load">重试</button></div>

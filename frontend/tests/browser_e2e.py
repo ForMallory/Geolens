@@ -38,7 +38,24 @@ def run():
         p.on('console',lambda m:console_errors.append(m.text) if m.type=='error' else None)
         p.on('request',lambda r:requests.append(r.url))
         p.on('response',lambda r:bad.append((r.status,r.url)) if r.status>=400 else None)
-        p.goto(BASE+'/#/tutorial');photo_ready(p);map_ready(p);no_overflow(p)
+        sizes=[(1920,1080),(1440,900),(1366,768),(768,1024),(375,812)]
+        p.goto(BASE+'/#/')
+        p.locator('.planet canvas.ready').wait_for()
+        p.locator('.field-guide img').evaluate('(img)=>img.decode()')
+        for w,h in sizes:
+            p.set_viewport_size({'width':w,'height':h})
+            no_overflow(p)
+        assert not any('/sessions' in url for url in requests)
+        screenshot(p,'00-mobile-lobby')
+        p.set_viewport_size({'width':1440,'height':900})
+        screenshot(p,'00-lobby')
+        p.get_by_role('link',name='免费练习').click()
+        photo_ready(p);map_ready(p);no_overflow(p)
+        requests.clear()  # Lobby globe uses the public relief separately.
+        click_button(p,'地图全屏')
+        p.locator('.map-panel.expanded').wait_for()
+        p.keyboard.press('Escape')
+        p.locator('.map-panel.expanded').wait_for(state='hidden')
         assert p.get_by_text('新手指导',exact=True).count()>0
         assert p.locator('.photo-overlay .target-shape').count()==0
         q=json.load(urllib.request.urlopen(BASE+'/api/v1/tutorial'))['question']
@@ -72,6 +89,21 @@ def run():
         p.get_by_text('语义分割',exact=False).first.click()
         p.wait_for_timeout(900);screenshot(p,'04-tutorial-review')
         p.get_by_role('button',name='开始正式游戏').click();photo_ready(p);map_ready(p);assert ep(p)==100
+        for w,h in sizes:
+            p.set_viewport_size({'width':w,'height':h})
+            p.wait_for_timeout(250)
+            no_overflow(p)
+            canvas=p.locator('.maplibregl-canvas')
+            assert canvas.bounding_box()['width']>240
+            canvas.click(position={'x':115,'y':118})
+            p.locator('.map-marker-status output').wait_for()
+            click_button(p,'确认定位')
+            box=p.locator('dialog[open]').bounding_box()
+            assert box['x']>=0 and box['y']>=0 and box['x']+box['width']<=w and box['y']+box['height']<=h
+            p.keyboard.press('Escape')
+            p.locator('dialog[open]').wait_for(state='hidden')
+        p.set_viewport_size({'width':1440,'height':900})
+        p.evaluate('window.scrollTo(0,0)')
         screenshot(p,'05-game')
         pick_target(p);dialog_confirm(p,'确认 · 10 EP');assert ep(p)==90
         # Free chronological clue reopen.
@@ -93,6 +125,10 @@ def run():
             pick_and_submit(p)
         click_button(p,'查看整局结果');p.locator('.summary-main').wait_for()
         p.wait_for_selector('.summary-card table tbody tr');assert p.locator('.summary-card table tbody tr').count()==5
+        for w,h in sizes:
+            p.set_viewport_size({'width':w,'height':h})
+            no_overflow(p)
+        p.set_viewport_size({'width':1440,'height':900})
         screenshot(p,'07-summary')
         click_button(p,'重新开始');photo_ready(p);map_ready(p);assert ep(p)==100
         click_button(p,'帮助');photo_ready(p);click_button(p,'跳过指导');photo_ready(p);assert ep(p)==100
@@ -101,5 +137,6 @@ def run():
             p.set_viewport_size({'width':w,'height':h});p.wait_for_timeout(700);no_overflow(p);screenshot(p,name)
         print(json.dumps({'checks':'tutorial, hover, image zoom, inspect, match and toggle, real 3D controls, 3 scales, 3 lazy map modes, 5 rounds, EP refresh/duplicate protection, review layers, summary, reenter guide, restart, 768/375 no overflow','page_errors':errors,'console_errors':console_errors[:15],'http_errors':bad[:15],'screenshots':sorted(x.name for x in SCREEN.glob('*.jpg'))},ensure_ascii=False))
         assert not errors,errors
+        assert not console_errors,console_errors
         context.close();b.close()
 if __name__=='__main__':run()
