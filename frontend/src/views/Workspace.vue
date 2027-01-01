@@ -111,7 +111,7 @@ async function confirm(){
    }else await submitGuess(guess.value)
    view.value='photo';clue.value=null;cluesExpanded.value=true
    await nextTick()
-   layout.value?.querySelector<HTMLElement>('.score-panel')?.focus()
+   focusSection('.score-panel')
   }else if(p.action==='inspect'&&p.target){
    let result:Clue
    if(tutorial.value){const c=tutorialClue(p.target);if(!c)throw Error('此目标暂无示例鉴定数据');result=c;if(!tutorialInspections.value.some(x=>x.knowledge_id===result.knowledge_id))tutorialInspections.value.push(result);setStep(Math.max(step.value,4))}
@@ -134,6 +134,16 @@ async function confirm(){
 }
 function pick(p:Position){if(!reviewed.value){guess.value=p;if(tutorial.value&&step.value<7)setStep(7)}}
 function submit(){if(guess.value&&!reviewed.value)openConfirm('submit')}
+function focusSection(selector:string){
+ const el=layout.value?.querySelector<HTMLElement>(selector)
+ el?.scrollIntoView({block:'center'})
+ el?.focus({preventScroll:true})
+}
+async function jumpClues(){
+ cluesExpanded.value=true
+ await nextTick()
+ focusSection('.evidence-heading')
+}
 function jumpMap(){const el=layout.value?.querySelector<HTMLElement>('.map-panel');el?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});el?.querySelector<HTMLElement>('.map-root')?.focus({preventScroll:true})}
 function jumpPhoto(){const el=layout.value?.querySelector<HTMLElement>('.workspace-heading');el?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});layout.value?.querySelector<HTMLElement>('.photo-viewport')?.focus({preventScroll:true})}
 async function goNext(){if(tutorial.value){completeTutorial();return}try{await nextQuestion();window.scrollTo(0,0);if(game.session?.status==='finished')router.push('/summary')}catch{}}
@@ -166,7 +176,7 @@ onBeforeUnmount(()=>{resizing.value=false})
     <div class="header-stat ep-stat"><span><Zap :size="14"/> 探索点数 EP</span><strong class="mono">{{tutorial?'∞':remaining}} <small v-if="!tutorial">/ 100</small></strong></div>
     <button class="btn ghost help-btn" @click="tutorial?completeTutorial():router.push('/tutorial')"><X v-if="tutorial" :size="17"/><CircleHelp v-else :size="18"/> <span>{{tutorial?'跳过指导':'帮助'}}</span></button>
   </header>
-  <main class="workspace-main">
+  <main class="workspace-main" :class="{navigable:question&&!loading}">
     <section v-if="tutorial" class="tutorial-banner">
      <div class="guide-index"><span>GUIDE</span><b>{{String(step+1).padStart(2,'0')}}</b></div><div class="guide-copy"><div class="eyebrow">交互式示例 · 不消耗 EP</div><h2>{{guideCurrent.title}}</h2><p>{{guideCurrent.text}}</p></div><div class="guide-nav"><button class="btn ghost" :disabled="step===0" @click="onGuideBack">上一步</button><button class="btn primary" @click="onGuideNext">{{step===8?'开始游戏':'下一步'}}<ChevronRight :size="17"/></button></div>
     </section>
@@ -209,6 +219,12 @@ onBeforeUnmount(()=>{resizing.value=false})
        <div v-if="reviewed&&review" class="review-tools-note"><div class="section-title"><Flag :size="16"/><h3>操作记录</h3></div><div v-if="(review.tool_usage?.length??0)>0" class="small dim">{{review.tool_usage?.length}} 次工具调用 · 全部结果现已免费</div><div v-else class="small dim">未付费使用工具，结果已开放。</div><ul v-if="review.tool_usage?.length"><li v-for="(t,i) in review.tool_usage as any[]" :key="i">{{t.tool??t.action??t.tool_type}} · {{t.charged_ep??t.cost??0}} EP</li></ul></div>
       </aside>
     </div>
+    <nav v-if="question&&!loading" class="desk-nav" aria-label="工作区快捷导航">
+      <button @click="jumpPhoto"><ScanSearch :size="18"/>照片</button>
+      <button @click="jumpClues"><BookOpen :size="18"/>线索 {{inspections.length}}</button>
+      <button @click="jumpMap"><MapPin :size="18"/>地图</button>
+      <button v-if="score" @click="focusSection('.score-panel')"><Flag :size="18"/>结果</button>
+    </nav>
   </main>
   <footer class="app-footer"><span>GeoLens · 计算机视觉地理推理</span><span>阶段一 / 模拟结果 · 无在线模型推理</span></footer>
   <ConfirmDialog :open="!!pending" :title="dialogTitle" :message="dialogMessage" :confirm-text="dialogConfirm" :busy="uiBusy" :error="dialogError" @cancel="closeConfirm" @confirm="confirm"/>

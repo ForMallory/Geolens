@@ -135,6 +135,17 @@ def run():
         # Responsive screenshots and no horizontal body overflow.
         for w,h,name in [(768,1024,'08-tablet'),(375,812,'09-mobile')]:
             p.set_viewport_size({'width':w,'height':h});p.wait_for_timeout(700);no_overflow(p);screenshot(p,name)
+            nav=p.get_by_role('navigation',name='工作区快捷导航')
+            nav.get_by_role('button',name='线索').click()
+            assert p.locator('.evidence-heading').get_attribute('aria-expanded')=='true'
+            nav.get_by_role('button',name='地图',exact=True).click()
+            p.wait_for_function("document.activeElement.matches('.map-root')")
+            click_button(p,'地图全屏')
+            nav.wait_for(state='hidden')
+            p.keyboard.press('Escape')
+            nav.get_by_role('button',name='照片',exact=True).click()
+            p.wait_for_function("document.activeElement.matches('.photo-viewport')")
+            no_overflow(p)
         print(json.dumps({'checks':'tutorial, hover, image zoom, inspect, match and toggle, real 3D controls, 3 scales, 3 lazy map modes, 5 rounds, EP refresh/duplicate protection, review layers, summary, reenter guide, restart, 768/375 no overflow','page_errors':errors,'console_errors':console_errors[:15],'http_errors':bad[:15],'screenshots':sorted(x.name for x in SCREEN.glob('*.jpg'))},ensure_ascii=False))
         assert not errors,errors
         assert not console_errors,console_errors

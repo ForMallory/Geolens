@@ -173,3 +173,21 @@ body:has(.expanded) { overflow:hidden }
   .launch, .score-panel, .summary-top, .confirm-dialog[open], .tutorial-banner { animation:enter .25s ease-out }
   .summary-bar i, .progress-track .current { transform-origin:left; animation:fill .4s ease-out }
 }
+
+.desk-nav { display:none }
+@media(max-width:900px) {
+  .navigable { padding-bottom:calc(70px + env(safe-area-inset-bottom)) }
+  .navigable + .app-footer { display:none }
+  .navigable:not(:has(.expanded)) .desk-nav {
+    display:flex; position:fixed; inset:auto 0 0; z-index:12;
+    background:var(--panel); border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom)
+  }
+  .desk-nav button {
+    display:flex; align-items:center; justify-content:center; gap:5px;
+    background:none; border:0; min-height:52px; flex:1; font-size:13px
+  }
+  .desk-nav svg { color:var(--accent) }
+  .desk-nav button:is(:hover,:focus-visible) { background:var(--tint); outline-offset:-3px }
+  html:has(.navigable) { scroll-padding-bottom:calc(60px + env(safe-area-inset-bottom)) }
+}
