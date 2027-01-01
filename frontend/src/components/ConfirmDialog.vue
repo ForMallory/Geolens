@@ -10,6 +10,6 @@ onBeforeUnmount(()=>dialog.value?.close())
 </script>
 <template><dialog ref="dialog" class="confirm-dialog" aria-labelledby="confirm-title" @cancel="cancel">
  <div class="dialog-heading"><AlertCircle :size="21"/><h2 id="confirm-title">{{title}}</h2><button class="icon-btn" aria-label="关闭" :disabled="busy" @click="emit('cancel')"><X :size="19"/></button></div>
- <p>{{message}}</p><p class="error" role="alert" v-if="error">{{error}}</p>
+ <p>{{message}}</p><slot/><p class="error" role="alert" v-if="error">{{error}}</p>
  <div class="dialog-actions"><button class="btn ghost" :disabled="busy" @click="emit('cancel')">取消</button><button class="btn primary" :disabled="busy" @click="emit('confirm')">{{busy?'处理中…':confirmText}}</button></div>
  </dialog></template>

@@ -1,5 +1,6 @@
 """Run from repository root: python -m unittest discover -s scripts/tests -v."""
 import json
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -36,7 +37,7 @@ class DatasetTests(unittest.TestCase):
         v=json.loads(p.read_text());change(v);p.write_text(json.dumps(v),encoding="utf-8")
     def count(self):
         db=self.storage/"geolens.sqlite3"
-        with sqlite3.connect(db) as c: return c.execute("SELECT count(*) FROM dataset_questions").fetchone()[0]
+        with closing(sqlite3.connect(db)) as c, c: return c.execute("SELECT count(*) FROM dataset_questions").fetchone()[0]
 
     def test_all_six_and_validated_sizes(self):
         rows=validate_source(DEMO)
@@ -147,7 +148,7 @@ class DatasetTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError,"disk fault"):import_dataset(self.src,self.storage)
         self.assertEqual(self.count(),1)
         self.assertEqual(sorted(p.name for p in (self.storage/"protected/questions").iterdir()),["question_0001"])
-        with sqlite3.connect(self.storage/"geolens.sqlite3") as c:
+        with closing(sqlite3.connect(self.storage/"geolens.sqlite3")) as c, c:
             self.assertEqual(c.execute("SELECT count(*) FROM dataset_image_hashes").fetchone()[0],1)
 
 if __name__=="__main__": unittest.main()

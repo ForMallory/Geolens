@@ -17,7 +17,7 @@ const selection=computed(()=>props.targets.find(t=>t.target_id===props.selectedI
 const active=computed(()=>props.showAll?props.targets:[...new Map([selection.value,hover.value].filter((x):x is Target=>!!x).map(x=>[x.target_id,x])).values()])
 const coordStyle=computed(()=>({width:props.image.width+'px',height:props.image.height+'px',transform:'translate3d('+left.value+'px,'+top.value+'px,0) scale('+scale.value+')'}))
 let obs:ResizeObserver
-function measure(){if(viewport.value){size.value={w:viewport.value.clientWidth,h:viewport.value.clientHeight};report()}}
+function measure(){if(viewport.value?.clientWidth&&viewport.value.clientHeight){size.value={w:viewport.value.clientWidth,h:viewport.value.clientHeight};report()}}
 function report(){nextTick(()=>{const b=viewport.value?.getBoundingClientRect();if(!b)return;emit('positions',props.keypoints.map(([x,y])=>[b.left+left.value+x*scale.value,b.top+top.value+y*scale.value]),{left:b.left,top:b.top,right:b.right,bottom:b.bottom});emit('change')})}
 watch([zoom,pan,()=>props.keypoints,()=>props.image],report,{deep:true})
 watch(()=>props.image.url,()=>{reset();hover.value=null;overlap.value=[]})
@@ -44,7 +44,14 @@ function move(e:PointerEvent){
  }
  updateHover(e)
 }
-function up(e:PointerEvent){const st=panStart.value;if(!st||st.id!==e.pointerId)return;panStart.value=null;if(viewport.value?.hasPointerCapture(e.pointerId))viewport.value.releasePointerCapture(e.pointerId);if(!dragging.value&&props.interactive){updateHover(e);if(hover.value)emit('select',hover.value)}dragging.value=false}
+function up(e:PointerEvent){const st=panStart.value;if(!st||st.id!==e.pointerId)return;panStart.value=null;if(viewport.value?.hasPointerCapture(e.pointerId))viewport.value.releasePointerCapture(e.pointerId);if(!dragging.value&&props.interactive){updateHover(e);if(hover.value)emit('select',hover.value)
+ else {
+  const [x,y]=pixel(e)
+  if(x>=0&&y>=0&&x<props.image.width&&y<props.image.height){
+   const d=12/scale.value
+   emit('select',{target_id:'manual:'+x+':'+y,geometry_type:'bbox',bbox:[x-d,y-d,x+d,y+d],inspect_available:false,match_available:false})
+  }
+ }}dragging.value=false}
 function leave(){if(!dragging.value){hover.value=null;overlap.value=[];emit('hover',null)}if(panStart.value&&!dragging.value)panStart.value=null}
 function cycle(){if(overlap.value.length>1){hoverIndex.value=(hoverIndex.value+1)%overlap.value.length;hover.value=overlap.value[hoverIndex.value];emit('hover',hover.value)}}
 function key(e:KeyboardEvent){
@@ -74,12 +81,12 @@ defineExpose({reset})
           <g v-if="showKeypoints!==false"><circle v-for="(p,i) in keypoints" :key="i" :cx="p[0]" :cy="p[1]" :r="4/scale" fill="#ffd169" stroke="#261d10" stroke-width="1.2" vector-effect="non-scaling-stroke"/></g>
         </svg>
       </div>
-      <div v-if="hover&&!showAll" class="hover-tip"><span class="blue-dot"/>可鉴定目标 <span v-if="overlap.length>1">· {{hoverIndex+1}}/{{overlap.length}}</span><button v-if="overlap.length>1" class="btn tiny" @pointerdown.stop @click.stop="cycle">切换</button><span v-else> · 点击查看</span></div>
+      <div v-if="hover&&!showAll" class="hover-tip"><span class="blue-dot"/>目标 <span v-if="overlap.length>1">· {{hoverIndex+1}}/{{overlap.length}}</span><button v-if="overlap.length>1" class="btn tiny" @pointerdown.stop @click.stop="cycle">切换</button><span v-else> · 点击选择</span></div>
     </div>
     <div class="photo-controls">
       <div class="control-group"><button class="icon-btn" type="button" aria-label="缩小图像" title="缩小（-）" @click="adjust(.8)"><ZoomOut :size="17"/></button><span class="mono zoom-readout">{{Math.round(zoom*100)}}%</span><button class="icon-btn" type="button" aria-label="放大图像" title="放大（+）" @click="adjust(1.25)"><ZoomIn :size="17"/></button><span class="divider"/><button class="icon-btn" type="button" aria-label="重置图像" title="重置（0）" @click="reset"><RotateCcw :size="16"/></button></div>
       <span class="photo-hint"><Hand :size="13"/> 拖动 · 滚轮缩放</span>
-      <select v-if="interactive&&targets.length" class="target-select" aria-label="键盘选择可鉴定目标" :value="selectedId??''" @change="e=>{const t=targets.find(t=>t.target_id===(e.target as HTMLSelectElement).value);if(t)emit('select',t)}"><option value="" disabled>选择目标</option><option v-for="(t,i) in targets" :key="t.target_id" :value="t.target_id">目标 {{i+1}}</option></select>
+      <select v-if="interactive&&targets.length" class="target-select" aria-label="键盘选择目标" :value="selectedId??''" @change="e=>{const t=targets.find(t=>t.target_id===(e.target as HTMLSelectElement).value);if(t)emit('select',t)}"><option value="" disabled>选择目标</option><option v-for="(t,i) in targets" :key="t.target_id" :value="t.target_id">目标 {{i+1}}</option></select>
     </div>
   </div>
 </template>

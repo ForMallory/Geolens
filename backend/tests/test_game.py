@@ -1,5 +1,6 @@
 """Independent deterministic fixtures for the server's security and game-state contracts."""
 import json
+from contextlib import closing
 import sqlite3
 import tempfile
 import time
@@ -52,7 +53,7 @@ class BackendTests(unittest.TestCase):
         self.storage=Path(self.temp.name)/"storage"
         self.settings=Settings(storage=self.storage,rate_limit=0)
         self.storage.mkdir()
-        with sqlite3.connect(self.settings.db_path) as db:
+        with closing(sqlite3.connect(self.settings.db_path)) as db, db:
             db.execute("CREATE TABLE dataset_questions(question_id TEXT PRIMARY KEY, package_dir TEXT NOT NULL, manifest_json TEXT NOT NULL,is_tutorial INTEGER NOT NULL,imported_at TEXT NOT NULL)")
             for qid,is_tutorial in [("tutorial_0001",True),("question_0001",False),("question_0002",False)]:
                 manifest=create_package(self.storage,qid,is_tutorial)
@@ -235,7 +236,7 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(self.submit(latitude=91).status_code,422)
         self.assertEqual(self.submit(longitude=-181).status_code,422)
         self.assertEqual(self.client.get(self.base).status_code,401)
-        with sqlite3.connect(self.settings.db_path) as db:
+        with closing(sqlite3.connect(self.settings.db_path)) as db, db:
             db.execute("UPDATE game_sessions SET expires_at=? WHERE session_id=?",(time.time()-1,self.sid))
         self.assertEqual(self.get("").status_code,410)
         oldbase,oldauth=self.base,self.auth

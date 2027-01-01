@@ -1,0 +1,103 @@
+/* Shared spatial surface */
+:root{--frost:rgba(19,29,43,.79);--edge:rgba(255,255,255,.24);--accent:#aadaff;--ink:#0b2436}
+body{background:#040911;color:#f8fafc;font-family:system-ui,"Microsoft YaHei",sans-serif}
+.earth{position:fixed;inset:0;background:radial-gradient(ellipse at center,#162739,transparent 67%)}
+.glass{background:var(--frost);border:1px solid var(--edge);box-shadow:inset 0 1px #fff2,0 6px 28px #0003;backdrop-filter:blur(22px) saturate(145%);border-radius:22px;color:white}
+.home,.stage{position:fixed;inset:0;pointer-events:none}
+.home nav,.stage>*{pointer-events:auto}
+.home h1{position:absolute;top:4%;left:50%;transform:translateX(-50%);font-size:24px;font-weight:550;letter-spacing:-1px;text-shadow:0 1px 8px #000}
+.home nav,.row,.hud,.guide,.dock,.pop{display:flex;align-items:center;gap:6px}
+.home nav,.dock,.guide{position:absolute;left:50%;transform:translateX(-50%);bottom:max(4%,env(safe-area-inset-bottom));padding:5px;white-space:nowrap}
+.home nav a,.hud>*:not(.disc),.stage button:not(.btn,.icon-btn,.pin),.layers button,.dock output,.dock p,.guide span{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;color:white;font-weight:500}
+.home nav a{min-height:50px;padding-inline:28px}
+.home nav a,.row button,.pop button,.guide button{border:0;background:none;border-radius:17px}
+.home nav a:first-child,.row button:first-child,.pop button[aria-pressed=true]{background:#f5f9ff;color:#142433}
+.home nav a:hover,.row button:hover,.pop button:hover,.disc:hover,.guide button:hover{background:#c5e6ff;color:#102638;text-decoration:none}
+.disc,.stage .disc.glass,.layers .disc.glass{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;padding:0;color:white}
+.hud{position:absolute;left:18px;right:18px;top:max(16px,env(safe-area-inset-top));pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud>*:nth-child(2){margin-right:auto}
+.center{position:absolute;top:50%;left:50%;translate:-50% -50%;padding:12px;max-width:95vw;max-height:76dvh;overflow:auto}
+.scene{width:min(76vw,100dvh,1100px);padding:5px;overflow:visible}
+.scene .photo-view{border-radius:18px;background:#09111a}
+.scene .photo-top{display:none}
+.scene .photo-viewport{height:min(56dvh,50vw);background:#09111a}
+.scene .photo-controls{background:transparent;height:49px}
+.scene .byline{display:block;text-align:center;color:#d3dbe4;padding:4px;font-size:11px}
+.collapse{position:absolute;right:-12px;top:-14px;z-index:3}
+.scene.wide{width:min(92vw,1150px)}
+.wide .result-pane{max-height:66dvh;overflow:auto;border-radius:18px}
+.dock,.pop{flex-direction:column}
+.dock{bottom:max(14px,env(safe-area-inset-bottom))}
+.dock .row,.pop{padding:5px}
+.pop{align-items:stretch;padding:8px;white-space:normal;max-width:85vw}
+.pop button{justify-content:flex-start}
+.pop small{margin-left:auto}
+.dock .pop{position:absolute;bottom:100%;min-width:222px}
+.guide{top:76px;bottom:auto;max-width:94vw;white-space:normal;font-size:13px}
+.guide button{flex-shrink:0}
+.layers{position:fixed;right:18px;bottom:24px;z-index:4}
+.layers .pop{position:absolute;bottom:54px;right:0;width:240px;max-height:65dvh;overflow:auto}
+.layers label,.layers small{padding:8px}
+.credit{position:fixed;bottom:6px;left:9px;font-size:10px;color:white;text-shadow:0 1px 3px black;pointer-events:none}
+.pin{position:absolute;left:50%;top:50%;translate:-50% -100%;padding:0;border:0;background:none;filter:drop-shadow(0 5px 5px #0005)}
+.pin svg{display:block}
+.overview{width:min(780px,94vw);max-height:84dvh;overscroll-behavior:contain}
+.overview::backdrop{background:#03071266;backdrop-filter:blur(6px)}
+.overview header{justify-content:space-between;margin-bottom:10px}
+.overview .evidence-panel,.report .score-panel{background:transparent;border:0}
+.report{width:min(490px,94vw)}
+.report .collapse{right:8px;top:8px}
+.report .score-header{padding-right:38px}
+.stage .overview button.evidence-heading{width:100%;background:none;border:0}
+.summary-main,.summary-main+.app-footer{position:relative}
+@media(max-width:760px){
+ .scene{width:91vw}
+ .scene .photo-viewport{height:min(44dvh,70vw)}
+ .photo-hint,.stage .evidence-heading .small{display:none}
+ .hud{left:8px;right:8px;gap:4px}
+ .hud>*:not(.disc),.stage .row button:not(.btn,.icon-btn,.pin){padding-inline:9px;font-size:12px}
+ .guide{width:max-content;top:66px}
+ .guide span{padding-inline:8px}
+ .dock{bottom:max(25px,env(safe-area-inset-bottom))}
+ .layers{right:9px;bottom:34px}
+ .dock output{font-size:11px}
+ .scene.wide .result-pane{max-height:57dvh}
+}
+@media(max-height:640px){
+ .scene{width:65vw}
+ .scene .photo-viewport{height:38dvh}
+ .guide{top:4px;font-size:11px;max-width:50vw}
+ .hud{top:6px}
+ .dock{bottom:2px}
+ .stage .pop{max-height:52dvh;overflow:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ .scene,.pin,.pop,.overview[open],.report,.home nav{animation:surface .28s ease-out}
+ .pin{transform-origin:50% 100%}
+ @keyframes surface{from{opacity:0;transform:scale(.84)}}
+}
+@media(prefers-reduced-transparency:reduce),(update:slow){.glass{backdrop-filter:none;background:#13202f}}
+@media(prefers-reduced-motion:no-preference){
+ .scene.fold-leave-active,.scene.fold-enter-active{animation:none;transition:transform .28s cubic-bezier(.22,.7,.3,1),opacity .24s,border-radius .25s}
+ .fold-leave-to,.fold-enter-from{transform:scale(.05);opacity:0;border-radius:50%}
+}
+.stage .hud .disc:hover,.layers .disc:hover,.stage .disc:hover{color:var(--ink)}
+.stage .scene .photo-controls button{min-width:36px}
+.stage .guide{z-index:1}
+@media(max-width:600px){
+ .stage .scene .photo-controls{padding:0 4px;gap:4px}
+ .stage .scene .control-group{gap:2px}
+ .stage .scene .target-select{max-width:92px}
+ .stage .guide{font-size:12px}
+ .stage .scene .collapse{right:-7px}
+ .stage .scene .photo-viewport{height:min(45dvh,65vw)}
+}
+@media(max-height:640px) and (orientation:landscape){
+ .stage .scene{width:min(62vw,90dvh)}
+ .stage .scene.wide{width:85vw}
+ .stage .scene .photo-viewport{height:34dvh}
+ .stage .guide{top:2px;max-width:45vw}
+ .stage .guide span{min-height:32px}
+ .stage .scene .byline{padding:0}
+}

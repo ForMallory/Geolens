@@ -8,3 +8,4 @@ import './style.css'
 import './interface.css'
 const router=createRouter({history:createWebHashHistory(),scrollBehavior:()=>({top:0}),routes:[{path:'/',component:Lobby},{path:'/tutorial',component:Workspace,meta:{tutorial:true}},{path:'/play',component:Workspace},{path:'/summary',component:Summary}]})
 createApp(App).use(router).mount('#app')
+import './space.css'

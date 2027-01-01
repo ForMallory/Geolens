@@ -10,6 +10,7 @@ import math
 import os
 import re
 import shutil
+from contextlib import closing
 import sqlite3
 import struct
 import tempfile
@@ -409,7 +410,7 @@ def import_dataset(source: Path, storage: Path, *, dry_run: bool=False) -> list[
             require(sha not in hashes, f"duplicate imported image {qid}")
     if dry_run:
         if db.exists():
-            with sqlite3.connect(f"file:{db}?mode=ro",uri=True) as c: check_conflicts(c)
+            with closing(sqlite3.connect(f"file:{db}?mode=ro",uri=True)) as c, c: check_conflicts(c)
         else:
             for _,m,_ in validated: require(not(protected/m["question_id"]).exists(),"existing orphan protected package")
         return [m for _,m,_ in validated]

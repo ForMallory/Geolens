@@ -4,6 +4,7 @@ First run validates/imports the bundled demo and builds the frontend. Subsequent
 runs preserve the SQLite sessions and use the existing build unless --build.
 """
 import argparse, os, shutil, sqlite3, subprocess, sys
+from contextlib import closing
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
@@ -19,7 +20,7 @@ def main():
     db=storage/'geolens.sqlite3'
     available=0
     if db.exists():
-        with sqlite3.connect(db) as conn:
+        with closing(sqlite3.connect(db)) as conn, conn:
             if conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='dataset_questions'").fetchone()[0]:
                 available=conn.execute('SELECT count(*) FROM dataset_questions').fetchone()[0]
     if not available:
