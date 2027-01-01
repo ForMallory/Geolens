@@ -25,3 +25,5 @@ frontend/.npm-cache/
 frontend/dist/
 *.log
 .DS_Store
+# optional, unreviewed Natural Earth local preview (never publish these files)
+storage/maps/dev_*

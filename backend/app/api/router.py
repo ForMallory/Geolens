@@ -95,12 +95,18 @@ def tutorial_asset(question_id: str,path: str,request: Request):
 
 @router.get("/maps/config",response_model=MapConfig,tags=["Maps"])
 def maps_config(request: Request):
-    import json
-    p=request.app.state.settings.maps_dir/"config.json"
+    import json, os
+    maps_dir=request.app.state.settings.maps_dir
+    preview=maps_dir/"dev_config.json"
+    p=preview if os.getenv("GEOLENS_LOCAL_MAP_PREVIEW")=="1" and preview.is_file() else maps_dir/"config.json"
     try:
         value=json.loads(p.read_text(encoding="utf-8"))
     except (OSError,ValueError):
         return {"status":"development_placeholder","notice":"世界地图数据尚未导入。","layers":{}}
+    if value.get("status")=="development_preview" and os.getenv("GEOLENS_LOCAL_MAP_PREVIEW")!="1":
+        value={**value,"status":"development_placeholder","notice":"行政区划须依法授权和审图；本机预览未启用。"}
+        value["layers"]={k:v for k,v in value.get("layers",{}).items() if k not in {"admin1","country_labels"}}
+        value["layers"]["boundary"]="/api/v1/maps/assets/world.geojson"
     layers=value.get("layers",{})
     value["layers"]={key:prefix(request)+name if isinstance(name,str) and name.startswith("/api/v1/") else name
                      for key,name in layers.items()}
@@ -108,10 +114,22 @@ def maps_config(request: Request):
 
 @router.get("/maps/assets/{name}",tags=["Maps"])
 def map_asset(name: str, request: Request):
-    if name not in {"world.geojson","roads.geojson","terrain.png"}:
+    if name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson"}:
         fail(404,"asset_not_found","地图资源不存在。")
     maps=request.app.state.settings.maps_dir.resolve()
     p=(maps/name).resolve()
     if not p.is_relative_to(maps) or not p.is_file():
         fail(404,"asset_not_found","地图资源不存在。")
+    if name.startswith("dev_"):
+        import json, os
+        try:
+            config=json.loads((maps/"dev_config.json" if (maps/"dev_config.json").is_file() else maps/"config.json").read_text(encoding="utf-8"))
+        except (OSError,ValueError):
+            fail(404,"asset_not_found","地图资源不存在。")
+        # Never serve optional unreviewed source assets unless a local preview
+        # was explicitly enabled; do not expose through ordinary deployments.
+        if config.get("status")!="development_preview" or os.getenv("GEOLENS_LOCAL_MAP_PREVIEW")!="1":
+            fail(404,"asset_not_found","本地预览资源未启用。")
+        if name.endswith(".gz"):
+            return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"private, no-store"})
     return file_response(p,False)

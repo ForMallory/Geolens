@@ -16,7 +16,7 @@
 | GET | /sessions/{id}/review | 提交后免费完整复盘 |
 | POST | /sessions/{id}/next | 下一题或完局 |
 | GET | /sessions/{id}/summary | 整局统计 |
-| GET | /maps/config | 地图资源路径、开发状态和绝对高程色标 |
+| GET | /maps/config | 地图资源路径、开发状态、可选授权行政图层、卫星回退范围和独立DEM色标 |
 | GET | /health | 服务及题库状态 |
 
 工具请求 `{"question_id":"question_0001","target_id":"t01","request_id":"唯一请求ID"}`，地形无需 target_id；提交使用 `{"question_id":"…","latitude":0,"longitude":0,"request_id":"唯一请求ID"}`。同一 request_id 的重复请求返回第一次结果；同一知识或工具已解锁亦不重复扣费。响应 `charged_ep` 和 `remaining_ep` 由后端计算，客户端不得自增。照片、匹配、DEM 等从 API 返回的资源 URL 读取；游戏资产须发送 Bearer，未授权和锁定返回错误。历史题不能通过猜 URL 提前解锁。错误信息遵循 `{"detail":{"code":"…","message":"…"}}`。

@@ -1,9 +1,14 @@
+<script setup lang="ts">
+import {ref} from 'vue'
+import {useRouter} from 'vue-router'
+import CurvedDial from '../components/CurvedDial.vue'
+const router=useRouter(),focus=ref('play')
+const items=[{id:'play',label:'开始游戏'},{id:'tutorial',label:'新手教程'}]
+function enter(id:string){if(items.some(x=>x.id===id))router.push('/'+id)}
+</script>
 <template>
  <main class="home">
-  <h1 translate="no">GeoLens</h1>
-  <nav class="glass">
-   <router-link to="/play">开始游戏</router-link>
-   <router-link to="/tutorial">新手教程</router-link>
-  </nav>
+  <h1 class="spatial-brand" translate="no">GeoLens</h1>
+  <CurvedDial v-model="focus" :items="items" label="选择游戏入口" @activate="enter"/>
  </main>
 </template>

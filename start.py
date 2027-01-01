@@ -14,6 +14,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--build',action='store_true',help='rebuild frontend using npm ci')
     p.add_argument('--port',type=int,default=8000)
+    p.add_argument('--local-map-preview',action='store_true',help='optional unreviewed Natural Earth local test only; do not expose publicly')
     args=p.parse_args()
     os.chdir(ROOT)
     storage=Path(os.environ.get('GEOLENS_STORAGE',str(ROOT/'storage'))).resolve()
@@ -31,8 +32,18 @@ def main():
         dest=storage/'maps'
         dest.mkdir(parents=True,exist_ok=True)
         for source in (ROOT/'storage'/'maps').iterdir():
-            if source.is_file() and not (dest/source.name).exists():
+            if source.is_file() and not source.name.startswith("dev_") and not (dest/source.name).exists():
                 shutil.copyfile(source,dest/source.name)
+    if args.local_map_preview:
+        # No public mapping claim. Creates only ignored local development
+        # resources, does not edit tracked config or reset the existing game.
+        maps=storage/'maps'
+        required=('dev_config.json','dev_world_borders.geojson.gz','dev_admin1.geojson.gz','dev_country_labels.geojson')
+        if not all((maps/name).is_file() for name in required):
+            call([sys.executable,'scripts/build_development_admin_overlay.py','--source',storage/'map-source',
+                  '--output',maps,'--download','--local-only'])
+        os.environ['GEOLENS_LOCAL_MAP_PREVIEW']='1'
+        print('注意：仅本机、未审图的行政界线与国名交互预览，不得用于正式公开地图。',flush=True)
     if args.build or not (ROOT/'frontend/dist/index.html').is_file():
         npm=shutil.which('npm.cmd' if os.name=='nt' else 'npm')
         if not npm: raise SystemExit('Node.js/npm not found. Install Node.js 22 LTS first.')

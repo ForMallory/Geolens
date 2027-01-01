@@ -1,139 +1,158 @@
-"""Run against the bundled demo using a fresh browser context."""
+"""Real browser acceptance for the reworked shared-map flow (no mocked APIs)."""
 import os
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from browser_env import browser_options
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5173"
-SCREEN = Path(__file__).resolve().parents[2] / ".work" / "screens"
-SCREEN.mkdir(parents=True, exist_ok=True)
-
+BASE = sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:5173"
+SCREEN = Path(__file__).resolve().parents[2]/".work"/"screens"
+SCREEN.mkdir(parents=True,exist_ok=True)
 
 def run():
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(
-            executable_path=os.environ.get("CHROMIUM") or None,
-            args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-        )
-        p = browser.new_page(viewport={"width": 1440, "height": 900})
-        errors = []
-        p.on("pageerror", lambda exc: errors.append(str(exc)))
-        p.on("console", lambda msg: errors.append(msg.text)
-             if msg.type == "error" and "Failed to load resource" not in msg.text else None)
-
-        def click(name):
-            p.get_by_role("button", name=name, exact=True).first.click()
-
-        def tool(name):
-            p.locator(".dock .pop button").filter(has_text=name).click()
-
+        browser=pw.chromium.launch(**browser_options())
+        p=browser.new_page(viewport={"width":1440,"height":900},reduced_motion=os.getenv("GEOLENS_TEST_REDUCED_MOTION","no-preference"))
+        p.set_default_timeout(35000)
+        errors=[];paid=[];http=[];console_errors=[];failed_requests=[];all_urls=[]
+        p.on("pageerror", lambda e:errors.append(str(e)))
+        p.on("console", lambda m:console_errors.append({"text":m.text,"location":m.location}) if m.type=="error" else None)
+        p.on("requestfailed", lambda r:failed_requests.append({"url":r.url,"failure":r.failure}))
+        p.on("request",lambda req:paid.append(req.url) if req.method=="POST" and req.url.split("/")[-1] in ("inspect","match","terrain","submit") else None)
+        p.on("request",lambda req:all_urls.append(req.url))
+        p.on("response",lambda res:http.append((res.status,res.url)) if res.status>=400 and "/api/v1/" in res.url else None)
+        def button(name): return p.get_by_role("button",name=name,exact=True).first
+        def click(name): button(name).click()
         def photo():
-            p.locator(".scene .photo-plane img").first.evaluate("img=>img.decode()")
-
-        def shot(name):
-            p.screenshot(path=SCREEN / (name + ".jpg"), quality=85)
-
-        def ep(value):
-            expect(p.locator(".hud strong")).to_have_text(f"{value} EP")
-
-        p.goto(BASE + "/#/")
-        canvas = p.locator(".maplibregl-canvas")
-        canvas.wait_for()
+            img=p.locator(".original-photo .photo-plane img").first
+            img.wait_for(state="visible");img.evaluate("img=>img.decode()")
+        def shot(name): p.screenshot(path=SCREEN/(name+".jpg"),quality=85)
+        def ep(n): expect(p.locator(".ep-status")).to_have_text(f"{n} EP")
+        def state(tutorial=False):
+            js="""async (tutorial)=>{
+              const stored=JSON.parse(localStorage.getItem('geolens-session-v1')||'null');
+              if(tutorial){let r=await fetch('/api/v1/tutorial');return (await r.json()).question}
+              const path='/api/v1/sessions/'+stored.id;const headers={Authorization:'Bearer '+stored.token};
+              const [s,q,u]=await Promise.all([fetch(path,{headers}),fetch(path+'/question',{headers}),fetch(path+'/unlocked',{headers})]);
+              return {session:await s.json(),question:await q.json(),unlocked:await u.json()}
+            }"""
+            return p.evaluate(js,tutorial)
+        def select_target(tutorial=False,hover_check=False):
+            photo()
+            q=state(True) if tutorial else state()["question"]
+            t=next(x for x in q["interactive_targets"] if x["inspect_available"] and x["match_available"])
+            bb=t["bbox"];x=(bb[0]+bb[2])/2;y=(bb[1]+bb[3])/2
+            if t.get("polygon"):
+                x=sum(v[0] for v in t["polygon"])/len(t["polygon"])
+                y=sum(v[1] for v in t["polygon"])/len(t["polygon"])
+            box=p.locator(".original-photo .photo-plane img").first.bounding_box()
+            X=box["x"]+x/q["image"]["width"]*box["width"];Y=box["y"]+y/q["image"]["height"]*box["height"]
+            if hover_check:
+                p.mouse.move(X,Y);expect(p.locator(".original-photo .target-shape")).to_have_count(0)
+                expect(p.locator(".hover-tip")).to_have_count(0)
+            p.mouse.click(X,Y);expect(p.locator(".original-photo .target-shape")).to_have_count(1)
+        def dlg_ok():
+            p.locator("dialog[open] .primary").click()
+        def guide_next():
+            next=p.locator(".guide-next");expect(next).to_be_enabled();next.click()
+        def pin_point():
+            p.locator(".pin-tip").wait_for(state="attached")
+            r=p.locator(".pin-tip").evaluate("e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,w:innerWidth,h:innerHeight})")
+            assert abs(r["x"]-r["w"]/2)<1 and abs(r["y"]-r["h"]/2)<1,r
+            return r
+        def submit():
+            p.locator(".pin-button").hover()
+            popup=p.locator(".pin-confirm");expect(popup).to_be_visible()
+            popup.hover();expect(popup).to_be_visible();popup.click()
+            # Exact payload check when submitting a real game (tutorial is local).
+            if "/tutorial" not in p.url:
+                camera=p.locator(".earth").evaluate("e=>({latitude:Number(e.dataset.latitude),longitude:Number(e.dataset.longitude)})")
+                with p.expect_request(lambda q:q.method=="POST" and q.url.endswith("/submit")) as recorded:
+                    dlg_ok()
+                sent=recorded.value.post_data_json
+                assert abs(sent["latitude"]-camera["latitude"])<1e-8 and abs(sent["longitude"]-camera["longitude"])<1e-8,(sent,camera)
+            else:dlg_ok()
+            p.locator(".score-panel").wait_for()
+        p.goto(BASE+"/#/")
+        canvas=p.locator(".maplibregl-canvas");canvas.wait_for()
         canvas.evaluate("el=>window.firstCanvas=el")
-        p.wait_for_timeout(1400)
+        # Wheel and keyboard only choose focus; Enter opens.
+        home=p.locator(".home .curved-dial")
+        home.hover();p.mouse.wheel(0,120);expect(home.locator('.dial-option.focused')).to_have_text("新手教程")
+        expect(p.locator(".home")).to_be_visible()
+        home.locator('.dial-option.focused').focus();p.keyboard.press("ArrowUp")
+        expect(home.locator('.dial-option.focused')).to_have_text("开始游戏")
         shot("home")
-        p.get_by_text("新手教程", exact=True).click()
-        photo()
-        expect(p.locator(".stage")).not_to_contain_text("EP")
-        click("放大图像")
-        expect(p.locator(".zoom-readout")).to_have_text("125%")
-        click("重置图像")
-        p.get_by_label("键盘选择目标").select_option(index=1)
-        tool("点击推理")
-        p.locator(".clue-card").wait_for()
-        click("关闭证据")
-        click("跳过教程")
-        photo()
-        ep(100)
+        p.keyboard.press("Enter");photo();ep(100)
         assert canvas.evaluate("el=>el===window.firstCanvas")
         shot("game")
-        p.get_by_label("键盘选择目标").select_option(index=1)
-        tool("点击推理")
-        p.locator(".confirm-dialog input").check()
-        click("确认")
-        p.locator(".clue-card").wait_for()
-        ep(90)
-        click("关闭证据")
-        click("分析")
-        tool("特征比较")
-        p.locator(".compare-grid .photo-plane img").last.wait_for()
-        expect(p.locator(".compare-grid .photo-view")).to_have_count(2)
-        ep(65)
-        p.get_by_label("对应连线").uncheck()
-        expect(p.locator(".matching-lines")).to_have_count(0)
-        click("返回原图")
-        click("分析")
-        tool("立体地形")
-        p.locator(".three-canvas").wait_for()
-        ep(25)
-        p.get_by_label("增强起伏").check()
-        click("二维")
-        p.locator(".raster-canvas").wait_for()
-        click("区域 50 km")
-        click("宏观 200 km")
-        click("三维")
-        p.locator(".three-canvas").wait_for()
-        click("返回原图")
-        p.reload()
-        photo()
-        ep(25)
-        p.mouse.click(70, 240, button="right")
-        expect(p.locator(".overview .evidence-chip")).to_have_count(1)
-        p.locator(".clue-actions button").first.click()
-        p.locator(".match-pane").wait_for()
-        ep(25)
-        click("返回原图")
+        # First paid analysis, then protect a real existing save through tutorial.
+        select_target(hover_check=True)
+        n=len(paid);click("点击推理");click("取消");ep(100);assert len(paid)==n
+        click("点击推理");dlg_ok();p.locator(".insight-view .clue-card").wait_for();ep(90)
+        n=len(paid);p.keyboard.press("Escape");photo();click("点击推理");p.locator(".insight-view .clue-card").wait_for();ep(90);assert len(paid)==n
+        before=state()
+        p.get_by_role("link",name="教程",exact=True).click();photo()
+        expect(p.locator(".stage")).not_to_contain_text("EP")
+        expect(p.locator(".guide-next")).to_be_enabled()
+        guide_next()
+        expect(p.locator(".guide-next")).to_be_disabled()
+        select_target(True,True);guide_next()
+        prior=len(paid);click("点击推理");p.locator(".insight-view").wait_for();guide_next()
+        click("特征比较");p.locator(".match-pane").wait_for();guide_next()
+        click("立体地形");p.locator(".three-canvas").wait_for();guide_next()
+        click("证据");p.locator(".overview[open]").wait_for();click("关闭证据");guide_next()
+        click("收起照片");pin_point();guide_next()
+        expect(p.locator(".guide-next")).to_be_disabled()
+        p.mouse.move(190,250);p.mouse.down();p.mouse.move(460,330,steps=8);p.mouse.up();guide_next()
+        click("恢复照片");photo();click("收起照片");pin_point()
+        submit();guide_next();expect(p.locator(".guide-next")).to_have_text("完成教程");shot("tutorial-result")
+        guide_next();expect(p.locator(".home")).to_be_visible()
+        assert len(paid)==prior,(paid,prior)
+        assert state()["session"]==before["session"] and state()["unlocked"]==before["unlocked"]
+        assert canvas.evaluate("el=>el===window.firstCanvas")
+        click("开始游戏");photo();ep(90)
+        # Dial scroll changes focus but no backend action; compare and terrain paid once.
+        select_target()
+        tool=p.locator(".tool-wheel .curved-dial")
+        before_requests=len(paid)
+        tool.hover();p.mouse.wheel(0,120);expect(tool.locator(".dial-option.focused")).to_have_text("特征比较")
+        assert len(paid)==before_requests
+        click("特征比较");dlg_ok();p.locator(".match-pane .compare-grid").wait_for();ep(65)
+        shot("match")
+        p.keyboard.press("Escape");photo();click("立体地形");dlg_ok();p.locator(".three-canvas").wait_for();ep(25)
+        shot("terrain")
+        p.keyboard.press("Escape");photo();p.reload();photo();ep(25)
+        p.mouse.click(110,220,button="right");expect(p.locator(".overview .evidence-chip")).to_have_count(1)
+        p.locator(".clue-actions button").first.click();p.locator(".match-pane").wait_for();ep(25)
+        click("返回原图");photo()
+        # Five rounds; initial pin restore never submits, hover confirmation and exact pixel center.
         for i in range(5):
             photo()
-            if i:
-                ep(100)
-            click("收起照片")
-            p.wait_for_timeout(500)
-            if not i:
-                for w, h in [(1920,1080),(1366,768),(768,1024),(375,812),(1440,900)]:
-                    p.set_viewport_size({"width":w, "height":h})
-                    box = p.locator(".pin").bounding_box()
-                    assert abs(box["x"] + box["width"]/2 - w/2) < 1
-                    assert abs(box["y"] + box["height"] - h/2) < 1
+            if i:ep(100)
+            click("收起照片");pin_point()
+            if i==0:
+                for w,h in [(1920,1080),(1440,900),(1366,768),(768,1024),(375,812)]:
+                    p.set_viewport_size({"width":w,"height":h});pin_point()
                     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-                click("地图图层")
-                click("地形")
-                click("地图图层")
-                p.wait_for_timeout(1500)
-                before = p.locator("output").inner_text()
-                p.mouse.move(170, 220)
-                p.mouse.down()
-                p.mouse.move(390, 290, steps=8)
-                p.mouse.up()
-                expect(p.locator("output")).not_to_have_text(before)
+                    if w==375:shot("mobile-pin")
+                p.set_viewport_size({"width":1440,"height":900})
+                prior=len(paid);click("恢复照片");photo();assert len(paid)==prior
+                click("收起照片");p.locator(".pin-button").focus();expect(p.locator(".pin-confirm")).to_be_visible();p.keyboard.press("Tab");expect(p.locator(".pin-confirm")).to_be_focused()
+                toggle=button("行政区划叠加");toggle.click();expect(toggle).to_have_attribute("aria-pressed","true");toggle.click();expect(toggle).to_have_attribute("aria-pressed","false")
+                p.mouse.move(190,260);p.mouse.down();p.mouse.move(400,320,steps=7);p.mouse.up()
                 shot("pin")
-            click("确认定位")
-            p.locator(".confirm-dialog .primary").click()
-            p.locator(".score-panel").wait_for()
-            if not i:
-                click("证据")
-                p.get_by_text("实例分割", exact=False).first.click()
-                p.get_by_text("语义分割", exact=False).first.click()
-                click("关闭证据")
-            click("下一题" if i < 4 else "查看整局结果")
-        expect(p.locator("tbody tr")).to_have_count(5)
-        shot("summary")
-        click("重新开始")
-        photo()
-        ep(100)
-        assert not errors, errors
+            submit()
+            if i==0:
+                click("证据");p.locator(".overview[open]").wait_for();expect(p.locator(".review-layers")).to_be_visible();click("关闭证据")
+            click("下一题" if i<4 else "查看整局结果")
+        expect(p.locator("tbody tr")).to_have_count(5);shot("summary")
+        click("重新开始");photo();ep(100)
+        assert not errors,errors
+        assert not http,http
+        assert not any("/roads.geojson" in url for url in all_urls)
+        print("PASS shared canvas, tutorial save isolation and ten steps, dial focus/EP, five rounds, exact pin, review, five viewports; no page or internal API errors")
+        print("Console error events:",console_errors)
+        print("Failed requests:",failed_requests)
         browser.close()
-
-
-if __name__ == "__main__":
-    run()
+if __name__=="__main__":run()

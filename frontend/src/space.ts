@@ -1,3 +1,10 @@
-import { reactive } from 'vue'
+import { reactive, markRaw } from 'vue'
 import type {Position,Score} from './types'
-export const space=reactive({ready:false,center:null as Position|null,score:null as Score|null})
+// Shared by the persistent map and the route-specific workbench. The callback
+// samples the exact pin tip at the moment of confirmation, not a previous drag.
+export const space=reactive({
+ ready:false, center:null as Position|null, score:null as Score|null,
+ tutorialAllowMap:true, tutorialAllowLayer:true, moveVersion:0,
+ readCenter:null as (()=>Position|null)|null
+})
+export function setCenterReader(reader: (()=>Position|null)|null){space.readCenter=reader?markRaw(reader):null}

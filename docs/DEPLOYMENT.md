@@ -44,7 +44,9 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --workers 1 
 备份 SQLite 与当前 storage/protected，先 dry-run/validate，再导入独立的新 question_id。导入失败不会覆盖已有题。更新真实题库请使用单独目录，保持 private；部署时只读取授权题库包，不能公开下载整个库。已有会话保留其题序；生产更新应在维护窗口备份并验证。
 
 ## 地图与合规
-本版 Natural Earth 1:110m 边界与 1:10m 公共道路、NOAA ETOPO1 低采样高程是开发占位数据（无名称）；没有取得境内审图号，不宣称符合中国大陆法定地图边界。Natural Earth 默认视图可能与中国官方口径不同。本版保留替换接口 storage/maps/config.json 及地图 API；正式公开部署前，使用自然资源主管部门公布或依法授权、满足适用审图要求的图层，核验来源、用途、版权、展示/审图号等要求；不要自行重绘国际边界。中国标准地图服务： https://bzdt.ch.mnr.gov.cn/ 。开发地图生成脚本仅用于离线示例：`python scripts/build_demo_maps.py --download`，需网络；正常运行不下载外部图层。
+地图全站共享一个 MapLibre 实例，EOX Sentinel-2 Cloudless 2025 约10m真实卫星合成影像（非商业教育许可） + 单一行政边界叠加，网络不通时使用公开 NASA Blue Marble 低分辨率影像回退。限制源瓦片z14、地图zoom13。道路资产只为既有版本兼容而保留，前端本版不请求。只展示建筑群级纹理，不追求屋顶识别。现有 Natural Earth 边界未经中国主管部门审图；没有取得正式行政一级区划完整数据和公开地图审图许可，默认明确标注开发占位和待接入，不可用于公开展示的正式地图。
+
+详见 [图源调研](MAP_SOURCES.md)，包括北京和旧金山约10m实际瓦片及跨域技术核验、分辨率限制、费用、CORS、地图授权、国家与一级行政区及国名配置。通过授权后才可以配置 `frontend/.env.local`，更新后 `python start.py --build`；只允许公开限制域名的前端 token，严禁把密钥提交。未经审图的额外本机开发预览不得作为正式图层或公开发布。
 
 ## 资源策略
-地图低精度，模式切换再加载；示例高程以二进制存放，不用 GPU 推理。单 Uvicorn worker，SQLite WAL/事务、请求频控，资源上限应在实际 2GB 服务端压测后调整；当前未部署到该服务器。
+地图按需加载行政叠加，示例高程以二进制存放，不用 GPU 推理。单 Uvicorn worker，SQLite WAL/事务、请求频控，资源上限应在实际 2GB 服务端压测后调整；当前未部署到该服务器。
