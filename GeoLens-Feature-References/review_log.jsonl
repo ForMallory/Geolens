@@ -1,0 +1,148 @@
+{"group_id": "tref_plate_4434107", "status": "rejected", "reason": "Historical motorcycle plate, not current comparison."}
+{"group_id": "tref_plate_17633810", "status": "rejected", "reason": "Unusual luminous plate, poor typicality."}
+{"group_id": "tref_plate_17633813", "status": "rejected", "reason": "Same plate as #1 in darkness; near-duplicate and atypical."}
+{"group_id": "tref_plate_37392677", "status": "accepted", "reason": "Photographed educational display of multiple Japanese plate variants, dated example; do not infer present-day legal standard or OCR the complete numbers."}
+{"group_id": "tref_building_30719846", "status": "rejected", "reason": "Japanese-style building at a garden in California, not Japan capture."}
+{"group_id": "tref_building_53060132", "status": "accepted", "reason": "Typical residential roof/wall layout in source region; actual photo."}
+{"group_id": "tref_building_86474331", "status": "rejected", "reason": "Historical black-and-white archive; not current reference."}
+{"group_id": "tref_building_86714607", "status": "rejected", "reason": "Historical black-and-white archive; not current reference."}
+{"group_id": "tref_text_60555090", "status": "accepted", "reason": "Visible commercial text/sign composition; source date retained."}
+{"group_id": "tref_text_9770593", "status": "rejected", "reason": "Near-duplicate commercial location with little useful text."}
+{"group_id": "tref_text_23094682", "status": "accepted", "reason": "Japanese and English commercial entrance signage visible."}
+{"group_id": "tref_text_39212465", "status": "rejected", "reason": "Visible phone number; exclude under user rule."}
+{"group_id": "tref_utility_pole_201644449", "status": "accepted", "reason": "Pole crossarm and insulators visible; bird presence incidental."}
+{"group_id": "tref_utility_pole_12817830", "status": "rejected", "reason": "Target is distant and photo mainly about delivery rider."}
+{"group_id": "tref_utility_pole_35577762", "status": "rejected", "reason": "Pole not the subject; prominent people."}
+{"group_id": "tref_utility_pole_40433400", "status": "rejected", "reason": "Close-up marking only, no representative infrastructure structure."}
+{"group_id": "tref_fire_hydrant_1299685", "status": "rejected", "reason": "Indoor hose cabinet, not comparable to outdoor hydrant."}
+{"group_id": "tref_fire_hydrant_7460717", "status": "accepted", "reason": "Clearly visible outdoor single-outlet Japan hydrant."}
+{"group_id": "tref_fire_hydrant_16570362", "status": "accepted", "reason": "Clearly visible taller outdoor hydrant, source description snow-area design."}
+{"group_id": "tref_fire_hydrant_33173708", "status": "rejected", "reason": "Indoor cabinet rather than outdoor street hydrant."}
+{"group_id": "tref_web_7670937844d302ec", "status": "rejected", "reason": "Pole is too distant/small to be a useful close-up."}
+{"group_id": "tref_web_83c7fe763277d8c0", "status": "accepted", "reason": "Street view includes recognizable utility-pole/transformer arrangement; supporting context only."}
+{"group_id": "tref_web_44750ba1ee072185", "status": "accepted", "reason": "Clear pole-top wires and distribution geometry."}
+{"group_id": "tref_web_3fa027a7cc002859", "status": "accepted", "reason": "Visible pole geometry against sky; context useful, not unique."}
+{"group_id": "tref_web_f06293d03a560a00", "status": "accepted", "reason": "Clear pole-mounted transformer installation."}
+{"group_id": "tref_web_9d05a8e31d20d581", "status": "accepted", "reason": "Clear residential pole and wires."}
+{"group_id": "tref_web_8dc156dc798e6600", "status": "accepted", "reason": "Close-up hydrant morphology; geographic association from country category only."}
+{"group_id": "tref_web_00d8379e0ea0e6b5", "status": "accepted", "reason": "Distinct hydrant shape and paint; country category only."}
+{"group_id": "tref_web_ca601b180eb4a454", "status": "accepted", "reason": "Clear red outdoor hydrant shape; country category only."}
+{"group_id": "tref_web_fa8b105d34b1dfbf", "status": "accepted", "reason": "Clear outdoor hydrant; source explicitly says USA."}
+{"group_id": "tref_web_a322d5817e7973de", "status": "accepted", "reason": "Visible standpipe and fire-service connection assembly; distinguish from pillar hydrant."}
+{"group_id": "tref_web_c47ac17be8397ca9", "status": "accepted", "reason": "Clear outdoor pillar hydrant with side outlet; country source category and author location."}
+{"group_id": "tref_web_7461ee14d12a6d35", "status": "accepted", "reason": "Distinct outdoor fire-service valve assembly; Sydney documented in source."}
+{"group_id": "tref_web_f9075780b20bc8a0", "status": "accepted", "reason": "Close-up pillar hydrant in Belo Horizonte, source-described location."}
+{"group_id": "tref_web_b00122abf7794152", "status": "accepted", "reason": "Clear red hydrant within street context, source event in Brazil."}
+{"group_id": "tref_web_e286856f3e6cae90", "status": "rejected", "reason": "Visible phone numbers/email and website-like details; user instructed to exclude."}
+{"group_id": "tref_web_c0164948fed41ece", "status": "accepted", "reason": "Legible English shop signage, useful cross-cultural counterexample rather than unique-country evidence."}
+{"group_id": "tref_web_3c730403d11bb4cf", "status": "accepted", "reason": "Clear English street signs and international storefront; ref source documents South Africa; brand does not imply origin."}
+{"group_id": "tref_web_06481a04315a4f08", "status": "rejected", "reason": "Sign details too small and indistinct; similar city scene not a strong text exemplar."}
+{"group_id": "tref_web_7644379061871b39", "status": "rejected", "reason": "No sufficiently prominent text; main subject is horse cart, with visible person; not needed."}
+{"group_id": "tref_map_501926911246890", "status": "rejected", "reason": "Road markings weak/distant; no sufficiently distinctive target."}
+{"group_id": "tref_map_412502620787047", "status": "accepted", "reason": "Clear white lane lines and bollards; Canadian city reference, road sign itself small."}
+{"group_id": "tref_map_1034995314529222", "status": "rejected", "reason": "Visible personal or business phone numbers and exact GPS overlay."}
+{"group_id": "tref_map_2868696379929244", "status": "rejected", "reason": "Embedded location/coordinates in source road frame."}
+{"group_id": "tref_map_134674832035580", "status": "rejected", "reason": "Embedded coordinates and little useful geological evidence."}
+{"group_id": "tref_map_1346630442874512", "status": "rejected", "reason": "Embedded coordinates; target distant."}
+{"group_id": "tref_map_2179096429096562", "status": "rejected", "reason": "Embedded geo metadata in frame and road sign too small."}
+{"group_id": "tref_map_742619319766507", "status": "accepted", "reason": "Clear light stone residential architecture in Jordan; timestamp only, no geography overlay."}
+{"group_id": "tref_map_472839367258107", "status": "rejected", "reason": "Target lamp distant/small; no distinctive infrastructure detail."}
+{"group_id": "tref_map_1111279915944212", "status": "accepted", "reason": "Distinct light stone apartment facade and balconies; source geotag Jordan."}
+{"group_id": "tref_map_1416607808731702", "status": "rejected", "reason": "Interior scene with no representative outdoor context."}
+{"group_id": "tref_map_754180085269841", "status": "rejected", "reason": "Text too indistinct; motorway scene not useful for signage."}
+{"group_id": "tref_map_793644737925185", "status": "accepted", "reason": "Clear double-arm street lamp configuration; visual context from Nigeria."}
+{"group_id": "tref_map_811318136424097", "status": "rejected", "reason": "Near-duplicate driving context and less prominent lamp than Nigeria comparator."}
+{"group_id": "tref_map_1046823103731175", "status": "rejected", "reason": "Exact GPS overlay on dashcam image; exclude."}
+{"group_id": "tref_map_1677763429652246", "status": "rejected", "reason": "Exact GPS overlay and building distant."}
+{"group_id": "tref_map_2107541639672692", "status": "accepted", "reason": "Clear Korean-language road surface markings and arrows; timestamp only."}
+{"group_id": "tref_map_1198118534744438", "status": "rejected", "reason": "Visible national map/flag graphic and explicit country branding; not needed as a neutral text reference."}
+{"group_id": "tref_map_1270435450831179", "status": "rejected", "reason": "Blurred text and obscured target."}
+{"group_id": "tref_map_737504526929687", "status": "rejected", "reason": "Embedded coordinate overlay and signage distant."}
+{"group_id": "tref_map_1093341504408431", "status": "rejected", "reason": "No distinctive transport object."}
+{"group_id": "tref_map_269163374895890", "status": "rejected", "reason": "Source overlay and distant pole structure."}
+{"group_id": "tref_map_344788153731217", "status": "rejected", "reason": "Hydrant too small/distant to provide better matching than question."}
+{"group_id": "tref_map_991082418091930", "status": "rejected", "reason": "Generic forest scene with no well-defined target; many stronger vegetation samples."}
+{"group_id": "tref_map_1185774865993816", "status": "accepted", "reason": "Yellow directional sign visually clear enough for shape/color/layout, words not claimed transcribed."}
+{"group_id": "tref_map_1126483661205140", "status": "rejected", "reason": "Traffic sign tiny and poorly lit."}
+{"group_id": "tref_map_1202053303560914", "status": "rejected", "reason": "Generic road and windshield glare, no distinctive public facility."}
+{"group_id": "tref_map_1164645490610243", "status": "rejected", "reason": "Dashcam metadata and generic roadway."}
+{"group_id": "tref_map_1039669419900094", "status": "accepted", "reason": "Prominent tree shape and meadow context, species not assigned."}
+{"group_id": "tref_map_1262008470917626", "status": "accepted", "reason": "Visible tropical palm form and coastal context; species not asserted."}
+{"group_id": "tref_map_466136821141953", "status": "rejected", "reason": "Visible dashcam location overlay, reject."}
+{"group_id": "tref_map_384950276111522", "status": "accepted", "reason": "Visible traffic signs and street label in Zimbabwe scene, source public geotag; signage details only."}
+{"group_id": "tref_map_564547605936647", "status": "rejected", "reason": "Very similar Canadian road marking context to accepted earlier sample; redundant."}
+{"group_id": "tref_map_27191467383835063", "status": "rejected", "reason": "Washed out and similar road context, no distinct feature."}
+{"group_id": "tref_map_1164779284930000", "status": "rejected", "reason": "Dashcam geo overlay and building distant."}
+{"group_id": "tref_map_1137138463461408", "status": "accepted", "reason": "Clear curved lamp/post form and associated overhead infrastructure; not specifically asserted utility type."}
+{"group_id": "tref_map_1131116562170801", "status": "accepted", "reason": "Clear yellow centerline and rural road geometry in US."}
+{"group_id": "tref_map_327319485405662", "status": "rejected", "reason": "Dark silhouette with limited vegetation detail."}
+{"group_id": "tref_map_1049208072699476", "status": "accepted", "reason": "Clear brick residential facade and roofs in Irish example."}
+{"group_id": "tref_map_676218140378277", "status": "accepted", "reason": "Irish residential street, repeated brick houses and roof forms; useful context for house comparison."}
+{"group_id": "tref_map_382095376375028", "status": "rejected", "reason": "Overexposed building context, insufficient architectural detail."}
+{"group_id": "tref_map_780795035933089", "status": "rejected", "reason": "Pole distant and largely indistinct."}
+{"group_id": "tref_map_480696629872825", "status": "rejected", "reason": "Redundant generic conifer road scene, vehicle hood dominates bottom."}
+{"group_id": "tref_map_2919676611610252", "status": "rejected", "reason": "Visible coordinate overlay; sign not clear."}
+{"group_id": "tref_map_1427269940972431", "status": "rejected", "reason": "Religious building too distant to provide useful visual comparison."}
+{"group_id": "tref_map_314500490271011", "status": "rejected", "reason": "Generic roadway without clear infrastructure target."}
+{"group_id": "tref_map_1568649440957735", "status": "rejected", "reason": "Motorway signs and road furniture too distant."}
+{"group_id": "tref_map_307409637644985", "status": "accepted", "reason": "Urban road centerline and markings distinguish from rural-road example."}
+{"group_id": "tref_map_1303837013479338", "status": "rejected", "reason": "Dashcam coordinates and prominent windshield view."}
+{"group_id": "tref_map_1024710565148877", "status": "rejected", "reason": "Purple distortion/metadata overlay; reject."}
+{"group_id": "tref_map_1771536916766406", "status": "rejected", "reason": "Pole top is mostly cropped, not useful for structure."}
+{"group_id": "tref_map_1288604892895387", "status": "accepted", "reason": "Distribution pole, wiring and lamp visible in American suburban context."}
+{"group_id": "tref_map_1361756904433662", "status": "rejected", "reason": "Low-light vehicle scene lacks distinct transport feature."}
+{"group_id": "tref_map_1110234152801516", "status": "rejected", "reason": "Distant highway sign; redundant with neighboring frame."}
+{"group_id": "tref_map_1151254025337191", "status": "rejected", "reason": "Near-duplicate highway context and sign too small."}
+{"group_id": "tref_map_2154493944977645", "status": "rejected", "reason": "Text too distant; weak comparison."}
+{"group_id": "tref_map_241828064362742", "status": "accepted", "reason": "Multiple Japanese distribution poles and horizontal crossarms clearly visible."}
+{"group_id": "tref_map_264699402074352", "status": "rejected", "reason": "Target sign/text or geology not sufficiently visible; not useful specialist evidence."}
+{"group_id": "tref_map_156779116329175", "status": "rejected", "reason": "Target sign/text or geology not sufficiently visible; not useful specialist evidence."}
+{"group_id": "tref_map_1151597982018930", "status": "rejected", "reason": "Target sign/text or geology not sufficiently visible; not useful specialist evidence."}
+{"group_id": "tref_map_1433832563650504", "status": "accepted", "reason": "Clear traffic sign geometry, arrows and road markings; source region Taiwan, China; no precise geotag overlay."}
+{"group_id": "tref_map_1149978460625987", "status": "accepted", "reason": "Distinctive three-wheel passenger and freight transport in street-market context; visible face blurred by source."}
+{"group_id": "tref_inat_77746471", "status": "accepted", "reason": "Whole tree form visible, iNaturalist research-grade Araucaria angustifolia identification."}
+{"group_id": "tref_inat_402636514", "status": "accepted", "reason": "Clear foliage and cone close-up, useful diagnostic morphology; source community identification."}
+{"group_id": "tref_inat_376137375", "status": "accepted", "reason": "Multiple characteristic trees in landscape, diverse scale context; source community identification."}
+{"group_id": "tref_inat_28515407", "status": "accepted", "reason": "Eucalypt woodland context and canopy; research-grade source identification."}
+{"group_id": "tref_inat_455034043", "status": "accepted", "reason": "Prominent tree bark/trunk morphology and woodland context."}
+{"group_id": "tref_inat_691720924", "status": "accepted", "reason": "Clear Eucalyptus foliage close-up."}
+{"group_id": "tref_inat_72268912", "status": "accepted", "reason": "Clear spruce cone/needle detail."}
+{"group_id": "tref_inat_369736539", "status": "accepted", "reason": "Spruce reproductive structure and needles detail, separate source."}
+{"group_id": "tref_inat_594449197", "status": "accepted", "reason": "Spruce woodland habit in snow, useful context view."}
+{"group_id": "tref_inat_29360331", "status": "accepted", "reason": "Cedar foliage and cones close-up."}
+{"group_id": "tref_inat_111503363", "status": "accepted", "reason": "Clear foliage against snow and trunk context."}
+{"group_id": "tref_inat_254198527", "status": "accepted", "reason": "Tall cedar stand and overall habit."}
+{"group_id": "tref_inat_15521975", "status": "accepted", "reason": "Whole baobab growth form in dry conditions."}
+{"group_id": "tref_inat_42970222", "status": "accepted", "reason": "Leafed baobab morphology and savanna context."}
+{"group_id": "tref_inat_27958900", "status": "accepted", "reason": "Distinct whole baobab with field/tree background."}
+{"group_id": "tref_inat_5933481", "status": "accepted", "reason": "Individual fan palm habit and dry rocky setting."}
+{"group_id": "tref_inat_386752051", "status": "accepted", "reason": "Multiple fan palms in natural rocky habitat; useful scale variation."}
+{"group_id": "tref_inat_451439252", "status": "accepted", "reason": "Clear New Zealand beech foliage shape."}
+{"group_id": "tref_inat_422867934", "status": "rejected", "reason": "Damaged foliage atypical for general species morphology, near-redundant to other leaf photos."}
+{"group_id": "tref_inat_501307956", "status": "accepted", "reason": "Distinct broader foliage context and multiple leaves."}
+{"group_id": "tref_euplate_000", "status": "accepted", "reason": "Yellow plate with blue left band; actual photograph, registration identifier obscured. Reviewed anonymized image; compare structure/colour only, not current legal standard."}
+{"group_id": "tref_euplate_002", "status": "accepted", "reason": "Angled white plate on blue vehicle; blue band and broad shape retained. Reviewed anonymized image; compare structure/colour only, not current legal standard."}
+{"group_id": "tref_euplate_033", "status": "accepted", "reason": "Angled white European plate with visible outer frame; general shape retained. Reviewed anonymized image; compare structure/colour only, not current legal standard."}
+{"group_id": "tref_euplate_038", "status": "accepted", "reason": "Wide white plate with blue band and varied source emblem colors; ID redacted. Reviewed anonymized image; compare structure/colour only, not current legal standard."}
+{"group_id": "tref_euplate_040", "status": "accepted", "reason": "Photographic white plate and blue band under outdoor lighting. Reviewed anonymized image; compare structure/colour only, not current legal standard."}
+{"group_id": "tref_ccpd_000", "status": "accepted", "reason": "Rear-mounted blue plate, real road image; partial identifier obscured. Reviewed anonymized image; compare structure/colour only, not current legal standard."}
+{"group_id": "tref_ccpd_002", "status": "accepted", "reason": "Front-mounted blue plate at angle; partial identifier obscured. Reviewed anonymized image; compare structure/colour only, not current legal standard."}
+{"group_id": "tref_ccpd_003", "status": "accepted", "reason": "Front-mounted blue plate under lower illumination; partial identifier obscured. Reviewed anonymized image; compare structure/colour only, not current legal standard."}
+{"group_id": "tref_gtsign_3087c48da72e6d00", "status": "accepted", "reason": "Warning sign and auxiliary panels. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_80c571a605c0364f", "status": "accepted", "reason": "Pedestrian warning sign. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_ee6ee01a22a3e378", "status": "accepted", "reason": "Yield sign with bicycle auxiliary panel. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_c9ce9c8e6de9322f", "status": "accepted", "reason": "Stop sign. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_b689d3d318d1a8f7", "status": "accepted", "reason": "Roundabout sign. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_7b1ba3bbf2b0150a", "status": "accepted", "reason": "One-way directional arrow and German text. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_4b9c7f5948e1eac7", "status": "accepted", "reason": "Public transit stop sign with German text. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_f99fa06743fc64bc", "status": "accepted", "reason": "Shared pedestrian/cycle infrastructure sign. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_a7e0af864891ff12", "status": "rejected", "reason": "Unusually faded/orange ring may misrepresent standard color; exclude."}
+{"group_id": "tref_gtsign_32e976c0415092e4", "status": "accepted", "reason": "Speed limit sign with red ring. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_6ebf200c35490b29", "status": "accepted", "reason": "Yellow locality entry sign and German lettering. Clear actual sign crop, source class annotation verified by visual appearance. Common sign form is not geographically exclusive."}
+{"group_id": "tref_gtsign_5913c5114e909626", "status": "accepted", "reason": "Clear photographed parking/directional restriction sign with cancellation stripe; source class preserved, not geography-exclusive."}
+{"group_id": "tref_moroccoplate_000", "status": "accepted", "reason": "Reviewed actual source plate photograph after partial registration redaction; retains shape, color, lettering structure and broad issuing region. No complete number retained in files or metadata."}
+{"group_id": "tref_moroccoplate_002", "status": "accepted", "reason": "Reviewed actual source plate photograph after partial registration redaction; retains shape, color, lettering structure and broad issuing region. No complete number retained in files or metadata."}
+{"group_id": "tref_moroccoplate_003", "status": "accepted", "reason": "Reviewed actual source plate photograph after partial registration redaction; retains shape, color, lettering structure and broad issuing region. No complete number retained in files or metadata."}
+{"group_id": "tref_ecuadorplate_014", "status": "accepted", "reason": "Reviewed actual source plate photograph after partial registration redaction; retains shape, color, lettering structure and broad issuing region. No complete number retained in files or metadata."}
+{"group_id": "tref_ecuadorplate_016", "status": "accepted", "reason": "Reviewed actual source plate photograph after partial registration redaction; retains shape, color, lettering structure and broad issuing region. No complete number retained in files or metadata."}
+{"group_id": "tref_ecuadorplate_018", "status": "accepted", "reason": "Reviewed actual source plate photograph after partial registration redaction; retains shape, color, lettering structure and broad issuing region. No complete number retained in files or metadata."}
