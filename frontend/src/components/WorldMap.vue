@@ -81,7 +81,7 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
   if(s.vectorLayers){
    mapSources.admin1={type:'geojson',data:assetUrl(c.layers.admin1!)}
    mapSources.country_labels={type:'geojson',data:assetUrl(c.layers.country_labels!)}
-   layers.push({id:'admin1',type:'line',source:'admin1',minzoom:4,layout:{visibility:'none'},paint:{'line-color':'#e4edf6','line-width':['interpolate',['linear'],['zoom'],4,.35,12,.8],'line-opacity':['interpolate',['linear'],['zoom'],4,0,6,.68]}})
+   layers.push({id:'admin1',type:'line',source:'admin1',minzoom:3,layout:{visibility:'none'},paint:{'line-color':'#e4edf6','line-width':['interpolate',['linear'],['zoom'],3,.35,12,.8],'line-opacity':['interpolate',['linear'],['zoom'],3,.25,5,.68]}})
    layers.push({id:'country-labels',type:'symbol',source:'country_labels',filter:['all',['==',['get','level'],'country'],['has','code'],['has','name'],['!', ['in',['get','code'],['literal',['HKG','MAC','TWN','HK','MO','TW']]]]],layout:{visibility:'none','text-field':['get','name'],'text-font':['Noto Sans Regular','sans-serif'],'text-size':['interpolate',['linear'],['zoom'],1,12,7,16],'text-allow-overlap':false,'text-ignore-placement':false,'symbol-sort-key':['coalesce',['get','rank'],100],'text-padding':3},paint:{'text-color':'#fff','text-halo-color':'#10202b','text-halo-width':1.4}})
   }
  }

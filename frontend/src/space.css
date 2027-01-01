@@ -198,3 +198,98 @@ body{background:#040911;color:#f8fafc;font-family:system-ui,"Microsoft YaHei",sa
 /* Step 9's callout must never intercept clicks on the pin itself. The panel's
    bottom edge is relative to the center, so taller copy remains above the tip. */
 @media(min-width:761px){.tutorial-guide.guide-pin{top:auto;bottom:calc(50% + 84px)}}
+
+/* Camera-like radial selector: real wedge-shaped buttons, with pivot beyond
+   the right edge. The illuminated wedge follows wheel / keyboard focus. */
+:root{--fan-width:clamp(146px,15vw,228px);--fan-height:clamp(56px,5vw,73px);--fan-angle:19deg;--fan-pivot:26px;--fan-right:0px}
+.home-wordmark{
+ position:absolute;top:max(22px,env(safe-area-inset-top));left:max(28px,env(safe-area-inset-left));z-index:8;
+ font-family:Arial,system-ui,sans-serif;font-size:clamp(64px,10.5vw,156px);font-weight:950;line-height:.85;letter-spacing:-.095em;margin:0;
+ color:#e8f2ff;background:linear-gradient(180deg,#fff 8%,#eff5fe 36%,#a5b6d0 68%,#f8fbff 100%);
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 2px 0 #111d2b) drop-shadow(0 9px 28px #01050dc4);pointer-events:none
+}
+.home .curved-dial{--fan-width:clamp(190px,22vw,320px);--fan-height:clamp(78px,7vw,106px);--fan-angle:18deg;--fan-pivot:48px}
+.curved-dial{width:calc(var(--fan-width) + 10px);height:calc(var(--fan-height) * 5.2);right:var(--fan-right);top:50%;overflow:visible;touch-action:none;pointer-events:auto}
+.dial-option{
+ top:50%;right:0;width:var(--fan-width);height:var(--fan-height);translate:0 -50%;
+ transform-origin:calc(100% + var(--fan-pivot)) 50%;transform:rotate(calc(-1 * var(--dial-offset) * var(--fan-angle)));
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ padding:5px 22px 5px 12px;isolation:isolate;overflow:visible;clip-path:polygon(0% 0%,100% 28%,100% 72%,0% 100%);border:0;
+ color:#d4e2ec;text-shadow:0 1px 4px #000b;opacity:1;background:transparent;font-weight:760;
+ font-size:clamp(16px,1.5vw,23px);text-align:center;letter-spacing:.035em;transition:transform .25s cubic-bezier(.22,.8,.25,1),opacity .16s,filter .18s
+}
+.dial-option::before,.dial-option::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.dial-option::before{background:linear-gradient(92deg,#89a9bcad,#a5cce0a8 64%,#91afc5a0)}
+.dial-option::after{inset:1.5px 0;clip-path:polygon(0 0,100% 28%,100% 72%,0 100%);background:linear-gradient(90deg,#0d2033e8,#1a3549d9 77%,#19283ee8)}
+.dial-option.focused{color:#f9faff;font-size:clamp(18px,1.8vw,27px);font-weight:820;filter:drop-shadow(0 0 10px #72b6e358);opacity:1}
+.dial-option.focused::before{background:linear-gradient(90deg,#ffe8af,#e4b975 70%,#c89c70)}
+.dial-option.focused::after{background:linear-gradient(90deg,#2b3746f5,#28394bf4 80%,#2e3945f0)}
+.dial-option.activated::before{background:#eace90}
+.dial-option:focus-visible{outline:none;box-shadow:none}.dial-option:focus-visible::before{background:white}
+.dial-option[aria-disabled=true]{opacity:.46}.dial-option:not(:disabled):hover::before{background:#f9e9c5}
+.dial-detail{font-size:clamp(9px,.82vw,12px);font-weight:650;letter-spacing:.04em;color:#bdcdd9;line-height:1.1;pointer-events:none}
+.dial-option.focused .dial-detail{color:#efce86}
+.home .dial-option{font-size:clamp(22px,2.5vw,36px);font-weight:800;letter-spacing:.035em}
+.home .dial-option.focused{font-size:clamp(25px,2.85vw,42px)}
+.dial-fold{position:absolute;top:calc(50% - var(--fan-height)*2.85);right:max(14px,env(safe-area-inset-right));z-index:12;pointer-events:auto;display:grid;place-items:center;width:44px;height:44px;padding:0;background:#0c1c2dda;border-radius:12px;color:#f2e5c9}
+.dial-collapsed .dial-fold{top:50%;translate:0 -50%;right:max(10px,env(safe-area-inset-right))}
+.tool-wheel[inert]{opacity:.28}
+.home-return{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(17px,env(safe-area-inset-top));width:44px;height:44px;display:grid;place-items:center;color:#f0f6ff}
+.scene.original{width:min(calc(100vw - var(--fan-width)*2 - 24px),var(--photo-height),1150px);border-radius:15px;isolation:isolate}
+.scene.original::before{content:"";position:absolute;inset:-9px;background:linear-gradient(145deg,#d6e8f835,#1a2e42b8 45%,#afc4d43b);border:1px solid #e5f0ff78;border-radius:20px;box-shadow:0 20px 60px #03080e80,0 0 0 1px #10223680,inset 0 1px #fff8;backdrop-filter:blur(14px) saturate(105%);z-index:-1;pointer-events:none}
+.original-photo{border-radius:13px;overflow:hidden;background:#0a1421}
+.original-photo .photo-view.frameless,.original-photo .photo-viewport{border-radius:13px}
+.scene.wide,.scene.insight{width:min(calc(100vw - var(--fan-width) - 50px),1000px);left:calc((100vw - var(--fan-width) - 24px)/2);max-height:76dvh}
+.scene.insight{width:min(calc(100vw - var(--fan-width) - 50px),630px)}
+.spatial-scene .result-pane{border:1px solid #d3e0e964;border-radius:16px;box-shadow:0 12px 45px #03080fb8,inset 0 1px #fff2;background:linear-gradient(135deg,#182d40f0,#102030f8);backdrop-filter:blur(16px)}
+.tool-history{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px;pointer-events:auto;padding:4px}
+.tool-history button{min-height:44px;padding:6px 10px;background:#0c1a2ce6;border:1px solid #7891aa70;border-radius:8px;color:#e6f0fa;font-size:12px}
+.tool-history button.active{border-color:#eed399;color:#ffe7af}
+.github-footer{position:fixed;bottom:max(11px,env(safe-area-inset-bottom));right:84px;z-index:7;display:flex;align-items:center;gap:5px;color:#f1f7ff;font-size:11px;font-weight:600;text-decoration:none;background:#101b29cf;padding:6px 9px;border-radius:6px;pointer-events:auto;max-width:calc(100vw - 92px)}
+.github-footer:hover{text-decoration:underline}
+.scene-credit{position:absolute;bottom:max(58px,calc(env(safe-area-inset-bottom) + 52px));left:12px;max-width:min(650px,calc(100vw - 34px));margin:0;padding:4px 7px;background:#0c1823b8;border-radius:5px;font-size:10px;color:#f1f5f9;pointer-events:auto;text-shadow:0 1px 2px #000}
+.scene-credit a{color:#c9e4f5;text-decoration:underline}
+.map-credit{max-width:calc(100vw - 350px)!important}
+.tutorial-guide.guide-dial{right:calc(var(--fan-width) + 20px);top:7%;width:min(400px,42vw);bottom:auto}
+@media(max-width:1050px){:root{--fan-width:158px;--fan-height:64px;--fan-pivot:25px;--fan-angle:21deg}.scene.original{width:min(calc(100vw - 2*var(--fan-width) - 22px),var(--photo-height),950px)}}
+@media(max-width:760px){
+ :root{--fan-width:118px;--fan-height:55px;--fan-angle:23deg;--fan-pivot:21px}
+ .home .curved-dial{--fan-width:148px;--fan-height:65px;--fan-angle:23deg;--fan-pivot:24px}
+ .home-wordmark{font-size:clamp(56px,12vw,100px);left:16px;top:20px}
+ .dial-option,.dial-option.focused{font-size:15px;padding:3px 12px 3px 7px;gap:2px;font-weight:740}
+ .home .dial-option,.home .dial-option.focused{font-size:20px}
+ .dial-detail{font-size:9px}
+ .scene.original{width:min(calc(100vw - 2*var(--fan-width) - 22px),var(--photo-height),760px)}
+ .scene.wide,.scene.insight{width:calc(100vw - var(--fan-width) - 28px);left:calc((100vw - var(--fan-width) - 8px)/2);max-height:64dvh}
+ .scene.original::before{inset:-5px;border-radius:14px}.original-photo,.original-photo .photo-viewport{border-radius:9px}
+ .github-footer{bottom:42px;right:62px;font-size:10px}
+ .map-credit{max-width:calc(100vw - 66px)!important}
+ .scene-credit{bottom:77px}
+ .tutorial-guide.guide-dial{width:min(460px,calc(100vw - 24px));left:50%;right:auto;top:auto;bottom:max(106px,calc(env(safe-area-inset-bottom) + 95px))}
+ .dial-fold{right:10px}
+}
+@media(max-width:480px){:root{--fan-width:103px;--fan-height:54px;--fan-angle:25deg;--fan-pivot:19px}.dial-option,.dial-option.focused{font-size:13px}.dial-fold{top:calc(50% - 160px)}.scene.original{width:min(calc(100vw - 2*var(--fan-width) - 18px),var(--photo-height))}.scene.wide,.scene.insight{width:calc(100vw - var(--fan-width) - 16px);left:calc((100vw - var(--fan-width) - 2px)/2)}.scene-credit{max-width:calc(100vw - 76px)}}
+@media(max-height:620px) and (orientation:landscape){:root{--fan-height:48px;--fan-angle:16deg}.home .curved-dial{--fan-height:66px;--fan-angle:16deg}.dial-fold{top:calc(50% - 143px)}.home-wordmark{font-size:clamp(58px,9vw,125px)}}
+@media(prefers-reduced-motion:reduce){.dial-option{transition:none}}
+.stage.tools-folded .scene.original{width:min(86vw,var(--photo-height),1250px)}
+.stage.tools-folded .scene.wide,.stage.tools-folded .scene.insight{left:50%;width:min(88vw,1180px)}
+.stage.tools-folded .scene.insight{width:min(88vw,630px)}
+/* Match radial seams to the common pivot, instead of overlapping near the
+   outside-right edge. Keep text in the broad part of every sector. */
+.dial-option{clip-path:polygon(0% 0%,100% 43%,100% 57%,0% 100%);-webkit-text-stroke:0}
+.dial-option::after{clip-path:polygon(0% 0%,100% 43%,100% 57%,0% 100%)}
+@media(max-width:480px) and (min-height:700px){
+ .stage:not(.tutorial) .tool-wheel .curved-dial{top:76%;--fan-width:126px;--fan-height:55px;--fan-angle:22deg}
+ .stage:not(.tutorial) .dial-fold{top:72%;right:140px}
+ .stage:not(.tutorial) .dial-collapsed .dial-fold{right:10px;top:76%}
+ .stage:not(.tutorial) .scene.original{width:min(86vw,var(--photo-height),700px)}
+ .stage:not(.tutorial) .scene.wide,.stage:not(.tutorial) .scene.insight{width:90vw;left:50%;top:39%;max-height:53dvh}
+ .stage:not(.tutorial) .spatial-report{top:37%;max-height:53dvh}
+}
+/* On portrait phones, keep the complete legal imagery credit readable even
+   when it wraps to several lines. GitHub and photo credit sit above it. */
+@media(max-width:760px){
+ .github-footer{left:9px;right:auto;bottom:max(85px,calc(env(safe-area-inset-bottom) + 80px));max-width:calc(100vw - 144px)}
+ .scene-credit{bottom:max(117px,calc(env(safe-area-inset-bottom) + 112px));max-width:calc(100vw - 95px)}
+}

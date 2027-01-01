@@ -61,9 +61,7 @@ def run():
             assert abs(r["x"]-r["w"]/2)<1 and abs(r["y"]-r["h"]/2)<1,r
             return r
         def submit():
-            p.locator(".pin-button").hover()
-            popup=p.locator(".pin-confirm");expect(popup).to_be_visible()
-            popup.hover();expect(popup).to_be_visible();popup.click()
+            click('确认定位')
             # Exact payload check when submitting a real game (tutorial is local).
             if "/tutorial" not in p.url:
                 camera=p.locator(".earth").evaluate("e=>({latitude:Number(e.dataset.latitude),longitude:Number(e.dataset.longitude)})")
@@ -91,42 +89,46 @@ def run():
         n=len(paid);click("点击推理");click("取消");ep(100);assert len(paid)==n
         click("点击推理");dlg_ok();p.locator(".insight-view .clue-card").wait_for();ep(90)
         n=len(paid);p.keyboard.press("Escape");photo();click("点击推理");p.locator(".insight-view .clue-card").wait_for();ep(90);assert len(paid)==n
-        before=state()
-        p.get_by_role("link",name="教程",exact=True).click();photo()
-        expect(p.locator(".stage")).not_to_contain_text("EP")
-        expect(p.locator(".guide-next")).to_be_enabled()
-        guide_next()
-        expect(p.locator(".guide-next")).to_be_disabled()
-        select_target(True,True);guide_next()
-        prior=len(paid);click("点击推理");p.locator(".insight-view").wait_for();guide_next()
-        click("特征比较");p.locator(".match-pane").wait_for();guide_next()
-        click("立体地形");p.locator(".three-canvas").wait_for();guide_next()
-        click("证据");p.locator(".overview[open]").wait_for();click("关闭证据");guide_next()
-        click("收起照片");pin_point();guide_next()
-        expect(p.locator(".guide-next")).to_be_disabled()
-        p.mouse.move(190,250);p.mouse.down();p.mouse.move(460,330,steps=8);p.mouse.up();guide_next()
-        click("恢复照片");photo();click("收起照片");pin_point()
-        submit();guide_next();expect(p.locator(".guide-next")).to_have_text("完成教程");shot("tutorial-result")
-        guide_next();expect(p.locator(".home")).to_be_visible()
-        assert len(paid)==prior,(paid,prior)
-        assert state()["session"]==before["session"] and state()["unlocked"]==before["unlocked"]
-        assert canvas.evaluate("el=>el===window.firstCanvas")
-        click("开始游戏");photo();ep(90)
+        if os.getenv("GEOLENS_TEST_GAME_ONLY")!="1":
+            before=state()
+            expect(p.locator(".help-link")).to_have_count(0);p.get_by_role("link",name="返回主页",exact=True).click();click("新手教程");photo()
+            expect(p.locator(".stage")).not_to_contain_text("EP")
+            expect(p.locator(".guide-next")).to_be_enabled()
+            guide_next()
+            expect(p.locator(".guide-next")).to_be_disabled()
+            select_target(True,True);guide_next()
+            prior=len(paid);click("点击推理");p.locator(".insight-view").wait_for();guide_next()
+            click("特征比较");p.locator(".match-pane").wait_for();guide_next()
+            click("立体地形");p.locator(".three-canvas").wait_for();guide_next()
+            click("点击推理");p.locator(".insight-view").wait_for();guide_next()
+            click("收起照片");pin_point();guide_next()
+            expect(p.locator(".guide-next")).to_be_disabled()
+            p.mouse.move(190,250);p.mouse.down();p.mouse.move(460,330,steps=8);p.mouse.up();guide_next()
+            click("恢复照片");photo();click("收起照片");pin_point()
+            submit();guide_next();expect(p.locator(".guide-next")).to_have_text("完成教程");shot("tutorial-result")
+            guide_next();expect(p.locator(".home")).to_be_visible()
+            assert len(paid)==prior,(paid,prior)
+            assert state()["session"]==before["session"] and state()["unlocked"]==before["unlocked"]
+            assert canvas.evaluate("el=>el===window.firstCanvas")
+            click("开始游戏");photo();ep(90)
+        else:
+            p.keyboard.press("Escape");photo();ep(90)
         # Dial scroll changes focus but no backend action; compare and terrain paid once.
         select_target()
         tool=p.locator(".tool-wheel .curved-dial")
         before_requests=len(paid)
-        tool.hover();p.mouse.wheel(0,120);expect(tool.locator(".dial-option.focused")).to_have_text("特征比较")
+        tool.hover();p.mouse.wheel(0,120);expect(tool.locator(".dial-option.focused .dial-label")).to_have_text("特征比较")
         assert len(paid)==before_requests
         click("特征比较");dlg_ok();p.locator(".match-pane .compare-grid").wait_for();ep(65)
         shot("match")
         p.keyboard.press("Escape");photo();click("立体地形");dlg_ok();p.locator(".three-canvas").wait_for();ep(25)
         shot("terrain")
         p.keyboard.press("Escape");photo();p.reload();photo();ep(25)
-        p.mouse.click(110,220,button="right");expect(p.locator(".overview .evidence-chip")).to_have_count(1)
-        p.locator(".clue-actions button").first.click();p.locator(".match-pane").wait_for();ep(25)
+        expect(p.locator(".overview")).to_have_count(0)
+        click("特征比较");p.locator(".match-pane").wait_for();ep(25)
         click("返回原图");photo()
-        # Five rounds; initial pin restore never submits, hover confirmation and exact pixel center.
+        click("收起工具栏");expect(p.locator(".tool-wheel .curved-dial")).to_have_count(0);photo();shot("folded");click("展开工具栏");expect(p.locator(".tool-wheel .curved-dial")).to_be_visible();prior=len(paid);click("特征比较");p.locator(".match-pane").wait_for();ep(25);assert len(paid)==prior;click("返回原图");photo()
+        # Five rounds; initial pin restore never submits, toolbar confirmation and exact pixel center.
         for i in range(5):
             photo()
             if i:ep(100)
@@ -138,20 +140,22 @@ def run():
                     if w==375:shot("mobile-pin")
                 p.set_viewport_size({"width":1440,"height":900})
                 prior=len(paid);click("恢复照片");photo();assert len(paid)==prior
-                click("收起照片");p.locator(".pin-button").focus();expect(p.locator(".pin-confirm")).to_be_visible();p.keyboard.press("Tab");expect(p.locator(".pin-confirm")).to_be_focused()
+                click("收起照片");expect(p.locator(".pin-confirm")).to_have_count(0);expect(button("确认定位")).to_be_visible()
                 toggle=button("行政区划叠加");toggle.click();expect(toggle).to_have_attribute("aria-pressed","true");toggle.click();expect(toggle).to_have_attribute("aria-pressed","false")
-                p.mouse.move(190,260);p.mouse.down();p.mouse.move(400,320,steps=7);p.mouse.up()
+                prior=len(paid)
+                click("收起工具栏");p.mouse.move(190,260);p.mouse.down();p.mouse.move(400,320,steps=7);p.mouse.up();click("展开工具栏")
+                click("确认定位");expect(p.locator(".confirm-dialog[open]")).to_be_visible();click("取消");assert len(paid)==prior
                 shot("pin")
             submit()
             if i==0:
-                click("证据");p.locator(".overview[open]").wait_for();expect(p.locator(".review-layers")).to_be_visible();click("关闭证据")
+                click("算法标注");expect(p.locator(".review-layers")).to_be_visible();click("结果")
             click("下一题" if i<4 else "查看整局结果")
         expect(p.locator("tbody tr")).to_have_count(5);shot("summary")
         click("重新开始");photo();ep(100)
         assert not errors,errors
         assert not http,http
         assert not any("/roads.geojson" in url for url in all_urls)
-        print("PASS shared canvas, tutorial save isolation and ten steps, dial focus/EP, five rounds, exact pin, review, five viewports; no page or internal API errors")
+        print("PASS shared canvas, radial selector/EP, toolbar fold, five rounds, exact pin, direct review, five viewports; no page or internal API errors" + (" (game-only)" if os.getenv("GEOLENS_TEST_GAME_ONLY")=="1" else "; tutorial save isolation and ten steps"))
         print("Console error events:",console_errors)
         print("Failed requests:",failed_requests)
         browser.close()

@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import gzip
 import hashlib
 import json
 import shutil
@@ -27,11 +28,33 @@ class MapSourceTests(unittest.TestCase):
                 shutil.copyfile(source/name,maps/name)
             with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
                 config=client.get("/api/v1/maps/config").json()
-                self.assertEqual(config["status"],"development_placeholder")
+                self.assertEqual(config["status"],"public_domain_educational")
                 r=client.get(config["layers"]["satellite_fallback"])
                 self.assertEqual(r.status_code,200)
                 self.assertEqual(r.headers["content-type"],"image/jpeg")
                 self.assertEqual(r.content,raw)
+    def test_public_domain_admin_overlay_assets(self):
+        source=PROJECT_ROOT/"storage/maps"
+        manifest=json.loads((source/"open_admin_overlay.sources.json").read_text())
+        with TemporaryDirectory() as directory:
+            storage=Path(directory);maps=storage/"maps";maps.mkdir()
+            shutil.copyfile(source/"config.json",maps/"config.json")
+            for name,info in manifest["outputs"].items():
+                raw=(source/name).read_bytes()
+                self.assertEqual(hashlib.sha256(raw).hexdigest(),info["sha256"])
+                shutil.copyfile(source/name,maps/name)
+            with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
+                config=client.get("/api/v1/maps/config").json()
+                self.assertEqual(config["status"],"public_domain_educational")
+                for field in ("boundary","admin1","country_labels"):
+                    resp=client.get(config["layers"][field])
+                    self.assertEqual(resp.status_code,200)
+                    data=resp.json()
+                    name=config["layers"][field].rsplit("/",1)[-1]
+                    self.assertEqual(len(data["features"]),manifest["outputs"][name]["features"])
+                    if field=="country_labels":
+                        self.assertTrue(all(x["properties"]["level"]=="country" for x in data["features"]))
+                        self.assertFalse(any(x["properties"]["code"] in ("HKG","MAC","TWN") for x in data["features"]))
     def test_local_preview_not_served_by_default(self):
         source=PROJECT_ROOT/"storage/maps/config.json"
         with TemporaryDirectory() as directory:
@@ -46,8 +69,8 @@ class MapSourceTests(unittest.TestCase):
             with patch.dict("os.environ",{"GEOLENS_LOCAL_MAP_PREVIEW":"0"}):
                 with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
                     result=client.get("/api/v1/maps/config").json()
-                    self.assertEqual(result["status"],"development_placeholder")
-                    self.assertNotIn("country_labels",result["layers"])
+                    self.assertEqual(result["status"],"public_domain_educational")
+                    self.assertIn("open_country_labels",result["layers"]["country_labels"])
                     self.assertEqual(client.get("/api/v1/maps/assets/dev_country_labels.geojson").status_code,404)
             with patch.dict("os.environ",{"GEOLENS_LOCAL_MAP_PREVIEW":"1"}):
                 with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:

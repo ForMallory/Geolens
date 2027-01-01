@@ -114,7 +114,7 @@ def maps_config(request: Request):
 
 @router.get("/maps/assets/{name}",tags=["Maps"])
 def map_asset(name: str, request: Request):
-    if name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson"}:
+    if name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson","open_world_borders.geojson.gz","open_admin1.geojson.gz","open_country_labels.geojson"}:
         fail(404,"asset_not_found","地图资源不存在。")
     maps=request.app.state.settings.maps_dir.resolve()
     p=(maps/name).resolve()
@@ -132,4 +132,6 @@ def map_asset(name: str, request: Request):
             fail(404,"asset_not_found","本地预览资源未启用。")
         if name.endswith(".gz"):
             return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"private, no-store"})
+    if name.startswith("open_") and name.endswith(".gz"):
+        return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"public, max-age=86400"})
     return file_response(p,False)

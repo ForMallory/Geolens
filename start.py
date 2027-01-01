@@ -3,7 +3,7 @@
 First run validates/imports the bundled demo and builds the frontend. Subsequent
 runs preserve the SQLite sessions and use the existing build unless --build.
 """
-import argparse, os, shutil, sqlite3, subprocess, sys
+import argparse, json, os, shutil, sqlite3, subprocess, sys
 from contextlib import closing
 from pathlib import Path
 
@@ -28,9 +28,18 @@ def main():
         call([sys.executable,'scripts/validate_dataset.py','--source','datasets/demo'])
         call([sys.executable,'scripts/import_dataset.py','--source','datasets/demo','--storage',storage])
     # A custom private storage location still requires public maps.
-    if storage!=ROOT/'storage' and not (storage/'maps'/'config.json').is_file():
+    if storage!=ROOT/'storage':
         dest=storage/'maps'
         dest.mkdir(parents=True,exist_ok=True)
+        current=dest/'config.json'
+        if current.is_file():
+            try:
+                old=json.loads(current.read_text(encoding='utf-8'))
+                if old.get('status')=='development_placeholder' and old.get('layers',{}).get('boundary')=='/api/v1/maps/assets/world.geojson':
+                    shutil.copyfile(current,dest/'config.pre_open_overlay.json')
+                    shutil.copyfile(ROOT/'storage/maps/config.json',current)
+            except (OSError,ValueError):
+                pass # keep customized private config untouched
         for source in (ROOT/'storage'/'maps').iterdir():
             if source.is_file() and not source.name.startswith("dev_") and not (dest/source.name).exists():
                 shutil.copyfile(source,dest/source.name)

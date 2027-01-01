@@ -20,7 +20,7 @@ export function resolveMapSources(c:MapConfig,options:SourceOptions){
  const custom=validURL(options.imagery)&&!!options.imageryCredit&&Number.isFinite(resolution)&&resolution>=10&&options.imageryMaxZoom!==undefined&&Number.isInteger(Number(options.imageryMaxZoom))&&Number(options.imageryMaxZoom)>=0&&Number(options.imageryMaxZoom)<=MAX_SATELLITE_TILE_ZOOM
  const official=validURL(options.overlay)&&!!options.overlayCredit
  const approvedVectors=c.status==='authorized'&&!!c.layers.boundary&&!!c.layers.admin1&&!!c.layers.country_labels&&!!c.attribution
- const localVectors=c.status==='development_preview'&&!!c.layers.boundary&&!!c.layers.admin1&&!!c.layers.country_labels&&!!c.attribution
+ const localVectors=['development_preview','public_domain_educational'].includes(c.status)&&!!c.layers.boundary&&!!c.layers.admin1&&!!c.layers.country_labels&&!!c.attribution
  return {
   imagery:custom?options.imagery!:EOX_URL,
   imageryMaxZoom:custom?zoom(options.imageryMaxZoom,MAX_SATELLITE_TILE_ZOOM):MAX_SATELLITE_TILE_ZOOM,

@@ -1,1 +1,119 @@
-{"status":"development_placeholder","notice":"仅本地开发预览 · 无审图号，不可用于正式公开地图或导航。正式审图行政区划需授权；网络图源仅使用约10m建筑群级影像。","layers":{"boundary":"/api/v1/maps/assets/world.geojson","roads":"/api/v1/maps/assets/roads.geojson","terrain":"/api/v1/maps/assets/terrain.png","satellite_fallback":"/api/v1/maps/assets/satellite_fallback.jpg"},"terrain_bounds":[[-180,85],[180,85],[180,-85],[-180,-85]],"color_mapping":[{"elevation_m":-6000,"color":"#112437"},{"elevation_m":-1,"color":"#24465b"},{"elevation_m":0,"color":"#3a584d"},{"elevation_m":200,"color":"#5c7655"},{"elevation_m":500,"color":"#8a916a"},{"elevation_m":1000,"color":"#a49a7b"},{"elevation_m":2000,"color":"#8e7771"},{"elevation_m":3500,"color":"#b7b5ad"},{"elevation_m":5500,"color":"#dededb"}],"sources":[{"name":"Natural Earth Admin 0 Countries 1:110m","url":"https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/","license":"Public domain","compliance":"development placeholder; not reviewed in China"},{"name":"Natural Earth roads 1:10m","url":"https://www.naturalearthdata.com/downloads/10m-cultural-vectors/roads/","license":"Public domain","notes":"Filtered rank, type and length; simplified lines and coarse categories; not navigation"},{"name":"NOAA NCEI ETOPO1","url":"https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.html","license":"NOAA public environmental data","notes":"Sampled 1 degree, bilinear color interpolation on Web Mercator; no location inference"},{"name":"NASA Earthdata GIBS / MODIS / Earth Observatory, Blue Marble (August 2004, Shaded Relief and Bathymetry)","url":"https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/","license":"NASA educational and informational use, see https://www.nasa.gov/nasa-brand-center/images-and-media/","notes":"Exact level 2 (16 tiles) Web Mercator stitched JPEG, native low-resolution historical imagery; no building detail. Source hashes: satellite_fallback.sources.json"}],"satellite_fallback_bounds":[[-180,85.05112878],[180,85.05112878],[180,-85.05112878],[-180,-85.05112878]]}
+{
+  "status": "public_domain_educational",
+  "notice": "Natural Earth 公开领域教学游戏图层（China POV，非官方审图，仅作地理参考）。卫星图为约10m建筑群级影像。",
+  "layers": {
+    "boundary": "/api/v1/maps/assets/open_world_borders.geojson.gz",
+    "roads": "/api/v1/maps/assets/roads.geojson",
+    "terrain": "/api/v1/maps/assets/terrain.png",
+    "satellite_fallback": "/api/v1/maps/assets/satellite_fallback.jpg",
+    "admin1": "/api/v1/maps/assets/open_admin1.geojson.gz",
+    "country_labels": "/api/v1/maps/assets/open_country_labels.geojson"
+  },
+  "terrain_bounds": [
+    [
+      -180,
+      85
+    ],
+    [
+      180,
+      85
+    ],
+    [
+      180,
+      -85
+    ],
+    [
+      -180,
+      -85
+    ]
+  ],
+  "color_mapping": [
+    {
+      "elevation_m": -6000,
+      "color": "#112437"
+    },
+    {
+      "elevation_m": -1,
+      "color": "#24465b"
+    },
+    {
+      "elevation_m": 0,
+      "color": "#3a584d"
+    },
+    {
+      "elevation_m": 200,
+      "color": "#5c7655"
+    },
+    {
+      "elevation_m": 500,
+      "color": "#8a916a"
+    },
+    {
+      "elevation_m": 1000,
+      "color": "#a49a7b"
+    },
+    {
+      "elevation_m": 2000,
+      "color": "#8e7771"
+    },
+    {
+      "elevation_m": 3500,
+      "color": "#b7b5ad"
+    },
+    {
+      "elevation_m": 5500,
+      "color": "#dededb"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Natural Earth Admin 0 Countries 1:110m",
+      "url": "https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/",
+      "license": "Public domain",
+      "compliance": "development placeholder; not reviewed in China"
+    },
+    {
+      "name": "Natural Earth roads 1:10m",
+      "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/roads/",
+      "license": "Public domain",
+      "notes": "Filtered rank, type and length; simplified lines and coarse categories; not navigation"
+    },
+    {
+      "name": "NOAA NCEI ETOPO1",
+      "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.html",
+      "license": "NOAA public environmental data",
+      "notes": "Sampled 1 degree, bilinear color interpolation on Web Mercator; no location inference"
+    },
+    {
+      "name": "NASA Earthdata GIBS / MODIS / Earth Observatory, Blue Marble (August 2004, Shaded Relief and Bathymetry)",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/",
+      "license": "NASA educational and informational use, see https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "notes": "Exact level 2 (16 tiles) Web Mercator stitched JPEG, native low-resolution historical imagery; no building detail. Source hashes: satellite_fallback.sources.json"
+    },
+    {
+      "name": "Natural Earth China POV 边界、一级区划与国名",
+      "url": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "license": "Public domain",
+      "notes": "源文件及SHA-256见open_admin_overlay.sources.json；0.04°简化，非官方审图。"
+    }
+  ],
+  "satellite_fallback_bounds": [
+    [
+      -180,
+      85.05112878
+    ],
+    [
+      180,
+      85.05112878
+    ],
+    [
+      180,
+      -85.05112878
+    ],
+    [
+      -180,
+      -85.05112878
+    ]
+  ],
+  "attribution": "Natural Earth · 公开领域行政区划（China POV，非官方审图）"
+}

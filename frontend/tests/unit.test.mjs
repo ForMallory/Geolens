@@ -48,4 +48,8 @@ test('satellite and administrative providers require source metadata, with low-r
  const local=resolveMapSources({...config,status:'development_preview',layers:{...config.layers,admin1:'/admin1.geojson',country_labels:'/labels.geojson'},attribution:'Local preview only'}, {})
  assert.equal(local.vectorLayers,true)
  assert.equal(local.overlayApproved,false)
+ const open=resolveMapSources({...config,status:"public_domain_educational",layers:{...config.layers,admin1:"/open_admin1.geojson.gz",country_labels:"/open_country_labels.geojson"},attribution:"Natural Earth public domain"},{})
+ assert.equal(open.vectorLayers,true)
+ assert.equal(open.overlayApproved,false)
+ assert.equal(open.overlayCredit,"Natural Earth public domain")
 })

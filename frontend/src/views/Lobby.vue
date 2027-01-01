@@ -8,7 +8,7 @@ function enter(id:string){if(items.some(x=>x.id===id))router.push('/'+id)}
 </script>
 <template>
  <main class="home">
-  <h1 class="spatial-brand" translate="no">GeoLens</h1>
+  <h1 class="home-wordmark" translate="no">GeoLens</h1>
   <CurvedDial v-model="focus" :items="items" label="选择游戏入口" @activate="enter"/>
  </main>
 </template>

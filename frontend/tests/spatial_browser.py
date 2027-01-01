@@ -1,6 +1,6 @@
 """Actual Chromium map/camera/UI QA for the redesign.
 Run against a local, imported demo server with GEOLENS_LOCAL_MAP_PREVIEW=1
-for the optional real, unreviewed private admin1 preview; no mocks.
+for the alternative preview, or use default bundled public-domain admin1; no mocks.
 """
 import os, sys, time, json
 from pathlib import Path
@@ -62,7 +62,7 @@ def run():
         p.wait_for_timeout(1800)
         assert camera(p)==initial,(camera(p),initial)
         assert p.locator(".maplibregl-canvas").evaluate("el=>window.oldCanvas===el")
-        shot(p,"overlay-local-preview")
+        shot(p,"overlay-open-data")
         toggle.click();expect(toggle).to_have_attribute("aria-pressed","false");assert camera(p)==initial
         # Verify full photo and visible dial at each device size, not just pin.
         p.get_by_role("button",name="开始游戏",exact=True).click()
@@ -76,14 +76,13 @@ def run():
             }""",timeout=30000)
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"),(w,h)
             rb=photo.bounding_box();assert rb and rb["x"]>=0 and rb["y"]>=0 and rb["x"]+rb["width"]<=w+1 and rb["y"]+rb["height"]<=h+1,(w,h,rb)
-            db=p.locator(".tool-wheel .dial-option.focused").bounding_box();assert db and db["x"]>=rb["x"]+rb["width"]-1,(w,h,rb,db)
+            db=p.locator(".tool-wheel .dial-option.focused").bounding_box();assert db and (db["x"]>=rb["x"]+rb["width"]-1 or db["y"]>=rb["y"]+rb["height"]-1),(w,h,rb,db)
             assert abs(rb["x"]+rb["width"]/2-w/2)<1.5 and abs(rb["y"]+rb["height"]/2-h/2)<1.5,(w,h,rb)
             shot(p,f"workspace-{w}x{h}")
         p.set_viewport_size({"width":1440,"height":900})
         p.get_by_role("button",name="收起照片",exact=True).click()
-        p.locator(".pin-button").hover();p.locator(".pin-confirm").wait_for()
-        p.locator(".pin-confirm").hover();expect(p.locator(".pin-confirm")).to_be_visible();shot(p,"pin-confirm")
-        p.locator(".pin-confirm").click()
+        expect(p.get_by_role("button",name="确认定位",exact=True)).to_be_visible();shot(p,"pin-confirm")
+        p.get_by_role("button",name="确认定位",exact=True).click()
         text=p.locator(".confirm-dialog[open] p").first.inner_text()
         c=camera(p)
         assert f"{c[0]:.4f}°" in text and f"{c[1]:.4f}°" in text,(text,c)
@@ -105,19 +104,19 @@ def run():
         t.locator(".original-photo .photo-plane img").first.wait_for()
         shot(t,"mobile-touch-photo")
         t.get_by_role("button",name="收起照片",exact=True).tap()
-        pin=t.locator(".pin-button").bounding_box();px=int(pin["x"]+pin["width"]/2);py=int(pin["y"]+20)
-        session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":px,"y":py}]})
-        t.wait_for_timeout(650)
-        session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
-        expect(t.locator(".pin-confirm")).to_be_visible()
+        expect(t.locator(".pin-tip")).to_be_attached()
+        t.get_by_role("button",name="收起工具栏",exact=True).tap()
+        expect(t.locator(".tool-wheel .curved-dial")).to_have_count(0)
+        t.get_by_role("button",name="展开工具栏",exact=True).tap()
+        expect(t.get_by_role("button",name="确认定位",exact=True)).to_be_visible()
         shot(t,"mobile-touch-pin")
         # Actual touch confirmation, then cancel; pin must not auto-submit.
-        t.locator(".pin-confirm").tap();expect(t.locator(".confirm-dialog[open]")).to_be_visible()
+        t.get_by_role("button",name="确认定位",exact=True).tap();expect(t.locator(".confirm-dialog[open]")).to_be_visible()
         t.get_by_role("button",name="取消",exact=True).tap()
         assert not any(method=="POST" and url.endswith("/submit") for method,url in requests)
         assert not errors,errors
         assert not local_failed,local_failed
         assert not any("/roads.geojson" in url for method,url in requests)
-        print(json.dumps({"camera_position_and_zoom_invariant":True,"shared_map_canvas":True,"dial_scroll_does_not_zoom_map":True,"responsive_5_sizes":True,"touch_swipe_and_long_press":True,"pin_confirmation_coordinates":True,"no_road_requests":True,"page_errors":errors,"local_http_failures":local_failed,"console_errors":console},ensure_ascii=False,indent=2))
+        print(json.dumps({"camera_position_and_zoom_invariant":True,"shared_map_canvas":True,"dial_scroll_does_not_zoom_map":True,"responsive_5_sizes":True,"touch_swipe_and_toolbar":True,"pin_confirmation_coordinates":True,"no_road_requests":True,"page_errors":errors,"local_http_failures":local_failed,"console_errors":console},ensure_ascii=False,indent=2))
         browser.close()
 if __name__=="__main__":run()

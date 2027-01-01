@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, nextTick } from 'vue'
-interface Item { id:string; label:string; disabled?:boolean; blocked?:boolean }
+interface Item { id:string; label:string; detail?:string; icon?:string; disabled?:boolean; blocked?:boolean }
 const props=withDefaults(defineProps<{items:Item[];modelValue:string;active?:string|null;label:string;disabled?:boolean}>(),{active:null,disabled:false})
 const emit=defineEmits<{'update:modelValue':[string];activate:[string]}>()
 const group=ref<HTMLElement>()
@@ -18,7 +18,7 @@ function end(e:PointerEvent){if(touchId!==e.pointerId)return;if(swiped){if(lastY
 function activate(i:number){if(props.disabled||props.items[i].disabled||performance.now()<suppressUntil)return;select(i);if(!props.items[i].blocked)emit('activate',props.items[i].id)}
 </script>
 <template>
- <div ref="group" class="curved-dial" role="group" :aria-label="label" :aria-disabled="disabled" @wheel="wheel" @keydown="key" @pointerdown.stop="down" @pointermove.stop="move" @pointerup.stop="end" @pointercancel="touchId=null" @dblclick.stop>
-  <button v-for="(item,i) in items" :key="item.id" type="button" class="dial-option" :class="{focused:item.id===modelValue,activated:item.id===active}" :style="{'--dial-offset':offset(i),'--dial-bend':Math.abs(offset(i))}" :data-dial-id="item.id" :disabled="disabled||item.disabled" :tabindex="item.id===modelValue?0:-1" :aria-disabled="item.blocked||disabled||item.disabled" :aria-pressed="item.id===active" @click.stop="activate(i)">{{item.label}}</button>
+ <div ref="group" class="curved-dial" :style="{'--dial-count':items.length}" role="group" :aria-label="label" :aria-disabled="disabled" @wheel="wheel" @keydown="key" @pointerdown.stop="down" @pointermove.stop="move" @pointerup.stop="end" @pointercancel="touchId=null" @dblclick.stop>
+  <button v-for="(item,i) in items" :key="item.id" type="button" class="dial-option" :class="{focused:item.id===modelValue,activated:item.id===active}" :style="{'--dial-offset':offset(i),'--dial-bend':Math.abs(offset(i))}" :data-dial-id="item.id" :aria-label="item.label" :aria-description="item.detail" :disabled="disabled||item.disabled" :tabindex="item.id===modelValue?0:-1" :aria-disabled="item.blocked||disabled||item.disabled" :aria-pressed="item.id===active" @click.stop="activate(i)"><span class="dial-label">{{item.label}}</span><small v-if="item.detail" class="dial-detail">{{item.detail}}</small></button>
  </div>
 </template>
