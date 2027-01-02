@@ -8,7 +8,7 @@ import {request,assetUrl} from '../api/client'
 import type {MapConfig,Position} from '../types'
 import {space,setCenterReader,setResultFitter} from '../space'
 import {resultBounds,resultPadding} from '../composables/resultMap'
-import {resolveMapSources,MAX_MAP_ZOOM,mapCacheOptions,officialOverlayVisibility} from '../composables/mapSources'
+import {resolveMapSources,MAX_MAP_ZOOM,mapCacheOptions,officialOverlayVisibility,modeMaxZoom} from '../composables/mapSources'
 import {countryMapCodes} from '../composables/capitalPractice'
 import {MAP_MODES,mapVisibility,gameMapRoute,nextMapMode,type MapMode} from '../composables/mapModes'
 
@@ -133,6 +133,13 @@ function checkOverlayReady(){
  overlayReady.value=ids.length>0&&ids.every(id=>map?.isSourceLoaded(id))
  labelsReady.value=!!map.getSource('official-labels')&&!labelError.value&&!labelZoomLimited.value&&map.isSourceLoaded('official-labels')
 }
+function applyZoomLimit(next:MapMode=mode.value){
+ if(!map)return
+ const limit=modeMaxZoom(next,!!sources.value?.officialRaster)
+ if(map.getMaxZoom()===limit)return
+ if(map.getZoom()>limit)map.stop()
+ map.setMaxZoom(limit)
+}
 function applyLayers(){
  if(!map||!space.ready)return
  const v=mapVisibility(mode.value,networkReady.value&&!offline.value,climateDisplayed.value,layerError.value)
@@ -170,6 +177,7 @@ function markers(){
  if(props.position&&props.actual&&!lr?.inside){const a=props.position,b=props.actual;const dx=b.longitude-a.longitude;if(Math.abs(dx)>180){const east=dx<0;const bl=b.longitude+(east?360:-360);const cross=east?180:-180;const t=(cross-a.longitude)/(bl-a.longitude),y=a.latitude+(b.latitude-a.latitude)*t;features.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:[[[a.longitude,a.latitude],[cross,y]],[[east?-180:180,y],[b.longitude,b.latitude]]]}})}else{features.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[a.longitude,a.latitude],[b.longitude,b.latitude]]}})}}
  ;(map.getSource('result') as maplibregl.GeoJSONSource)?.setData({type:'FeatureCollection',features})
 }
+watch(mode,()=>applyZoomLimit(),{flush:"sync"})
 watch([mode,offline,networkReady,layerError,labelError,climateReady,overviewReady,climateError,adminZoomLimited,labelZoomLimited],applyLayers)
 watch(()=>camera.value.zoom>=3,()=>{applyLayers();sampleClimate()})
 watch(mapAllowed,gate)
@@ -279,6 +287,7 @@ function selectMode(next:MapMode){
  legendFocus.value='';climateAtCenter.value='';centerSampled.value=false
  if(next==='administrative'){
   if(!administrativeAvailable.value)return
+  applyZoomLimit(next)
   const retryLabels=labelError.value
   layerError.value=false;labelError.value=false
   try {
@@ -294,6 +303,7 @@ function selectMode(next:MapMode){
   }catch{layerError.value=true}
  }else if(next==='climate'){
   if(!climateAvailable.value)return
+  applyZoomLimit(next)
   try{
    if(climateError.value){for(const id of ['climate','climate-ocean','climate-overview']){if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id)}climateReady.value=false;overviewReady.value=false;climateError.value=false}
    if(!map.getSource('climate-overview'))map.addSource('climate-overview',{type:'raster',tiles:[assetUrl(config.value.layers.climate_overview!)],tileSize:512,minzoom:0,maxzoom:0})
@@ -336,6 +346,7 @@ const credit=computed(()=>{
   if(adminZoomLimited.value)parts.push('城市级视图仅显示卫星图 · 缩小地图恢复官方境界及注记')
   else {
    parts.push(layerError.value?'行政叠加加载失败，未使用备用国界':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
+   if(s.officialRaster)parts.push('国家概览 · 缩放已限制，切换卫星/气候图可解除')
    if(s.overlayLabelsRaster&&!layerError.value)parts.push(labelZoomLimited.value?'地名注记仅在较大范围显示':labelError.value?'官方地名注记暂不完整（可切换图层后重试）':labelsReady.value?'官方地名注记':'地名注记正在载入')
   }
  }

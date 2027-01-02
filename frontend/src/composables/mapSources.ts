@@ -6,7 +6,8 @@ import type {MapConfig} from '../types'
 export const EOX_URL='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg'
 export const EOX_CREDIT='EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)'
 export const MAX_SATELLITE_TILE_ZOOM=14
-export const MAX_OFFICIAL_BOUNDARY_TILE_ZOOM=8
+export const MAX_OFFICIAL_BOUNDARY_TILE_ZOOM=5
+export const MAX_OFFICIAL_ADMIN_VIEW_ZOOM=4 // 256px source Z5 on MapLibre 512px camera
 export const MAX_OFFICIAL_LABEL_TILE_ZOOM=4
 export const MAX_OFFICIAL_LABEL_VIEW_ZOOM=5
 export const MAX_MAP_ZOOM=13 // MapLibre 512 CSS tile convention vs 256px WMTS tiles
@@ -75,4 +76,10 @@ export function mapCacheOptions(width:number,height:number){
 // or the source's original tiles in order to economize requests.
 export function officialOverlayVisibility(zoom:number){
  return {boundary:zoom<MAX_OFFICIAL_BOUNDARY_TILE_ZOOM,labels:zoom<MAX_OFFICIAL_LABEL_VIEW_ZOOM}
+}
+
+// Keep the global satellite/climate camera ranges; the official administrative
+// overview intentionally cannot zoom into street-scale imagery.
+export function modeMaxZoom(mode:string,officialRaster:boolean){
+ return mode==='administrative'&&officialRaster?MAX_OFFICIAL_ADMIN_VIEW_ZOOM:MAX_MAP_ZOOM
 }
