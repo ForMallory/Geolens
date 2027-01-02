@@ -6,8 +6,8 @@ import {clearGame} from '../stores/game'
 import CurvedDial from '../components/CurvedDial.vue'
 const router=useRouter(),focus=ref('play'),showRank=ref(false)
 onMounted(clearGame)
-const items=[{id:'play',label:'开始游戏'},{id:'tutorial',label:'新手教程'},{id:'leaderboard',label:'排行榜'}]
-function enter(id:string){if(id==='leaderboard'){showRank.value=!showRank.value;return}if(items.some(x=>x.id===id)){showRank.value=false;router.push(id==='play'?'/play':'/tutorial')}}
+const items=[{id:'play',label:'开始游戏'},{id:'locate',label:'环球寻踪'},{id:'tutorial',label:'新手教程'},{id:'leaderboard',label:'排行榜'}]
+function enter(id:string){if(id==='leaderboard'){showRank.value=!showRank.value;return}if(items.some(x=>x.id===id)){showRank.value=false;router.push(id==='play'?'/play':id==='locate'?'/locate':'/tutorial')}}
 </script>
 <template>
  <main class="home">

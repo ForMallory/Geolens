@@ -9,6 +9,7 @@ import type {MapConfig,Position} from '../types'
 import {space,setCenterReader,setResultFitter} from '../space'
 import {resultBounds,resultPadding} from '../composables/resultMap'
 import {resolveMapSources,MAX_MAP_ZOOM} from '../composables/mapSources'
+import {countryMapCodes} from '../composables/capitalPractice'
 import {MAP_MODES,mapVisibility,gameMapRoute,nextMapMode,type MapMode} from '../composables/mapModes'
 
 const route=useRoute()
@@ -45,9 +46,12 @@ const mapAllowed=computed(()=>route.path!=='/tutorial'||space.tutorialAllowMap)
 const layerAllowed=computed(()=>route.path!=='/tutorial'||space.tutorialAllowLayer)
 let map:GLMap|undefined,marker:maplibregl.Marker|undefined,trueMarker:maplibregl.Marker|undefined,observer:ResizeObserver|undefined
 let probeGeneration=0
+const locating=computed(()=>route.path==='/locate')
+const mapResult=computed(()=>locating.value?space.locationResult:space.score)
+let locateCamera:{center:LngLatLike;zoom:number;bearing:number;pitch:number}|null=null
 const props={
- get position(){return space.score?.player_position},
- get actual(){return space.score?.true_position},
+ get position(){return mapResult.value?.player_position},
+ get actual(){return mapResult.value?.true_position},
  locked:true
 }
 const lngLat=(p:Position):LngLatLike=>[p.longitude,p.latitude]
@@ -69,8 +73,8 @@ function sample(moved=false){
 function travel(){
  // App.vue owns this single map instance. A tutorial exit only resets
  // practice presentation, never the session; toggling the overlay never flies.
- if(!gameMapRoute(route.path)){mode.value='satellite';legendFocus.value='';climateAtCenter.value=''}
- if(!map||!space.ready||space.score&&route.path!=='/')return
+ if(!gameMapRoute(route.path)&&!(locating.value&&space.locationResult)){mode.value='satellite';legendFocus.value='';climateAtCenter.value=''}
+ if(!map||!space.ready||locating.value||space.score&&route.path!=='/')return
  const zoom=route.path==='/'?minimum():route.path==='/summary'?map.getZoom():Math.max(3.5,map.getZoom())
  map.easeTo({zoom,duration:duration()})
 }
@@ -130,6 +134,12 @@ function gate(){
  map.dragRotate.disable()
  map.touchPitch.disable()
 }
+function setCountryLabelFilter(){
+ if(!map?.getLayer('country-labels'))return
+ const base:any=['all',['==',['get','level'],'country'],['has','code'],['has','name'],['!', ['in',['get','code'],['literal',['HKG','MAC','TWN','HK','MO','TW']]]]]
+ if(locating.value)base.push(['in',['get','code'],['literal',countryMapCodes]])
+ map.setFilter('country-labels',base)
+}
 function markerElement(which:'guess'|'actual'){const el=document.createElement('div');el.className='geo-marker '+which;el.setAttribute('aria-label',which==='guess'?'玩家位置':'真实位置');const inner=document.createElement('span');inner.className='marker-center';el.append(inner);const label=document.createElement('span');label.className='result-marker-label';label.textContent=which==='guess'?'你的定位':'真实地点';el.append(label);return el}
 function markers(){
  if(!map||!space.ready)return
@@ -157,7 +167,7 @@ async function probe(){
   networkReady.value=true;offline.value=false;tileIssue.value=false
  }catch{if(generation===probeGeneration){offline.value=true;networkReady.value=false}}
 }
-watch(()=>route.path,()=>{travel();gate()})
+watch(()=>route.path,()=>{travel();gate();setCountryLabelFilter();if(!locating.value)locateCamera=null})
 function fitResult(){
  if(!map||!space.ready||!props.position||!props.actual)return
  // Mercator, north-up: a globe can hide a point on its far side.
@@ -166,16 +176,20 @@ function fitResult(){
  const w=map.getCanvas().clientWidth,h=map.getCanvas().clientHeight
  // Reserve the review card and right wheel; the same framing is used during
  // the initial map reveal and the subsequent combined result.
- const padding=resultPadding(w,h)
+ const padding=locating.value?{top:Math.min(250,Math.round(h*.32)),left:32,right:w<600?32:Math.min(250,Math.round(w*.21)),bottom:w<600?Math.round(h*.25):65}:resultPadding(w,h)
  map.fitBounds(bounds,{padding,maxZoom:7,bearing:0,pitch:0,duration:duration()})
 }
-watch(()=>space.score,()=>{
+watch(mapResult,()=>{
  if(!space.ready||!map)return
  markers()
- if(props.position&&props.actual)fitResult()
+ if(props.position&&props.actual){
+  if(locating.value){locateCamera={center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()};selectMode('administrative')}
+  fitResult()
+ }
  else{
   map.stop();map.setProjection({type:['interpolate',['linear'],['zoom'],2.35,'vertical-perspective',4.2,'mercator']})
-  map.setMinZoom(minimum());map.easeTo({padding:0,duration:0});travel()
+  map.setMinZoom(minimum());map.easeTo({padding:0,duration:0});
+  if(locating.value){mode.value='satellite';if(locateCamera){map.jumpTo({...locateCamera,padding:{top:0,bottom:0,left:0,right:0}});locateCamera=null}applyLayers()}else travel()
  }
 })
 async function load(){
@@ -197,7 +211,7 @@ async function load(){
   map.on('style.load',()=>{
    space.ready=true
    setCenterReader(readCenter);setResultFitter(fitResult)
-   applyLayers();sample();gate();markers();if(space.score)fitResult();else travel()
+   applyLayers();sample();gate();markers();if(mapResult.value)fitResult();else travel()
   })
   map.on('move',()=>sample(true))
   map.on('movestart',()=>{centerSampled.value=false})
@@ -207,7 +221,7 @@ async function load(){
   observer=new ResizeObserver(()=>{
    if(!map)return
    const whole=map.getZoom()<=map.getMinZoom()+.01
-   map.resize();if(space.score)fitResult();else{map.setMinZoom(minimum());if(whole)map.setZoom(minimum())}
+   map.resize();if(mapResult.value)fitResult();else{map.setMinZoom(minimum());if(whole)map.setZoom(minimum())}
    sample()
   })
   observer.observe(mapEl.value)
@@ -229,7 +243,7 @@ function sampleClimate(){
 function cycleMode(){selectMode(nextMapMode(mode.value,climateAvailable.value))}
 
 function selectMode(next:MapMode){
- if(!map||!config.value||!space.ready||!layerAllowed.value||!gameMapRoute(route.path))return
+ if(!map||!config.value||!space.ready||!layerAllowed.value||(!gameMapRoute(route.path)&&!(locating.value&&space.locationResult&&next==='administrative')))return
  legendFocus.value='';climateAtCenter.value='';centerSampled.value=false
  if(next==='administrative'){
   layerError.value=false
@@ -255,7 +269,7 @@ function selectMode(next:MapMode){
   }catch{climateError.value=true;climateReady.value=false;overviewReady.value=false}
  }
  mode.value=next
- applyLayers()
+ setCountryLabelFilter();applyLayers()
 }
 const liveEox=computed(()=>!climateDisplayed.value&&!!sources.value&&!sources.value.imageryCustom&&networkReady.value&&!offline.value)
 const credit=computed(()=>{
