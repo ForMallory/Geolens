@@ -22,8 +22,11 @@ function measure(){if(viewport.value?.clientWidth&&viewport.value.clientHeight){
 function report(){nextTick(()=>{const b=viewport.value?.getBoundingClientRect();if(!b)return;emit('positions',props.keypoints.map(([x,y])=>[b.left+left.value+x*scale.value,b.top+top.value+y*scale.value]),{left:b.left,top:b.top,right:b.right,bottom:b.bottom});emit('change')})}
 watch([zoom,pan,()=>props.keypoints,()=>props.image],report,{deep:true})
 watch(()=>props.image.url,()=>{reset();hover.value=null;overlap.value=[]})
-onMounted(()=>{obs=new ResizeObserver(measure);if(viewport.value)obs.observe(viewport.value);measure();window.addEventListener('scroll',report,true)})
-onBeforeUnmount(()=>{obs?.disconnect();window.removeEventListener('scroll',report,true)})
+// Safari can emit its own gesture events in addition to pointer events.
+// Suppress browser-page magnification only inside the image viewport.
+function preventNativeGesture(e:Event){e.preventDefault()}
+onMounted(()=>{obs=new ResizeObserver(measure);if(viewport.value){obs.observe(viewport.value);viewport.value.addEventListener('gesturestart',preventNativeGesture,{passive:false});viewport.value.addEventListener('gesturechange',preventNativeGesture,{passive:false})}measure();window.addEventListener('scroll',report,true)})
+onBeforeUnmount(()=>{obs?.disconnect();viewport.value?.removeEventListener('gesturestart',preventNativeGesture);viewport.value?.removeEventListener('gesturechange',preventNativeGesture);window.removeEventListener('scroll',report,true)})
 function reset(){zoom.value=1;pan.value=[0,0];report()}
 function adjust(amount:number,anchor?:Point){
  const before=scale.value;const cursor=anchor??[size.value.w/2,size.value.h/2]
@@ -46,7 +49,7 @@ function touchPair(){
  return {center:[(a[0]+b[0])/2,(a[1]+b[1])/2] as Point,distance:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))}
 }
 function down(e:PointerEvent){
- if(e.button!==0)return
+ if(e.pointerType!=='touch'&&e.button!==0)return
  keyboardPoint.value=null
  if(e.pointerType==='touch'){
   if(!pointers.size)multiTouch=false
