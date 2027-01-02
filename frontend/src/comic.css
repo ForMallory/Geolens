@@ -267,3 +267,54 @@ body{font-family:"Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif}
 /* Keep the data legend and image credit readable in climate mode. */
 .earth[data-map-mode="climate"] ~ .stage .scene-credit{bottom:max(154px,calc(env(safe-area-inset-bottom) + 149px))}
 @media(max-width:600px){.earth[data-map-mode="climate"] ~ .github-footer{visibility:hidden}}
+
+/* Touch surfaces: the photograph owns its gestures, never the browser's
+   page zoom. The map accepts one-finger dragging outside actual HUD buttons. */
+.photo-viewport{touch-action:none}
+.evidence-collapse{display:none}
+@media (max-width:760px) and (orientation:portrait){
+ /* Keep the original comic cards, but put them in a bounded bottom dock
+    rather than reserving two side gutters on a narrow screen. */
+ .stage:not(.tutorial){--mobile-dock-height:112px;--mobile-dock-bottom:max(78px,calc(env(safe-area-inset-bottom) + 70px));--mobile-hud-top:max(72px,calc(env(safe-area-inset-top) + 65px))}
+ .stage:not(.tutorial).tools-folded{--mobile-dock-height:48px}
+ .stage:not(.tutorial) .tool-wheel .curved-dial{position:absolute;top:auto;left:12px;right:12px;bottom:var(--mobile-dock-bottom);width:auto;height:auto;translate:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0;touch-action:manipulation;pointer-events:none}
+ .stage:not(.tutorial).is-reviewed .tool-wheel .curved-dial{grid-template-columns:repeat(3,minmax(0,1fr));padding-right:0}
+ .stage:not(.tutorial) .tool-wheel .dial-option,.stage:not(.tutorial) .tool-wheel .dial-option.focused{position:relative;inset:auto;width:100%;height:50px;min-width:0;translate:none;transform:none;font-size:13px;gap:4px;padding:5px 7px;pointer-events:auto;touch-action:manipulation}
+ .stage:not(.tutorial) .tool-wheel .dial-label{white-space:normal;line-height:1.15}
+ .stage:not(.tutorial) .tool-wheel .dial-detail{font-size:9px;line-height:1.05}
+ .stage:not(.tutorial) .tool-wheel .dial-fold,.stage:not(.tutorial) .tool-wheel.dial-collapsed .dial-fold{top:max(17px,env(safe-area-inset-top));bottom:auto;left:65px;right:auto;translate:none;transform:none}
+ .stage:not(.tutorial) .scene.original,.stage:not(.tutorial).tools-folded .scene.original{left:50%;top:calc((100dvh + var(--mobile-hud-top) - var(--mobile-dock-bottom) - var(--mobile-dock-height) - 32px)/2);width:calc(100vw - 28px);max-width:none}
+ .stage:not(.tutorial) .original-photo{max-height:calc(100dvh - var(--mobile-hud-top) - var(--mobile-dock-bottom) - var(--mobile-dock-height) - 32px)}
+ .stage:not(.tutorial) .scene.wide,.stage:not(.tutorial) .scene.insight{left:12px;right:12px;top:var(--mobile-hud-top);bottom:calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 30px);width:auto;max-width:none;max-height:none;translate:none;overflow:auto;overscroll-behavior:contain}
+ .stage:not(.tutorial) .evidence-collapse{display:grid;place-items:center;position:sticky;top:4px;margin:4px 6px 4px auto;z-index:5;width:44px;height:44px;padding:0;border:2px solid var(--paper);border-radius:1px;background:var(--ink);color:var(--paper)}
+ .stage:not(.tutorial) .spatial-scene .result-pane{padding:12px}
+ .stage:not(.tutorial) .spatial-scene .compare-grid .photo-viewport{height:clamp(170px,29dvh,320px)}
+ .stage:not(.tutorial) .spatial-scene .terrain-stage{height:clamp(185px,32dvh,370px)}
+ .stage:not(.tutorial) .spatial-report,.stage:not(.tutorial).review-map .spatial-report{left:12px;right:12px;top:auto;bottom:calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 14px);width:auto;max-width:none;max-height:min(45dvh,calc(100dvh - 155px - var(--mobile-dock-bottom) - var(--mobile-dock-height)));translate:none;overflow:auto;overscroll-behavior:contain;padding:6px}
+ .stage:not(.tutorial) .spatial-report .collapse{position:sticky;top:0;right:auto;margin:0 0 -44px auto;width:44px;height:44px;z-index:5}
+ .stage:not(.tutorial) .spatial-report .score-header{padding-right:50px}
+ .stage:not(.tutorial) .spatial-report .real-tech-review{max-height:none;overflow:visible;grid-template-columns:minmax(0,1fr)}
+ .stage:not(.tutorial) .scene-credit{bottom:calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 2px);max-width:calc(100vw - 70px);font-size:10px}
+ .stage:not(.tutorial).photo-open ~ .github-footer,.stage:not(.tutorial).review-map ~ .github-footer{visibility:hidden}
+ .stage:not(.tutorial) .location-prompt{left:12px;right:12px;top:auto;bottom:calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 18px);transform:none;width:auto;max-width:none}
+ .stage:not(.tutorial) .location-prompt::before{display:none}
+ .stage:not(.tutorial) .location-prompt-actions button{min-height:44px}
+ .stage:not(.tutorial) .next-wheel-hint{margin:8px 10px}
+ .stage:not(.tutorial) .spatial-message{bottom:calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 18px)}
+ /* Locate: invisible space between the two cards must not capture touches. */
+ .locate-game .curved-dial{top:auto;bottom:max(92px,calc(env(safe-area-inset-bottom) + 84px));left:12px;right:12px;width:auto;height:auto;translate:none;display:flex;gap:8px;pointer-events:none}
+ .locate-game .dial-option,.locate-game .dial-option.focused{position:relative;inset:auto;translate:none;transform:none;flex:1;min-width:0;width:auto;height:54px;pointer-events:auto}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .stage:not(.tutorial).is-reviewed{--mobile-dock-height:112px}
+ .stage:not(.tutorial).review-map .tool-wheel .curved-dial{top:auto;bottom:var(--mobile-dock-bottom)}
+ .stage:not(.tutorial).is-reviewed.tools-folded{--mobile-dock-height:48px}
+ .stage:not(.tutorial) .tool-wheel .dial-option{margin:0;align-self:center}
+ .stage:not(.tutorial).review-map .spatial-report{max-height:min(36dvh,calc(100dvh - 155px - var(--mobile-dock-bottom) - var(--mobile-dock-height)))}
+ .locate-game ~ .github-footer{bottom:max(46px,calc(env(safe-area-inset-bottom) + 40px))}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .stage:not(.tutorial) ~ .github-footer{bottom:max(46px,calc(env(safe-area-inset-bottom) + 40px))}
+}
+
+@media(max-width:760px) and (max-height:700px) and (orientation:portrait){.stage:not(.tutorial).review-map .spatial-report{max-height:30dvh}}

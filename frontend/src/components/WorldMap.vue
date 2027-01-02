@@ -155,7 +155,7 @@ function gate(){
  if(!map)return
  const enabled=mapAllowed.value
  for(const handler of [map.dragPan,map.scrollZoom,map.boxZoom,map.doubleClickZoom,map.keyboard,map.touchZoomRotate]) enabled?handler.enable():handler.disable()
- if(enabled)map.touchZoomRotate.disableRotation()
+ if(enabled){map.cooperativeGestures.disable();map.touchZoomRotate.disableRotation()}
  map.dragRotate.disable()
  map.touchPitch.disable()
 }
@@ -237,7 +237,7 @@ async function load(){
   if(!mapEl.value)return
   const s=resolveMapSources(c,providerOptions)
   space.administrativeAvailable=s.overlayAvailable;space.practiceMode=c.practice_boundary_mode??'unavailable'
-  map=new maplibregl.Map({...mapCacheOptions(innerWidth,innerHeight),container:mapEl.value,style:style(c),center:[98,27],zoom:minimum(),minZoom:minimum(),maxZoom:MAX_MAP_ZOOM,attributionControl:false,dragRotate:false,touchPitch:false})
+  map=new maplibregl.Map({...mapCacheOptions(innerWidth,innerHeight),container:mapEl.value,style:style(c),center:[98,27],zoom:minimum(),minZoom:minimum(),maxZoom:MAX_MAP_ZOOM,attributionControl:false,cooperativeGestures:false,dragRotate:false,touchPitch:false})
   map.touchZoomRotate.disableRotation()
   void probe()
   map.on('error',e=>{

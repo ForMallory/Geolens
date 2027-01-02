@@ -39,7 +39,7 @@ const uiBusy=computed(()=>!tutorial.value&&game.pending)
 const pin=ref(false),message=ref(''),skip=ref(false),manual=ref<Target|null>(null),results=ref(false),dialCollapsed=ref(false),mapReveal=ref(false),lastAnalysisFocus=ref<Tool>('inspect')
 const pageTools=[{id:'inspect' as const,label:'点击推理',cost:10},{id:'match' as const,label:'特征比较',cost:25},{id:'terrain' as const,label:'立体地形',cost:40}]
 const guides=[
- {title:'观察照片',text:'中央照片不随地球移动。先观察场景，也可滚轮放大、拖动照片。',region:'photo'},
+ {title:'观察照片',text:'中央照片不随地球移动。先观察场景，也可滚轮或双指放大、拖动照片。',region:'photo'},
  {title:'选择目标',text:'在照片内单击有推理价值的物体，选中后才能分析。',region:'photo'},
  {title:'点击推理',text:'在右侧拨轮滚动切换到「点击推理」，点击文字打开鉴定。',region:'dial'},
  {title:'特征比较',text:'拨轮切换到「特征比较」，点击文字查看所选目标的真实参考全图；可切换裁剪区域，只有几何验证通过才绘制对应线。',region:'dial'},
@@ -194,6 +194,7 @@ async function confirm(){
   pending.value=null;autoConfirm.value=false
  }catch(e){autoConfirm.value=false;if(!tutorial.value&&game.session?.status==='review'&&p.action==='submit'){pending.value=null;await refreshReview()}else dialogError.value=errText(e)}
 }
+function closeResult(){results.value=false;pin.value=!tutorial.value&&matchMedia('(max-width:760px) and (orientation:portrait)').matches;view.value='photo'}
 function collapsePhoto(){if(!canCollapse.value)return;enterLocation();focusTool.value='submit';dialCollapsed.value=false;if(tutorial.value&&step.value===6)stepDone.value=true}
 function submit(){
  if(!pin.value||!canPin.value||!space.ready||reviewed.value)return
@@ -237,7 +238,7 @@ const overlayPaths=computed<string[]>(()=>[...(semanticUrl.value?[semanticUrl.va
 const overlays=useOverlays(overlayPaths,token)
 </script>
 <template>
- <main class="stage" :class="{tutorial,'tools-folded':dialCollapsed,'focus-backdrop-on':focusBackdrop,'review-map':results&&!tutorial,'map-reveal':mapReveal}">
+ <main class="stage" :class="{tutorial,'tools-folded':dialCollapsed,'focus-backdrop-on':focusBackdrop,'review-map':results&&!tutorial,'map-reveal':mapReveal,'photo-open':!pin&&!results,'is-reviewed':reviewed}">
   <div class="focus-backdrop" aria-hidden="true"></div>
   <header class="spatial-hud">
    <router-link to="/" class="home-return glass" aria-label="返回主页"><Home :size="20"/></router-link>
@@ -255,6 +256,7 @@ const overlays=useOverlays(overlayPaths,token)
      <div v-show="view==='photo'" class="original-photo" :inert="tutorial&&![0,1,2,3,5,6,8,9].includes(step)">
       <ImageCanvas :key="question.question_id" :image="question.image" :token="token" :targets="annotatedTargets" :selected-id="selected?.target_id" :interactive="!reviewed||activeTool==='inspect'||activeTool==='match'" :selectable="canSelect" frameless :show-all="reviewed&&!activeTool" :overlay-images="overlays" @select="select"/>
      </div>
+     <button v-if="view!=='photo'" class="evidence-collapse glass" type="button" aria-label="收起证据，返回原图" @click="returnPhoto"><Minus :size="20"/></button>
      <div v-if="view==='inspect'&&clue" class="insight-view result-pane"><header class="result-heading"><button class="btn ghost" @click="returnPhoto"><ArrowLeft :size="16"/>返回原图</button><h2>点击推理</h2></header><div v-if="inspections.length>1&&!reviewed" class="tool-history"><button v-for="c in inspections" :key="c.knowledge_id" :class="{active:clue?.knowledge_id===c.knowledge_id}" @click="selectClue(c)">{{c.title||c.label}}</button></div><CluePanel :clue="clue" :image="question.image" :target="selected??undefined" :token="token" :demo="demo"/></div>
      <div v-if="view==='match'&&match"><div v-if="matches.length>1&&!reviewed" class="tool-history"><button v-for="(m,i) in matches" :key="m.match_id" :class="{active:match?.match_id===m.match_id}" @click="selectMatch(m)">参考图 {{i+1}}</button></div><MatchPanel :key="match.match_id" :match="match" :demo="demo" :image="question.image" :token="token" @back="returnPhoto"/></div>
      <TerrainPanel v-if="view==='terrain'&&terrain" :terrain="terrain" :token="token" :demo="demo" @back="returnPhoto"/>
@@ -278,9 +280,9 @@ const overlays=useOverlays(overlayPaths,token)
    <p v-if="question.image_credit" class="scene-credit">照片：{{question.image_credit.author}} · <a v-if="question.image_credit.license_url" :href="question.image_credit.license_url" target="_blank" rel="noopener noreferrer">{{question.image_credit.license}}</a><span v-else>{{question.image_credit.license}}</span><span v-if="demo"> · 模拟分析</span></p>
    <div v-if="message" class="spatial-message glass" role="status">{{message}}</div>
    <div v-if="globalError&&!pending" class="spatial-message glass" role="alert">{{globalError}} <button v-if="reviewed" @click="refreshReview">重试</button></div>
-   <div v-if="score&&(mapReveal||results)&&!tutorial" class="result-map-legend" role="status"><span><i class="guess-dot"/>你的定位</span><span><i class="actual-dot"/>真实地点</span><strong>{{score.distance_km.toFixed(1)}} km</strong><button aria-label="重新显示两个定位点" @click="space.fitResult?.()">回到两点</button></div>
+   <div v-if="score&&(mapReveal||results||pin)&&!tutorial" class="result-map-legend" role="status"><span><i class="guess-dot"/>你的定位</span><span><i class="actual-dot"/>真实地点</span><strong>{{score.distance_km.toFixed(1)}} km</strong><button aria-label="重新显示两个定位点" @click="space.fitResult?.()">回到两点</button></div>
    <section v-if="score&&results" class="center glass spatial-report" :class="{'tutorial-focus':tutorial&&step===9}" :inert="tutorial&&step!==9">
-    <button v-if="!tutorial||step===9" class="disc glass collapse" aria-label="收起结果" @click="results=false;pin=false;view='photo'"><X/></button>
+    <button v-if="!tutorial||step===9" class="disc glass collapse" aria-label="收起结果" @click="closeResult"><X/></button>
     <ScorePanel :score="score" :demo="tutorial" :last="roundIndex+1===totalQuestions" :pending="uiBusy" :hide-next="true"  :technical-effects="review?.technical_effects" :explanation="review?.review_variants?.short??review?.explanation" @next="goNext"/>
     <p v-if="!tutorial" class="next-wheel-hint">在右侧拨轮选择「{{roundIndex+1===totalQuestions?'整局结算':'进入下一题'}}」继续。</p>
    </section>
