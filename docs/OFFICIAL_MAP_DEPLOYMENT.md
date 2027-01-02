@@ -43,3 +43,13 @@ export GEOLENS_MAP_PROFILE=official
 ## 开发与部署区别
 
 `python start.py` 默认仅在本机环回地址开放历史教学地图，用于本地验证；不得用本机预览模式对外发布。systemd 服务默认 official。正式模式没有有效配置时不提供历史行政边界 API，也不启用环球寻踪。公网站点必须按实际图源授权与公开地图规定另行审核。
+
+### 可选：服务端共享 HTTP 缓存
+
+只有在运营者已取得服务端 Key、确认服务授权允许此网站公开使用及共享缓存时，才设置服务端环境：
+
+- `GEOLENS_TIANDITU_SERVER_KEY`：IP 白名单绑定的服务器端 Key，严禁提交仓库、返回给用户或写入访问日志。
+- `GEOLENS_TIANDITU_SERVER_CACHE=1`：显式启用授权共享缓存。
+- `GEOLENS_TIANDITU_REVIEW_NUMBER`：对应实际使用服务的审图号。
+
+原始 ibo_w / cia_w PNG 瓦片通过固定同源 API 按需取得；重复请求复用磁盘上的新鲜响应，过期重新获取。缓存遵循上游 Cache-Control 和 Age，最长五天，不保存私有、不可缓存或错误响应，不做全量下载。缓存文件约 256 MiB 数据上限，按最近使用淘汰；上游新请求有并发、每分钟和北京时间每日合计 9,000 次保护阈值（独立于服务商额度）。缓存中的内容仍受原始服务许可约束。响应 X-GeoLens-Tile-Cache 显示 MISS 或 HIT；不包括服务端 Key。关闭开关即停用同源缓存 API。

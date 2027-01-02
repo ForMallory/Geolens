@@ -127,3 +127,16 @@ test('tile cache is bounded by source and screen size and respects provider expi
   assert.equal(opts.cancelPendingTileRequestsWhileZooming,true)
  }
 })
+test('official shared cache uses only fixed same-origin original tile routes',async()=>{
+ const {resolveMapSources}=await import('../src/composables/mapSources.ts')
+ const boundary='/geolens/api/v1/maps/tdt-tiles/ibo/{z}/{x}/{y}.png'
+ const labels='/geolens/api/v1/maps/tdt-tiles/cia/{z}/{x}/{y}.png'
+ const c={status:'official_cached_configured',map_profile:'official',map_review_number:'fixture',layers:{administrative_raster:boundary,administrative_labels_raster:labels}}
+ const r=resolveMapSources(c,{})
+ assert.equal(r.overlayRaster,boundary)
+ assert.equal(r.overlayLabelsRaster,labels)
+ assert.equal(r.overlayAvailable,true)
+ assert.equal(resolveMapSources({...c,map_review_number:undefined},{}).overlayAvailable,false)
+ assert.equal(resolveMapSources({...c,layers:{...c.layers,administrative_raster:'https://evil.test'+boundary}},{}).overlayAvailable,false)
+ assert.equal(resolveMapSources({...c,layers:{...c.layers,administrative_raster:'/'+boundary}},{}).overlayAvailable,false)
+})

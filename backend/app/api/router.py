@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Annotated
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from ..core.errors import fail
 from ..core.config import PROJECT_ROOT
@@ -99,6 +99,7 @@ def tutorial_asset(question_id: str,path: str,request: Request):
     return file_response(svc(request).tutorial_asset(question_id,path),False)
 
 from ..core.official_maps import local_map_request, tianditu_overlay, official_manifest, read_country_file, official_overlay_manifest, read_overlay_file, cnmaps_preview_manifest
+from ..core.tianditu_cache import server_cache_config, valid_tile, TileError
 
 @router.get("/maps/config",response_model=MapConfig,tags=["Maps"])
 def maps_config(request: Request):
@@ -150,6 +151,7 @@ def maps_config(request: Request):
         # are exposed in public mode, even if a legacy config points at them.
         layers={k:v for k,v in layers.items() if k in {"terrain","satellite_fallback","climate","climate_overview"}}
         layers["satellite_fallback"]="/api/v1/maps/assets/satellite_fallback.jpg"
+        cached=server_cache_config()
         configured=tianditu_overlay()
         value.update(map_profile="official",practice_boundary_mode="unavailable",status="official_pending",
                      notice="官方行政区图层尚未配置；未审核国界数据已停用。")
@@ -162,6 +164,11 @@ def maps_config(request: Request):
                 layers[name]="/api/v1/maps/official-overlay/"+name
             value.update(status="official_vectors_configured",notice="部署者配置的官方来源、经审核授权的本地行政图层。",
                          attribution="官方地理信息数据（经部署者确认授权）",map_review_number=reviewed["review_number"])
+        elif cached:
+            review=cached[1]
+            layers["administrative_raster"]="/api/v1/maps/tdt-tiles/ibo/{z}/{x}/{y}.png"
+            layers["administrative_labels_raster"]="/api/v1/maps/tdt-tiles/cia/{z}/{x}/{y}.png"
+            value.update(status="official_cached_configured",notice="天地图官方原始瓦片（共享HTTP缓存，按官方有效期）。",attribution="国家地理信息公共服务平台·天地图",map_review_number=review)
         elif configured:
             url,review=configured
             layers["administrative_raster"]=url
@@ -170,13 +177,24 @@ def maps_config(request: Request):
                 layers["administrative_labels_raster"]=labels[0]
             value.update(status="official_configured",notice="天地图原始全球境界与影像注记服务（按部署者提供的授权和审图号）。",
                          attribution="国家地理信息公共服务平台·天地图",map_review_number=review)
-        if configured or reviewed:
+        if cached or configured or reviewed:
             manifest=official_manifest(request.app.state.settings.official_practice_dir)
             if manifest:
                 value.update(practice_boundary_mode="official",practice_review_number=manifest["review_number"])
     value["layers"]={key:prefix(request)+name if isinstance(name,str) and name.startswith("/api/v1/") else name
                      for key,name in layers.items()}
     return value
+
+@router.get("/maps/tdt-tiles/{layer}/{z}/{x}/{y}.png",tags=["Maps"])
+def official_cached_tile(layer: str, z: int, x: int, y: int, request: Request):
+    cached=server_cache_config()
+    if local_map_request(request) or not cached or not valid_tile(layer,z,x,y):
+        fail(404,"tile_unavailable","官方缓存瓦片不可用。")
+    try:
+        data,fresh_for,hit=request.app.state.tdt_cache.get(*cached,layer,z,x,y)
+    except TileError as exc:
+        fail(exc.status,"tile_unavailable","官方瓦片暂不可用，请稍后重试。")
+    return Response(data, media_type="image/png", headers={"Cache-Control":f"public, max-age={fresh_for}" if fresh_for else "no-store","X-GeoLens-Tile-Cache":hit})
 
 @router.get("/maps/assets/{name}",tags=["Maps"])
 def map_asset(name: str, request: Request):

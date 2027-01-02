@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 from .api.router import router
 from .core.config import PROJECT_ROOT, Settings
 from .core.official_maps import tianditu_overlay
+from .core.tianditu_cache import TileCache, server_cache_config
 from .repositories.db import init_db
 from .services.game import GameService
 
@@ -47,12 +48,16 @@ def create_app(settings: Settings | None=None):
     @asynccontextmanager
     async def lifespan(app):
         init_db(settings)
-        yield
+        try:
+            yield
+        finally:
+            app.state.tdt_cache.close()
     app=FastAPI(title="GeoLens Offline Vision Game API",version="1.0.0",
                 description="会话凭证、离线视觉资源权限、EP 与评分由后端管理。",lifespan=lifespan,
                 docs_url="/docs",redoc_url="/redoc",openapi_url="/openapi.json")
     app.state.settings=settings
     app.state.game=GameService(settings)
+    app.state.tdt_cache=TileCache(settings.maps_dir/"tianditu-http-cache.sqlite3")
     limiter=RateLimiter(settings.rate_limit)
     start_limiter=RateLimiter(max(1,min(30,settings.rate_limit)) if settings.rate_limit>0 else 0)
     app.add_middleware(CORSMiddleware,allow_origins=list(settings.cors_origins),allow_credentials=False,
@@ -64,7 +69,7 @@ def create_app(settings: Settings | None=None):
         root_path=request.scope.get("root_path","")
         if root_path and path.startswith(root_path):
             path=path[len(root_path):]
-        if path.startswith("/api/v1/") and not path.startswith("/api/v1/maps/assets") and request.method!="OPTIONS":
+        if path.startswith("/api/v1/") and not path.startswith(("/api/v1/maps/assets", "/api/v1/maps/tdt-tiles/")) and request.method!="OPTIONS":
             if request.method=="POST":
                 claimed=request.headers.get("content-length")
                 if claimed is not None:
@@ -87,7 +92,7 @@ def create_app(settings: Settings | None=None):
         # preserve no-referrer for API responses and other resources.
         browser_map=(settings.map_profile=="official" and
                      response.headers.get("content-type","").startswith("text/html") and
-                     path not in ("/docs","/redoc") and tianditu_overlay() is not None)
+                     path not in ("/docs","/redoc") and server_cache_config() is None and tianditu_overlay() is not None)
         response.headers.setdefault("Referrer-Policy","strict-origin-when-cross-origin" if browser_map else "no-referrer")
         if path.startswith("/api/v1/"):
             response.headers.setdefault("Cache-Control","no-store")
