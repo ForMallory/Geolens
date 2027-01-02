@@ -6,6 +6,7 @@ from unittest.mock import patch
 import gzip
 import hashlib
 import json
+import math
 import shutil
 import unittest
 from fastapi.testclient import TestClient
@@ -34,6 +35,35 @@ class MapSourceTests(unittest.TestCase):
                 self.assertEqual(r.headers["content-type"],"image/jpeg")
                 self.assertEqual(r.headers["cache-control"],"public, max-age=86400")
                 self.assertEqual(r.content,raw)
+    def test_public_global_climate_on_existing_custom_storage(self):
+        source=PROJECT_ROOT/"storage/maps"
+        meta=json.loads((source/"climate_kg_1991_2020.sources.json").read_text(encoding="utf-8"))
+        raw=(source/meta["asset"]).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),meta["sha256"])
+        self.assertEqual(meta["license"],"CC BY 4.0")
+        self.assertEqual(meta["period"],"1991–2020")
+        with Image.open(BytesIO(raw)) as im:
+            self.assertEqual(im.size,(2048,2048))
+            palette=[(8,27,45)]+[tuple(bytes.fromhex(c["color"][1:])) for c in meta["classes"]]
+            self.assertEqual({v for _,v in im.getcolors()},set(palette))
+            # Actual known-region land classes and ocean no-data check the
+            # orientation and inverse Mercator resampling, not just the PNG.
+            for lon,lat,expected in [(-60,-3,1),(13,23,2),(-0.13,51.5,3),(129.7,62,4),(-42,75,5),(-145,0,0)]:
+                x=int((lon+180)/360*im.width)
+                y=int((1-math.log(math.tan(math.pi/4+math.radians(lat)/2))/math.pi)/2*im.height)
+                self.assertEqual(im.getpixel((x,y)),palette[expected])
+        with TemporaryDirectory() as directory:
+            storage=Path(directory);maps=storage/"maps";maps.mkdir()
+            shutil.copyfile(source/"config.json",maps/"config.json")
+            with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
+                config=client.get("/api/v1/maps/config").json()
+                self.assertEqual(config["climate_classes"],meta["classes"])
+                self.assertEqual(config["climate_bounds"],meta["bounds"])
+                resp=client.get(config["layers"]["climate"])
+                self.assertEqual(resp.status_code,200)
+                self.assertEqual(resp.headers["content-type"],"image/png")
+                self.assertEqual(resp.headers["cache-control"],"public, max-age=86400")
+                self.assertEqual(resp.content,raw)
     def test_public_domain_admin_overlay_assets(self):
         source=PROJECT_ROOT/"storage/maps"
         manifest=json.loads((source/"open_admin_overlay.sources.json").read_text())

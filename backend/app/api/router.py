@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from ..core.errors import fail
+from ..core.config import PROJECT_ROOT
 from ..schemas.game import (
     CreatedSession, HealthView, LeaderboardView, MapConfig, NextRequest, QuestionRequest, QuestionView,
     ReviewView, ScoreView, SessionState, StartRequest, SubmitRequest, SummaryView,
@@ -111,16 +112,27 @@ def maps_config(request: Request):
         value={**value,"status":"development_placeholder","notice":"行政区划须依法授权和审图；本机预览未启用。"}
         value["layers"]={k:v for k,v in value.get("layers",{}).items() if k not in {"admin1","country_labels"}}
         value["layers"]["boundary"]="/api/v1/maps/assets/world.geojson"
-    layers=value.get("layers",{})
+    # Public global climatology is bundled in the repository, independent of
+    # per-session storage or customized satellite/admin source configurations.
+    climate_root=PROJECT_ROOT/"storage/maps"
+    climate_asset="climate_kg_1991_2020_v1.png"
+    layers=dict(value.get("layers",{}))
+    try:
+        climate=json.loads((climate_root/"climate_kg_1991_2020.sources.json").read_text(encoding="utf-8"))
+        if climate.get("asset")==climate_asset and (climate_root/climate_asset).is_file():
+            layers["climate"]="/api/v1/maps/assets/"+climate_asset
+            value.update(climate_bounds=climate["bounds"],climate_classes=climate["classes"],climate_period=climate["period"],climate_source_url=climate["source_url"])
+    except (OSError,ValueError,KeyError):
+        pass
     value["layers"]={key:prefix(request)+name if isinstance(name,str) and name.startswith("/api/v1/") else name
                      for key,name in layers.items()}
     return value
 
 @router.get("/maps/assets/{name}",tags=["Maps"])
 def map_asset(name: str, request: Request):
-    if name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson","open_world_borders.geojson.gz","open_admin1.geojson.gz","open_country_labels.geojson"}:
+    if name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson","open_world_borders.geojson.gz","open_admin1.geojson.gz","open_country_labels.geojson","climate_kg_1991_2020_v1.png"}:
         fail(404,"asset_not_found","地图资源不存在。")
-    maps=request.app.state.settings.maps_dir.resolve()
+    maps=(PROJECT_ROOT/"storage/maps" if name=="climate_kg_1991_2020_v1.png" else request.app.state.settings.maps_dir).resolve()
     p=(maps/name).resolve()
     if not p.is_relative_to(maps) or not p.is_file():
         fail(404,"asset_not_found","地图资源不存在。")

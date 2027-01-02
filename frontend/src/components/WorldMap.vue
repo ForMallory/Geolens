@@ -9,11 +9,17 @@ import type {MapConfig,Position} from '../types'
 import {space,setCenterReader,setResultFitter} from '../space'
 import {resultBounds,resultPadding} from '../composables/resultMap'
 import {resolveMapSources,MAX_MAP_ZOOM} from '../composables/mapSources'
+import {MAP_MODES,mapVisibility,gameMapRoute,type MapMode} from '../composables/mapModes'
 
 const route=useRoute()
 const mapEl=ref<HTMLElement>(), config=ref<MapConfig|null>(null)
 const camera=ref({zoom:0,bearing:0,pitch:0})
-const overlay=ref(false), error=ref(''), offline=ref(false)
+const mode=ref<MapMode>('satellite'),menuOpen=ref(false),error=ref(''),offline=ref(false)
+const overlay=computed(()=>mode.value==='administrative')
+const climateReady=ref(false),climateError=ref(false)
+const climateAvailable=computed(()=>!!config.value?.layers.climate&&config.value?.climate_bounds?.length===4&&config.value?.climate_classes?.length===5)
+const climateDisplayed=computed(()=>mode.value==='climate'&&climateReady.value&&!climateError.value)
+const modeLabel=computed(()=>MAP_MODES.find(x=>x.id===mode.value)?.label??'卫星图原图')
 const networkReady=ref(false), layerError=ref(false), tileIssue=ref(false), overlayReady=ref(false)
 const controller=new AbortController()
 const providerOptions={
@@ -54,7 +60,7 @@ function sample(moved=false){
 function travel(){
  // App.vue owns this single map instance. A tutorial exit only resets
  // practice presentation, never the session; toggling the overlay never flies.
- if(route.path==='/')overlay.value=false
+ if(!gameMapRoute(route.path)){mode.value='satellite';menuOpen.value=false}
  if(!map||!space.ready||space.score&&route.path!=='/')return
  const zoom=route.path==='/'?minimum():route.path==='/summary'?map.getZoom():Math.max(3.5,map.getZoom())
  map.easeTo({zoom,duration:duration()})
@@ -98,8 +104,12 @@ function checkOverlayReady(){
 }
 function applyLayers(){
  if(!map||!space.ready)return
- visibility('satellite',networkReady.value&&!offline.value)
- for(const id of overlayIds)visibility(id,overlay.value&&!layerError.value)
+ const v=mapVisibility(mode.value,networkReady.value&&!offline.value,climateReady.value&&!climateError.value,layerError.value)
+ visibility('fallback',v.fallback);visibility('satellite',v.satellite)
+ for(const id of overlayIds)visibility(id,v.admin)
+ // One cached world raster tile loads above the fallback; switch original-image layers off
+ // once the source is ready. Avoid fractional raster-opacity transitions.
+ visibility('climate',mode.value==='climate'&&!climateError.value)
  checkOverlayReady()
 }
 function gate(){
@@ -120,7 +130,7 @@ function markers(){
  if(props.position&&props.actual){const a=props.position,b=props.actual;const dx=b.longitude-a.longitude;if(Math.abs(dx)>180){const east=dx<0;const bl=b.longitude+(east?360:-360);const cross=east?180:-180;const t=(cross-a.longitude)/(bl-a.longitude),y=a.latitude+(b.latitude-a.latitude)*t;features.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:[[[a.longitude,a.latitude],[cross,y]],[[east?-180:180,y],[b.longitude,b.latitude]]]}})}else{features.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[a.longitude,a.latitude],[b.longitude,b.latitude]]}})}}
  ;(map.getSource('result') as maplibregl.GeoJSONSource)?.setData({type:'FeatureCollection',features})
 }
-watch([overlay,offline,networkReady,layerError],applyLayers)
+watch([mode,offline,networkReady,layerError,climateReady,climateError],applyLayers)
 watch(mapAllowed,gate)
 async function probe(){
  const s=sources.value
@@ -169,6 +179,7 @@ async function load(){
   map.on('error',e=>{
    const id='sourceId' in e?String(e.sourceId):''
    if(id==='satellite'||e.error.message.includes(s.imagery.split('/')[2]??'tiles.maps.eox.at')){tileIssue.value=true}
+   else if(id==='climate'){climateError.value=true;climateReady.value=false}
    else if(['administrative','boundary','admin1','country_labels'].includes(id)){layerError.value=true}
    else error.value='地图图层未能加载'
   })
@@ -178,8 +189,8 @@ async function load(){
    applyLayers();sample();gate();markers();if(space.score)fitResult();else travel()
   })
   map.on('move',()=>sample(true))
-  map.on('sourcedata',checkOverlayReady)
-  map.on('idle',checkOverlayReady)
+  map.on('sourcedata',()=>{checkOverlayReady();checkClimateReady()})
+  map.on('idle',()=>{checkOverlayReady();checkClimateReady()})
   observer=new ResizeObserver(()=>{
    if(!map)return
    const whole=map.getZoom()<=map.getMinZoom()+.01
@@ -191,23 +202,36 @@ async function load(){
 }
 onMounted(load)
 onBeforeUnmount(()=>{controller.abort();observer?.disconnect();map?.remove();space.ready=false;setCenterReader(null);setResultFitter(null)})
-function toggleOverlay(){
- if(!map||!config.value||!space.ready||!layerAllowed.value)return
- if(!overlay.value){
+function checkClimateReady(){
+ if(!map||climateError.value||!map.getSource('climate'))return
+ if(map.isSourceLoaded('climate'))climateReady.value=true
+}
+function selectMode(next:MapMode){
+ if(!map||!config.value||!space.ready||!layerAllowed.value||!gameMapRoute(route.path))return
+ menuOpen.value=false
+ if(next==='administrative'){
   layerError.value=false
-  // Lazy-load on the first click, then switch only visibility. Keeping the
-  // same MapLibre instance also keeps transforms and result markers intact.
   try {
    const spec=style(config.value,true)
    for(const [id,source] of Object.entries(spec.sources))if(!map.getSource(id))map.addSource(id,source)
    for(const layer of spec.layers)if(overlayIds.includes(layer.id)&&!map.getLayer(layer.id))map.addLayer(layer,'result-line')
   }catch{layerError.value=true}
+ }else if(next==='climate'){
+  if(!climateAvailable.value)return
+  try{
+   if(climateError.value){if(map.getLayer('climate'))map.removeLayer('climate');if(map.getSource('climate'))map.removeSource('climate');climateReady.value=false;climateError.value=false}
+   if(!map.getSource('climate'))map.addSource('climate',{type:'raster',tiles:[assetUrl(config.value.layers.climate!)],tileSize:512,minzoom:0,maxzoom:0})
+   if(!map.getLayer('climate'))map.addLayer({id:'climate',type:'raster',source:'climate',layout:{visibility:'visible'},paint:{'raster-resampling':'nearest'}},'result-line')
+   checkClimateReady()
+  }catch{climateError.value=true;climateReady.value=false}
  }
- overlay.value=!overlay.value
+ mode.value=next
+ applyLayers()
 }
-const liveEox=computed(()=>!!sources.value&&!sources.value.imageryCustom&&networkReady.value&&!offline.value)
+const liveEox=computed(()=>!climateDisplayed.value&&!!sources.value&&!sources.value.imageryCustom&&networkReady.value&&!offline.value)
 const credit=computed(()=>{
  if(error.value)return error.value
+ if(climateDisplayed.value)return 'Köppen–Geiger · '+(config.value?.climate_period??'1991–2020')+' · Beck et al. (2023) · CC BY 4.0 · 气候五大类（长期平均）'
  const s=sources.value,parts:string[]=[]
  if(!s)return '正在载入地图…'
  parts.push(networkReady.value&&!offline.value?(s.imageryCustom?s.imageryCredit:'城市群级约10m影像 · 非商业教学 · 缺图处 NASA Blue Marble'):config.value?.layers.satellite_fallback?'NASA Blue Marble · 离线低精度影像 · 10m网络图源未连接，刷新可重试':'NOAA ETOPO1 · 影像未连接（离线高程占位）')
@@ -215,19 +239,36 @@ const credit=computed(()=>{
  if(tileIssue.value&&networkReady.value)parts.push('部分图块不可用，缺图处显示NASA离线底图')
  if(overlay.value)parts.push(layerError.value?'行政叠加加载失败':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
  if(s.overlayInvalid)parts.push('行政图层授权/署名配置不完整')
+ if(mode.value==='climate')parts.push(climateError.value?'气候图加载失败，当前显示卫星图；可重试':'正在加载气候图…')
  return parts.join(' · ')
 })
 </script>
 <template>
- <div class="earth" ref="mapEl" :aria-label="space.center?'地图中心 ' + space.center.latitude.toFixed(4) + '°, ' + space.center.longitude.toFixed(4) + '°；拖动地图，滚轮缩放':'拖动地图，滚轮缩放'" :data-latitude="space.center?.latitude" :data-longitude="space.center?.longitude" :data-zoom="camera.zoom" :data-bearing="camera.bearing" :data-pitch="camera.pitch" :data-satellite-online="networkReady&&!offline" :data-overlay-ready="overlayReady" :class="{'map-locked':!mapAllowed}" :inert="!mapAllowed"></div>
- <div v-if="route.path!=='/summary'" class="layers map-layer-toggle">
-  <button class="glass disc" aria-label="行政区划叠加" title="行政区划叠加" :aria-pressed="overlay" :disabled="!space.ready||!layerAllowed" @click="toggleOverlay"><Layers/></button>
+ <div class="earth" ref="mapEl" :aria-label="space.center?'地图中心 ' + space.center.latitude.toFixed(4) + '°, ' + space.center.longitude.toFixed(4) + '°；拖动地图，滚轮缩放':'拖动地图，滚轮缩放'" :data-latitude="space.center?.latitude" :data-longitude="space.center?.longitude" :data-zoom="camera.zoom" :data-bearing="camera.bearing" :data-pitch="camera.pitch" :data-satellite-online="networkReady&&!offline" :data-overlay-ready="overlayReady" :data-map-mode="mode" :data-climate-ready="climateDisplayed" :class="{'map-locked':!mapAllowed}" :inert="!mapAllowed"></div>
+ <div v-if="gameMapRoute(route.path)" class="layers map-layer-toggle">
+  <div v-if="menuOpen" class="map-mode-menu" role="group" aria-label="地图图层模式" @keydown.esc="menuOpen=false">
+   <span class="mode-menu-heading">地图图层 · 免费</span>
+   <button v-for="(entry,i) in MAP_MODES" :key="entry.id" type="button" :aria-pressed="mode===entry.id" :disabled="entry.id==='climate'&&!climateAvailable" @click="selectMode(entry.id)"><span>{{String(i+1).padStart(2,'0')}}</span>{{entry.label}}</button>
+  </div>
+  <button class="glass disc" aria-label="切换地图图层" :title="modeLabel+' · 切换地图图层'" :aria-expanded="menuOpen" :disabled="!space.ready||!layerAllowed" @click="menuOpen=!menuOpen"><Layers/></button>
  </div>
- <small class="credit map-credit" role="status"><span v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · </span>{{credit}}</small>
+ <small class="credit map-credit" role="status">
+  <div v-if="climateDisplayed" class="climate-legend" aria-label="气候分类图例"><span v-for="entry in config?.climate_classes" :key="entry.code"><i :style="{background:entry.color}"/>{{entry.label}}</span></div>
+  <a v-if="climateDisplayed" :href="config?.climate_source_url??'https://www.gloh2o.org/koppen/'" target="_blank" rel="noopener noreferrer">气候数据来源</a><span v-if="climateDisplayed"> · </span>
+  <span v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · </span>{{credit}}
+ </small>
 </template>
 <style scoped>
 .map-layer-toggle{display:flex;flex-direction:column;align-items:center;gap:7px;z-index:5}
-.map-layer-toggle button[aria-pressed=true]{color:#092234;background:#e5f5ff;border-color:#a6ccdf}
+.map-layer-toggle button[aria-pressed=true]{color:#121314;background:#f5f4ec;border-color:#f5f4ec}
+.map-mode-menu{position:absolute;right:0;bottom:60px;display:flex;flex-direction:column;gap:5px;width:210px;padding:8px;background:#151617f2;border:2px solid #f5f4ec;color:#f5f4ec;box-shadow:4px 4px 0 #0009;pointer-events:auto}
+.mode-menu-heading{font-size:12px;font-weight:800;color:#d8d7cd;padding:3px 5px}
+.map-mode-menu button{display:flex;align-items:center;gap:9px;min-height:44px;padding:7px 8px;text-align:left;background:#202224;color:#f5f4ec;border:1px solid #d2d1c7;font-size:14px;font-weight:800;cursor:pointer}
+.map-mode-menu button span{font:900 12px Consolas,monospace}
+.map-mode-menu button:focus-visible{outline:2px solid #efc565;outline-offset:2px}
+.climate-legend{display:flex;gap:5px 11px;flex-wrap:wrap;margin-bottom:4px;color:#f5f4ec;font-size:12px;font-weight:700}
+.climate-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.climate-legend i{display:block;width:11px;height:11px;border:1px solid #f5f4ec}
+@media(max-width:600px){.map-mode-menu{width:min(210px,calc(100vw - 30px));bottom:55px}.climate-legend{font-size:10px;gap:4px 8px}.climate-legend i{width:10px;height:10px}}
 .map-layer-toggle button:disabled{opacity:.42;cursor:not-allowed}
 .map-credit{padding:5px 8px;max-width:calc(100vw - 80px);white-space:normal;line-height:1.35;border-radius:7px;background:#081525b5;text-shadow:0 1px 3px #000;z-index:3;bottom:max(6px,env(safe-area-inset-bottom))}
 .map-credit a{color:#eaf7ff;text-decoration:underline;pointer-events:auto}.map-locked{pointer-events:none}

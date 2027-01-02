@@ -1,0 +1,72 @@
+{
+  "name": "Beck et al. (2023), Köppen–Geiger 1991–2020 (V3 archive)",
+  "period": "1991–2020",
+  "source_url": "https://www.gloh2o.org/koppen/",
+  "dataset_doi": "https://doi.org/10.6084/m9.figshare.21789074.v2",
+  "paper_doi": "https://doi.org/10.1038/s41597-023-02549-6",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "archive_url": "https://ndownloader.figshare.com/files/61012822",
+  "archive_md5": "7fc2f5a15d4f5fe0ce59c9a9b502aa09",
+  "source_member": "1991_2020/koppen_geiger_0p1.tif",
+  "source_sha256": "59b749fe6711e72c720ff903044eb0efb4373524ee434740ed7384a0284c155b",
+  "original_resolution_degrees": 0.1,
+  "processing": "Mapped 30 source classes to A–E using bundled legend; nearest categorical pixel-center resampling in EPSG:3857; no-data 0 shown as dark ocean color (not a climate class); adapted display colors; no boundaries or hidden answer coordinates.",
+  "asset": "climate_kg_1991_2020_v1.png",
+  "width": 2048,
+  "height": 2048,
+  "bounds": [
+    [
+      -180,
+      85.05112878
+    ],
+    [
+      180,
+      85.05112878
+    ],
+    [
+      180,
+      -85.05112878
+    ],
+    [
+      -180,
+      -85.05112878
+    ]
+  ],
+  "classes": [
+    {
+      "code": "A",
+      "label": "热带",
+      "color": "#299c77"
+    },
+    {
+      "code": "B",
+      "label": "干旱",
+      "color": "#e1ad58"
+    },
+    {
+      "code": "C",
+      "label": "温带",
+      "color": "#79c3da"
+    },
+    {
+      "code": "D",
+      "label": "寒冷 / 大陆性",
+      "color": "#797bc7"
+    },
+    {
+      "code": "E",
+      "label": "极地",
+      "color": "#e4e7ed"
+    }
+  ],
+  "pixel_counts": {
+    "0": 2531327,
+    "1": 85359,
+    "2": 154000,
+    "3": 73371,
+    "4": 347102,
+    "5": 1003145
+  },
+  "sha256": "592dcf582b8cfef05295f12dc159c74c83b4f97909db2943d588dc6e3652c704"
+}

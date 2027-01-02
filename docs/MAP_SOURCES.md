@@ -51,3 +51,7 @@ VITE_ADMIN_OVERLAY_ATTRIBUTION=图源与审图号
 ## 离线回退
 
 仓库只新增 NASA GIBS Blue Marble 2004 年8月影像16张 z2 瓦片拼接的1024×1024 JPEG，原始瓦片 SHA-256 与出处列于 `storage/maps/satellite_fallback.sources.json`。可由 `python scripts/build_satellite_fallback.py` 重建。属真实历史影像，不是人工插值假装高清。网络失败时画面继续可旋转及定位，标示“离线低精度影像 / 10m网络图源未连接”；不切换到道路或其他地图菜单。旧版私有存储如果没有新资产则仅显示已标明的 NOAA 低精度地形占位。3D 题库证据保持独立局部 DEM，未改变。
+
+## 游戏全球气候底图
+
+独立的 Köppen–Geiger 1991–2020 历史气候地图来自 Beck et al. (2023)，CC BY 4.0，使用五大分类与 Web Mercator 世界栅格；详细数据来源、署名、派生方法、哈希见 [全球气候地图](CLIMATE_MAP.md)。与卫星、行政图层互斥切换，不改变相机或推理题库。气候图本身不包含行政边界，不能据此替代公示地图的独立合规要求。
