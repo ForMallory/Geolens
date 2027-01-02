@@ -46,16 +46,18 @@ def review_number(value: str | None) -> str | None:
     v=value.strip()
     return v if re.fullmatch(r"GS[（(]\d{4}[）)]\s*\d{1,8}号",v) else None
 
-def tianditu_overlay() -> tuple[str,str] | None:
+def tianditu_overlay(layer: str = "ibo") -> tuple[str,str] | None:
+    if layer not in {"ibo", "cia"}:
+        raise ValueError("Unsupported official raster layer")
     key=os.getenv("GEOLENS_TIANDITU_BROWSER_KEY","").strip()
     review=review_number(os.getenv("GEOLENS_TIANDITU_REVIEW_NUMBER"))
     if not review or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}",key):
         return None
-    # WMTS global boundary, Web Mercator, requesting the original tiles
+    # WMTS global boundary / imagery annotation, Web Mercator, requesting the original tiles
     # directly from the national platform. No proxying, resampling or
     # third-party tokens. The browser application Key is origin-restricted.
-    url=("https://t0.tianditu.gov.cn/ibo_w/wmts?"
-         "SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ibo&STYLE=default"
+    url=(f"https://t0.tianditu.gov.cn/{layer}_w/wmts?"
+         f"SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER={layer}&STYLE=default"
          "&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"
          "&tk="+quote(key,safe=""))
     return url,review

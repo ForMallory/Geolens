@@ -157,6 +157,10 @@ class MapSourceTests(unittest.TestCase):
                     self.assertEqual(data["status"],"official_configured")
                     self.assertIn("tianditu.gov.cn/ibo_w/wmts?",data["layers"]["administrative_raster"])
                     self.assertIn("TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",data["layers"]["administrative_raster"])
+                    labels=data["layers"]["administrative_labels_raster"]
+                    self.assertIn("tianditu.gov.cn/cia_w/wmts?",labels)
+                    self.assertIn("LAYER=cia&STYLE=default",labels)
+                    self.assertIn("TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",labels)
                     self.assertEqual(data["practice_boundary_mode"],"unavailable")
 
     def test_official_browser_map_sends_origin_only_to_cross_origin_tiles(self):

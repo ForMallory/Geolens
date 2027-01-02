@@ -134,7 +134,7 @@ def maps_config(request: Request):
         value.update(map_profile="local", practice_boundary_mode="local")
         candidate=cnmaps_preview_manifest()
         if candidate:
-            for name in ("admin1","island_labels","country_labels","maritime","boundary","roads","administrative_raster"):
+            for name in ("admin1","island_labels","country_labels","maritime","boundary","roads","administrative_raster","administrative_labels_raster"):
                 layers.pop(name,None)
             for name in ("boundary","country_labels","maritime"):
                 layers[name]="/api/v1/maps/cnmaps-preview/"+name+".geojson.gz"
@@ -142,7 +142,7 @@ def maps_config(request: Request):
                          notice="cnmaps 国家级候选图层（仅限本机测试，非官方审图）。",
                          attribution="cnmaps-data 1.1.2 · 高德 / 世界银行派生 · 未审图本机预览"+(" · 黄岩岛：中国政府2024年公布领海基线（海上参考）" if candidate[1].get("published_maritime_reference") else ""))
         elif os.getenv("GEOLENS_CNMAPS_PREVIEW_DIR"):
-            for name in ("admin1","island_labels","country_labels","maritime","boundary","roads","administrative_raster"):
+            for name in ("admin1","island_labels","country_labels","maritime","boundary","roads","administrative_raster","administrative_labels_raster"):
                 layers.pop(name,None)
             value.update(status="cnmaps_preview_missing",practice_boundary_mode="unavailable",notice="候选数据不完整，已停用国界图层。")
     else:
@@ -165,7 +165,10 @@ def maps_config(request: Request):
         elif configured:
             url,review=configured
             layers["administrative_raster"]=url
-            value.update(status="official_configured",notice="天地图原始全球境界服务（按部署者提供的授权和审图号）。",
+            labels=tianditu_overlay("cia")
+            if labels:
+                layers["administrative_labels_raster"]=labels[0]
+            value.update(status="official_configured",notice="天地图原始全球境界与影像注记服务（按部署者提供的授权和审图号）。",
                          attribution="国家地理信息公共服务平台·天地图",map_review_number=review)
         if configured or reviewed:
             manifest=official_manifest(request.app.state.settings.official_practice_dir)

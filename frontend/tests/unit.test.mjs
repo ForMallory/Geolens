@@ -102,3 +102,15 @@ test('local cnmaps preview permits country-only layers but never in official mod
  assert.equal(resolveMapSources(c,{}).vectorLayers,true)
  assert.equal(resolveMapSources({...c,map_profile:'official'},{}).overlayAvailable,false)
 })
+
+test('official imagery annotation is accepted only beside configured official boundary tiles',async()=>{
+ const {resolveMapSources}=await import('../src/composables/mapSources.ts')
+ const boundary='https://t0.tianditu.gov.cn/ibo_w/wmts?LAYER=ibo&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}'
+ const labels='https://t0.tianditu.gov.cn/cia_w/wmts?LAYER=cia&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}'
+ const config={status:'official_configured',map_profile:'official',map_review_number:'test fixture',layers:{administrative_raster:boundary,administrative_labels_raster:labels}}
+ assert.equal(resolveMapSources(config,{}).overlayLabelsRaster,labels)
+ assert.equal(resolveMapSources({...config,map_review_number:undefined},{}).overlayLabelsRaster,undefined)
+ assert.equal(resolveMapSources({...config,status:'official_pending'},{}).overlayLabelsRaster,undefined)
+ assert.equal(resolveMapSources({...config,layers:{...config.layers,administrative_labels_raster:'https://example.test/{z}/{x}/{y}.png'}},{}).overlayLabelsRaster,undefined)
+ assert.equal(resolveMapSources({...config,layers:{administrative_labels_raster:labels}},{}).overlayLabelsRaster,undefined)
+})

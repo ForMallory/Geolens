@@ -30,7 +30,7 @@ const climateSelection=computed(()=>config.value?.climate_classes?.find(c=>c.cod
 // Solid ocean backdrop for the vector climate map; not a climate dataset.
 const OCEAN_TILE='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAACAElEQVR42u3TMREAMAgAsdIJD2jAvz1mNJBI+LuPrH5w1ZcAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYALYBi4cCUNQoI/QAAAAASUVORK5CYII='
 
-const networkReady=ref(false), layerError=ref(false), tileIssue=ref(false), overlayReady=ref(false)
+const networkReady=ref(false), layerError=ref(false), labelError=ref(false), labelsReady=ref(false), tileIssue=ref(false), overlayReady=ref(false)
 const controller=new AbortController()
 const providerOptions={
  imagery:import.meta.env.VITE_SATELLITE_XYZ,
@@ -94,6 +94,10 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
  if(includeOverlay&&s.overlayRaster){
   mapSources.administrative={type:'raster',tiles:[s.overlayRaster],tileSize:256,maxzoom:s.overlayMaxZoom}
   layers.push({id:'administrative',source:'administrative',type:'raster',layout:{visibility:'none'}})
+  if(s.overlayLabelsRaster){
+   mapSources['official-labels']={type:'raster',tiles:[s.overlayLabelsRaster],tileSize:256,maxzoom:s.overlayMaxZoom}
+   layers.push({id:'official-labels',source:'official-labels',type:'raster',layout:{visibility:'none'}})
+  }
  }else if(includeOverlay&&s.overlayAvailable&&c.layers.boundary){
   mapSources.boundary={type:'geojson',data:assetUrl(c.layers.boundary)}
   layers.push({id:'borders',type:'line',source:'boundary',layout:{visibility:'none'},paint:{'line-color':'#f3f7fc','line-width':['interpolate',['linear'],['zoom'],0,.65,9,1.6],'line-opacity':.86}})
@@ -118,18 +122,19 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
  layers.push({id:'result-line',type:'line',source:'result',filter:['!=',['get','kind'],'territory'],paint:{'line-color':'#ffca72','line-width':2.5,'line-dasharray':[2,2]}})
  return {version:8,projection:{type:['interpolate',['linear'],['zoom'],2.35,'vertical-perspective',4.2,'mercator']},...(s.vectorLayers&&c.glyphs?{glyphs:c.glyphs}:{}),sources:mapSources,layers}
 }
-const overlayIds=['borders','admin1','country-labels','administrative','maritime','published-maritime-baseline','island-labels']
+const overlayIds=['borders','admin1','country-labels','administrative','official-labels','maritime','published-maritime-baseline','island-labels']
 function visibility(id:string,visible:boolean){if(map?.getLayer(id))map.setLayoutProperty(id,'visibility',visible?'visible':'none')}
 function checkOverlayReady(){
- if(!map||!overlay.value||layerError.value){overlayReady.value=false;return}
+ if(!map||!overlay.value||layerError.value){overlayReady.value=false;labelsReady.value=false;return}
  const ids=['boundary','admin1','country_labels','administrative','maritime','island_labels'].filter(id=>map?.getSource(id))
  overlayReady.value=ids.length>0&&ids.every(id=>map?.isSourceLoaded(id))
+ labelsReady.value=!!map.getSource('official-labels')&&!labelError.value&&map.isSourceLoaded('official-labels')
 }
 function applyLayers(){
  if(!map||!space.ready)return
  const v=mapVisibility(mode.value,networkReady.value&&!offline.value,climateDisplayed.value,layerError.value)
  visibility('fallback',v.fallback);visibility('satellite',v.satellite)
- for(const id of overlayIds)visibility(id,v.admin)
+ for(const id of overlayIds)visibility(id,v.admin&&(id!=='official-labels'||!labelError.value))
  // The climate layer is vector geometry, not raster pixels; ocean tint
  // belongs to this independent base map, and the result line stays above it.
  visibility('climate-overview',mode.value==='climate'&&!climateDetailed.value&&!climateError.value)
@@ -162,7 +167,7 @@ function markers(){
  if(props.position&&props.actual&&!lr?.inside){const a=props.position,b=props.actual;const dx=b.longitude-a.longitude;if(Math.abs(dx)>180){const east=dx<0;const bl=b.longitude+(east?360:-360);const cross=east?180:-180;const t=(cross-a.longitude)/(bl-a.longitude),y=a.latitude+(b.latitude-a.latitude)*t;features.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:[[[a.longitude,a.latitude],[cross,y]],[[east?-180:180,y],[b.longitude,b.latitude]]]}})}else{features.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[a.longitude,a.latitude],[b.longitude,b.latitude]]}})}}
  ;(map.getSource('result') as maplibregl.GeoJSONSource)?.setData({type:'FeatureCollection',features})
 }
-watch([mode,offline,networkReady,layerError,climateReady,overviewReady,climateError],applyLayers)
+watch([mode,offline,networkReady,layerError,labelError,climateReady,overviewReady,climateError],applyLayers)
 watch(()=>camera.value.zoom>=3,()=>{applyLayers();sampleClimate()})
 watch(mapAllowed,gate)
 async function probe(){
@@ -228,6 +233,7 @@ async function load(){
    const id='sourceId' in e?String(e.sourceId):''
    if(id==='satellite'||e.error.message.includes(s.imagery.split('/')[2]??'tiles.maps.eox.at')){tileIssue.value=true}
    else if(id==='climate'||id==='climate-ocean'||id==='climate-overview'||e.error.message.includes('climate_kg_')){climateError.value=true;climateReady.value=false;overviewReady.value=false}
+   else if(id==='official-labels'){labelError.value=true;labelsReady.value=false}
    else if(['administrative','boundary','admin1','country_labels','maritime','island_labels'].includes(id)){layerError.value=true}
    else error.value='地图图层未能加载'
   })
@@ -270,7 +276,7 @@ function selectMode(next:MapMode){
  legendFocus.value='';climateAtCenter.value='';centerSampled.value=false
  if(next==='administrative'){
   if(!administrativeAvailable.value)return
-  layerError.value=false
+  layerError.value=false;labelError.value=false
   try {
    const spec=style(config.value,true)
    for(const [id,source] of Object.entries(spec.sources))if(!map.getSource(id))map.addSource(id,source)
@@ -316,7 +322,10 @@ const credit=computed(()=>{
  parts.push(networkReady.value&&!offline.value?(s.imageryCustom?s.imageryCredit:'城市群级约10m影像 · 非商业教学 · 缺图处 NASA Blue Marble'):config.value?.layers.satellite_fallback?'NASA Blue Marble · 离线低精度影像 · 10m网络图源未连接，刷新可重试':'NOAA ETOPO1 · 影像未连接（离线高程占位）')
  if(s.imageryInvalid)parts.push('影像配置不满足10m和署名要求')
  if(tileIssue.value&&networkReady.value)parts.push('部分图块不可用，缺图处显示NASA离线底图')
- if(overlay.value)parts.push(layerError.value?'行政叠加加载失败，未使用备用国界':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
+ if(overlay.value){
+  parts.push(layerError.value?'行政叠加加载失败，未使用备用国界':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
+  if(s.overlayLabelsRaster&&!layerError.value)parts.push(labelError.value?'官方地名注记加载失败':labelsReady.value?'官方地名注记':'地名注记正在载入')
+ }
  if(config.value?.map_profile==='official'&&!administrativeAvailable.value)parts.push('官方行政区图层暂未配置')
  if(s.overlayInvalid)parts.push('行政图层授权/署名配置不完整')
  if(mode.value==='climate')parts.push(climateError.value?'气候图加载失败，当前显示卫星图；可重试':'正在加载气候图…')
@@ -346,7 +355,7 @@ const credit=computed(()=>{
    <dl>
     <dt>卫星影像</dt><dd><a href="https://cloudless.eox.at/license-non-commercial" target="_blank" rel="noopener noreferrer">EOxCloudless 2025</a> · Sentinel-2 约10m · CC BY-NC-SA 4.0。EOX IT Services GmbH；包含经修改的 Copernicus Sentinel 2025 数据。</dd>
     <dt>离线底图</dt><dd><a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" target="_blank" rel="noopener noreferrer">NASA Blue Marble</a> / <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener noreferrer">NOAA ETOPO1</a>（历史低精度回退，非实时卫星影像）。</dd>
-    <dt>国界</dt><dd><a href="https://github.com/cnmetlab/cnmaps-data" target="_blank" rel="noopener noreferrer">cnmaps-data</a>（MIT 仓库；高德 / 世界银行来源，本机候选）；<a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener noreferrer">Natural Earth</a>（公有领域历史教学图层）。正式地图仅使用配置的授权图层。<span v-if="config?.map_profile==='official'&&!administrativeAvailable">官方行政图层暂未配置。</span><span v-if="config?.status==='cnmaps_local_preview'">当前候选图层仅供本机测试，未审图。</span></dd>
+    <dt>国界</dt><dd><a href="https://github.com/cnmetlab/cnmaps-data" target="_blank" rel="noopener noreferrer">cnmaps-data</a>（MIT 仓库；高德 / 世界银行来源，本机候选）；<a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener noreferrer">Natural Earth</a>（公有领域历史教学图层）。正式地图仅使用配置的授权图层。<span v-if="config?.status==='official_configured'"> 当前使用<a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener noreferrer">国家地理信息公共服务平台·天地图</a>原始境界与影像注记，审图号 {{config.map_review_number}}。</span><span v-if="config?.map_profile==='official'&&!administrativeAvailable">官方行政图层暂未配置。</span><span v-if="config?.status==='cnmaps_local_preview'">当前候选图层仅供本机测试，未审图。</span></dd>
     <dt>全球气候</dt><dd><a href="https://doi.org/10.1038/s41597-023-02549-6" target="_blank" rel="noopener noreferrer">Beck et al. (2023), Köppen–Geiger V2</a> · 1991–2020 · CC BY 4.0；矢量化及概览简化。</dd>
     <dt>地形</dt><dd><a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model" target="_blank" rel="noopener noreferrer">Copernicus DEM</a> · 30m / 90m，派生局部与15×15 km 地形。</dd>
     <dt>题库 / 参考照片</dt><dd>Wikimedia Commons、Mapillary、iNaturalist、Zenodo、CCPD。按单图许可使用，作者、原始链接、许可及处理信息见<a href="https://github.com/ForMallory/Geolens#数据来源与许可" target="_blank" rel="noopener noreferrer">完整来源清单</a>及游戏内图像署名。</dd>
@@ -361,7 +370,7 @@ const credit=computed(()=>{
    <div class="climate-groups" aria-label="全部气候分类" role="group"><div v-for="group in climateGroups" :key="group.id" class="climate-group"><b>{{group.id}} {{group.label}}</b><span class="climate-swatches"><button v-for="entry in group.classes" :key="entry.code" :aria-label="entry.code+' '+entry.label" :title="entry.code+' · '+entry.label" :aria-pressed="legendFocus===entry.code" @mouseenter="legendFocus=entry.code" @mouseleave="legendFocus=''" @focus="legendFocus=entry.code" @blur="legendFocus=''" @click.stop="legendFocus=entry.code"><i :style="{background:entry.color}"/>{{entry.code}}</button></span></div></div>
   </div>
   <a v-if="climateDisplayed" :href="config?.climate_source_url??'https://www.gloh2o.org/koppen/'" target="_blank" rel="noopener noreferrer">气候数据来源</a><span v-if="climateDisplayed"> · </span>
-  <span v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · </span>{{credit}}
+  <span v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · </span>{{credit}}<template v-if="overlay&&sources?.overlayLabelsRaster&&!layerError"> · <a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener noreferrer">天地图官网</a></template>
  </small>
 </template>
 <style scoped>
