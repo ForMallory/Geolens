@@ -82,3 +82,14 @@ test('V3 clue distinguishes model text, editorial completion, and low-informatio
  assert.match(clueProvenance({text_source:'deterministic_evidence_template',game_hint:'图像纹理'}),/保守模板/)
  assert.equal(clueProvenance({description:'旧版'}),'')
 })
+
+test('public map profile does not enable legacy or unreviewed overlays',async()=>{
+ const {resolveMapSources}=await import('../src/composables/mapSources.ts')
+ const c={map_profile:'official',status:'official_pending',layers:{boundary:'/legacy',admin1:'/legacy',country_labels:'/legacy'},attribution:'legacy'}
+ const options={overlay:'https://example.test/{z}/{x}/{y}.png',overlayCredit:'legacy'}
+ assert.equal(resolveMapSources(c,options).overlayAvailable,false)
+ const layers=Object.fromEntries(['boundary','admin1','country_labels','maritime','island_labels'].map(n=>[n,'/geolens/api/v1/maps/official-overlay/'+n]))
+ const v={...c,status:'official_vectors_configured',map_review_number:'test-only metadata',layers}
+ assert.equal(resolveMapSources(v,options).vectorLayers,true)
+ assert.equal(resolveMapSources({...v,map_review_number:undefined},options).overlayAvailable,false)
+})

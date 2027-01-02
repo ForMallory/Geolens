@@ -98,17 +98,20 @@ def session_asset(session_id: str,question_id: str,path: str,request: Request,cr
 def tutorial_asset(question_id: str,path: str,request: Request):
     return file_response(svc(request).tutorial_asset(question_id,path),False)
 
+from ..core.official_maps import local_map_request, tianditu_overlay, official_manifest, read_country_file, official_overlay_manifest, read_overlay_file
+
 @router.get("/maps/config",response_model=MapConfig,tags=["Maps"])
 def maps_config(request: Request):
     import json, os
     maps_dir=request.app.state.settings.maps_dir
     preview=maps_dir/"dev_config.json"
-    p=preview if os.getenv("GEOLENS_LOCAL_MAP_PREVIEW")=="1" and preview.is_file() else maps_dir/"config.json"
+    local=local_map_request(request)
+    p=preview if local and os.getenv("GEOLENS_LOCAL_MAP_PREVIEW")=="1" and preview.is_file() else maps_dir/"config.json"
     try:
         value=json.loads(p.read_text(encoding="utf-8"))
     except (OSError,ValueError):
-        return {"status":"development_placeholder","notice":"世界地图数据尚未导入。","layers":{}}
-    if value.get("status")=="development_preview" and os.getenv("GEOLENS_LOCAL_MAP_PREVIEW")!="1":
+        value=json.loads((PROJECT_ROOT/"storage/maps/config.json").read_text(encoding="utf-8"))
+    if value.get("status")=="development_preview" and (not local or os.getenv("GEOLENS_LOCAL_MAP_PREVIEW")!="1"):
         value={**value,"status":"development_placeholder","notice":"行政区划须依法授权和审图；本机预览未启用。"}
         value["layers"]={k:v for k,v in value.get("layers",{}).items() if k not in {"admin1","country_labels"}}
         value["layers"]["boundary"]="/api/v1/maps/assets/world.geojson"
@@ -127,6 +130,34 @@ def maps_config(request: Request):
             value.update(climate_classes=climate["classes"],climate_period=climate["period"],climate_source_url=climate["source_url"])
     except (OSError,ValueError,KeyError):
         pass
+    if local:
+        value.update(map_profile="local", practice_boundary_mode="local")
+    else:
+        # No unreviewed border lines, country labels or practice polygons
+        # are exposed in public mode, even if a legacy config points at them.
+        layers={k:v for k,v in layers.items() if k in {"terrain","satellite_fallback","climate","climate_overview"}}
+        layers["satellite_fallback"]="/api/v1/maps/assets/satellite_fallback.jpg"
+        configured=tianditu_overlay()
+        value.update(map_profile="official",practice_boundary_mode="unavailable",status="official_pending",
+                     notice="官方行政区图层尚未配置；未审核国界数据已停用。")
+        value.pop("attribution",None)
+        value.pop("sources",None)
+        value.pop("glyphs",None)
+        reviewed=official_overlay_manifest(request.app.state.settings.official_overlay_dir)
+        if reviewed:
+            for name in reviewed["layers"]:
+                layers[name]="/api/v1/maps/official-overlay/"+name
+            value.update(status="official_vectors_configured",notice="部署者配置的官方来源、经审核授权的本地行政图层。",
+                         attribution="官方地理信息数据（经部署者确认授权）",map_review_number=reviewed["review_number"])
+        elif configured:
+            url,review=configured
+            layers["administrative_raster"]=url
+            value.update(status="official_configured",notice="天地图原始全球境界服务（按部署者提供的授权和审图号）。",
+                         attribution="国家地理信息公共服务平台·天地图",map_review_number=review)
+        if configured or reviewed:
+            manifest=official_manifest(request.app.state.settings.official_practice_dir)
+            if manifest:
+                value.update(practice_boundary_mode="official",practice_review_number=manifest["review_number"])
     value["layers"]={key:prefix(request)+name if isinstance(name,str) and name.startswith("/api/v1/") else name
                      for key,name in layers.items()}
     return value
@@ -135,10 +166,14 @@ def maps_config(request: Request):
 def map_asset(name: str, request: Request):
     import re
     practice_asset=bool(re.fullmatch(r"open_practice_boundary_v1_[0-9]{2}\.geojson\.gz",name))
+    if not local_map_request(request) and (practice_asset or name.startswith(("open_","dev_")) or name in {"world.geojson","roads.geojson","admin1.geojson","country_labels.geojson"}):
+        fail(404,"asset_not_found","未审核地图资源仅限本机预览。")
     if not practice_asset and name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson","open_world_borders.geojson.gz","open_admin1.geojson.gz","open_country_labels.geojson","climate_kg_1991_2020_v1.png","climate_kg_1991_2020_v2.geojson.gz","climate_kg_1991_2020_v2_overview.png"}:
         fail(404,"asset_not_found","地图资源不存在。")
     maps=(PROJECT_ROOT/"storage/maps" if practice_asset or name in {"climate_kg_1991_2020_v1.png","climate_kg_1991_2020_v2.geojson.gz","climate_kg_1991_2020_v2_overview.png"} else request.app.state.settings.maps_dir).resolve()
     p=(maps/name).resolve()
+    if name=="satellite_fallback.jpg" and not p.is_file():
+        maps=(PROJECT_ROOT/"storage/maps").resolve();p=(maps/name).resolve()
     if not p.is_relative_to(maps) or not p.is_file():
         fail(404,"asset_not_found","地图资源不存在。")
     if name.startswith("dev_"):
@@ -154,12 +189,42 @@ def map_asset(name: str, request: Request):
         if name.endswith(".gz"):
             return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"private, no-store"})
     if (name.startswith("open_") and name.endswith(".gz")) or name=="climate_kg_1991_2020_v2.geojson.gz":
-        return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"public, max-age=86400"})
+        return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"private, no-store" if name.startswith("open_") else "public, max-age=86400"})
     response=file_response(p,False)
     # Public map assets can be reused from the browser cache across rounds.
     # Never cache optional local preview or any session-protected evidence.
-    if name.startswith("dev_"):
+    if name.startswith(("dev_","open_")) or name in {"world.geojson","roads.geojson","admin1.geojson","country_labels.geojson"}:
         response.headers["Cache-Control"]="private, no-store"
     else:
         response.headers["Cache-Control"]="public, max-age=86400"
     return response
+
+@router.get("/maps/official-practice/{code}",tags=["Maps"])
+def official_practice(code: str, request: Request):
+    from fastapi.responses import Response
+    if local_map_request(request) or not (tianditu_overlay() or official_overlay_manifest(request.app.state.settings.official_overlay_dir)):
+        fail(404,"asset_not_found","正式国界数据未启用。")
+    directory=request.app.state.settings.official_practice_dir
+    manifest=official_manifest(directory)
+    if not manifest or code not in manifest["countries"]:
+        fail(404,"asset_not_found","正式国界数据未启用。")
+    try:
+        payload=read_country_file(directory,code,manifest["countries"][code])
+    except (OSError,ValueError,TypeError):
+        fail(404,"asset_not_found","正式国界数据校验失败。")
+    return Response(payload,media_type="application/geo+json",headers={"Cache-Control":"private, no-store"})
+
+@router.get("/maps/official-overlay/{name}",tags=["Maps"])
+def official_overlay_asset(name: str, request: Request):
+    from fastapi.responses import Response
+    if local_map_request(request):
+        fail(404,"asset_not_found","正式行政图层未启用。")
+    directory=request.app.state.settings.official_overlay_dir
+    manifest=official_overlay_manifest(directory)
+    if not manifest or name not in manifest["layers"]:
+        fail(404,"asset_not_found","正式行政图层未启用。")
+    try:
+        payload=read_overlay_file(directory,name,manifest["layers"][name])
+    except (OSError,ValueError,TypeError):
+        fail(404,"asset_not_found","正式行政图层校验失败。")
+    return Response(payload,media_type="application/geo+json",headers={"Cache-Control":"private, max-age=3600"})

@@ -1,0 +1,41 @@
+# 官方地图接入与公开部署
+
+## 当前状态
+
+中国边界的旧 Natural Earth 教学数据已核查出岛屿与海域表达缺漏，不能作为官方国界。正式模式默认停用旧行政图层和环球寻踪国界判定。卫星、气候和照片推理游戏继续可用；这并不代表整个地图产品已经依法审图。
+
+## 官方数据下载（无需 API Key）
+
+- [国家基础地理信息中心全国 1:100 万公众版数据](https://www.webmap.cn/commres.do?method=result100W)：点击查询，注册登录，选择图幅并结算下载。目录实际列出 77 幅。需要境界与政区 BOUA、BOUL、BOUP 和地名注记，覆盖中国陆域及相关岛礁。
+- [自然资源部标准地图服务系统](https://bzdt.ch.mnr.gov.cn/)：下载标准地图用于对照，不可把图片随意拉伸为互动国界。
+- [公开地图内容表示规范](https://www.gov.cn/gongbao/content/2023/content_5752310.htm)。
+
+官方原始矢量不等于已审图的互联网地图；必须确认授权、坐标系、编制表达及审图要求。全国 77 幅只是中国数据，并不提供完整 195 国的判定几何。当前仓库没有已获授权的正式矢量文件或审图号，没有声称完成官方边界替换。
+
+## 方案 A：天地图服务
+
+[天地图开发者中心](https://cloudcenter.tianditu.gov.cn/center/development/myApp) 申请自有、域名受限的浏览器应用 Key。取得适用授权及实际审图号之后，在服务端运行环境（不是 GitHub）设置：
+
+```bash
+export GEOLENS_MAP_PROFILE=official
+# GEOLENS_TIANDITU_BROWSER_KEY：自己的浏览器应用 Key
+# GEOLENS_TIANDITU_REVIEW_NUMBER：所授权地图实际审图号
+```
+
+本应用直接在浏览器请求天地图 ibo_w 官方境界 WMTS，不转发或伪造地图瓦片。请核对该服务的行政、海上、岛屿表示及与卫星底图组合的授权；实际瓦片服务需要有效 Key 才能验收。
+
+## 方案 B：无 Key，本地授权矢量
+
+取得完整、允许使用且经过适用审核的地图数据后，转换为 EPSG:4326 并放在 `GEOLENS_OFFICIAL_OVERLAY_DIR`（默认 `storage/maps/official_overlay`）：
+
+- boundary.geojson / admin1.geojson / maritime.geojson：非空 LineString 或 MultiLineString FeatureCollection；
+- country_labels.geojson / island_labels.geojson：非空 Point FeatureCollection，地名属性按前端样式；
+- manifest.json：source（真实官方 HTTPS 地址）、review_number（实际审图号）、authorization_reference（实际授权依据）、coordinate_system（EPSG:4326）、layers（以上五个不带扩展名的文件名到实际 SHA-256 的映射）。
+
+环球寻踪还需独立的 `GEOLENS_OFFICIAL_PRACTICE_DIR`（默认 `storage/maps/official_practice`），包含 195 个国家 ISO2 命名的 GeoJSON 文件，每个为唯一 MultiPolygon FeatureCollection，properties.id 对应 ISO2；manifest.json 同样提供 source、review_number、authorization_reference、coordinate_system，并指定 geometry_scope=country_land、countries（全部 195 个 ID 到实际 SHA-256 的映射）。陆域命中不等同于海域权利认定。不应手绘、补点或缓冲扩大争议边界。
+
+系统检查路径、图层类型、国家名单和文件哈希；来源授权和审图证明仍须由部署者提供，程序不替代法律审查。文件缺失或校验错误时拒绝启用。发布前应实际核对钓鱼岛、赤尾屿、藏南、阿克赛钦、南海岛礁和海上界线。
+
+## 开发与部署区别
+
+`python start.py` 默认仅在本机环回地址开放历史教学地图，用于本地验证；不得用本机预览模式对外发布。systemd 服务默认 official。正式模式没有有效配置时不提供历史行政边界 API，也不启用环球寻踪。公网站点必须按实际图源授权与公开地图规定另行审核。

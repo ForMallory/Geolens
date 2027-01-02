@@ -7,7 +7,7 @@ export function mapVisibility(mode:MapMode,online:boolean,climateReady:boolean,a
 }
 export function gameMapRoute(path:string){return path==='/play'||path==='/tutorial'}
 
-export function nextMapMode(current:MapMode,climateAvailable=true):MapMode {
- const modes=climateAvailable?MAP_MODES:MAP_MODES.filter(x=>x.id!=='climate')
+export function nextMapMode(current:MapMode,climateAvailable=true,administrativeAvailable=true):MapMode {
+ const modes=MAP_MODES.filter(x=>(climateAvailable||x.id!=='climate')&&(administrativeAvailable||x.id!=='administrative'))
  const i=modes.findIndex(x=>x.id===current);return modes[(i+1)%modes.length].id
 }

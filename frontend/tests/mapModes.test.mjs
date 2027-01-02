@@ -13,3 +13,9 @@ test('three exclusive game map modes and visibility-only fallback',()=>{
 test('single-button cycle satellite → admin → climate → satellite',()=>{
  assert.equal(nextMapMode('satellite'), 'administrative');assert.equal(nextMapMode('administrative'),'climate');assert.equal(nextMapMode('climate'),'satellite');assert.equal(nextMapMode('administrative',false),'satellite')
 })
+
+test('public configuration skips an unavailable administrative layer',()=>{
+ assert.equal(nextMapMode('satellite',true,false),'climate')
+ assert.equal(nextMapMode('climate',true,false),'satellite')
+ assert.equal(nextMapMode('satellite',false,false),'satellite')
+})

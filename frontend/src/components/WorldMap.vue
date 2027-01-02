@@ -42,6 +42,7 @@ const providerOptions={
  overlayCredit:import.meta.env.VITE_ADMIN_OVERLAY_ATTRIBUTION
 }
 const sources=computed(()=>config.value?resolveMapSources(config.value,providerOptions):null)
+const administrativeAvailable=computed(()=>!!sources.value?.overlayAvailable)
 const mapAllowed=computed(()=>route.path!=='/tutorial'||space.tutorialAllowMap)
 const layerAllowed=computed(()=>route.path!=='/tutorial'||space.tutorialAllowLayer)
 let map:GLMap|undefined,marker:maplibregl.Marker|undefined,trueMarker:maplibregl.Marker|undefined,observer:ResizeObserver|undefined
@@ -93,7 +94,7 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
  if(includeOverlay&&s.overlayRaster){
   mapSources.administrative={type:'raster',tiles:[s.overlayRaster],tileSize:256,maxzoom:s.overlayMaxZoom}
   layers.push({id:'administrative',source:'administrative',type:'raster',layout:{visibility:'none'}})
- }else if(includeOverlay&&c.layers.boundary){
+ }else if(includeOverlay&&s.overlayAvailable&&c.layers.boundary){
   mapSources.boundary={type:'geojson',data:assetUrl(c.layers.boundary)}
   layers.push({id:'borders',type:'line',source:'boundary',layout:{visibility:'none'},paint:{'line-color':'#f3f7fc','line-width':['interpolate',['linear'],['zoom'],0,.65,9,1.6],'line-opacity':.86}})
   // Optional authorized vectors must be separate GeoJSON layers. Never infer
@@ -103,6 +104,12 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
    mapSources.country_labels={type:'geojson',data:assetUrl(c.layers.country_labels!)}
    layers.push({id:'admin1',type:'line',source:'admin1',minzoom:3,layout:{visibility:'none'},paint:{'line-color':'#e4edf6','line-width':['interpolate',['linear'],['zoom'],3,.35,12,.8],'line-opacity':['interpolate',['linear'],['zoom'],3,.25,5,.68]}})
    layers.push({id:'country-labels',type:'symbol',source:'country_labels',filter:['all',['==',['get','level'],'country'],['has','code'],['has','name'],['!', ['in',['get','code'],['literal',['HKG','MAC','TWN','HK','MO','TW']]]]],layout:{visibility:'none','text-field':['get','name'],'text-font':['Noto Sans Regular','sans-serif'],'text-size':['interpolate',['linear'],['zoom'],1,12,7,16],'text-allow-overlap':false,'text-ignore-placement':false,'symbol-sort-key':['coalesce',['get','rank'],100],'text-padding':3},paint:{'text-color':'#fff','text-halo-color':'#10202b','text-halo-width':1.4}})
+   if(c.layers.maritime&&c.layers.island_labels&&c.map_profile==='official'){
+    mapSources.maritime={type:'geojson',data:assetUrl(c.layers.maritime)}
+    mapSources.island_labels={type:'geojson',data:assetUrl(c.layers.island_labels)}
+    layers.push({id:'maritime',source:'maritime',type:'line',layout:{visibility:'none'},paint:{'line-color':'#f3f7fc','line-width':1.6,'line-dasharray':[4,3]}})
+    layers.push({id:'island-labels',source:'island_labels',type:'symbol',layout:{visibility:'none','text-field':['get','name'],'text-font':['Noto Sans Regular','sans-serif'],'text-size':12,'text-allow-overlap':false},paint:{'text-color':'#fff','text-halo-color':'#10202b','text-halo-width':1.4}})
+   }
   }
  }
  layers.push({id:'locate-country-fill',type:'fill',source:'result',filter:['==',['get','kind'],'territory'],paint:{'fill-color':['match',['get','verdict'],'inside','#56bd80','#e8a452'],'fill-opacity':.10}})
@@ -110,11 +117,11 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
  layers.push({id:'result-line',type:'line',source:'result',filter:['!=',['get','kind'],'territory'],paint:{'line-color':'#ffca72','line-width':2.5,'line-dasharray':[2,2]}})
  return {version:8,projection:{type:['interpolate',['linear'],['zoom'],2.35,'vertical-perspective',4.2,'mercator']},...(s.vectorLayers&&c.glyphs?{glyphs:c.glyphs}:{}),sources:mapSources,layers}
 }
-const overlayIds=['borders','admin1','country-labels','administrative']
+const overlayIds=['borders','admin1','country-labels','administrative','maritime','island-labels']
 function visibility(id:string,visible:boolean){if(map?.getLayer(id))map.setLayoutProperty(id,'visibility',visible?'visible':'none')}
 function checkOverlayReady(){
  if(!map||!overlay.value||layerError.value){overlayReady.value=false;return}
- const ids=['boundary','admin1','country_labels','administrative'].filter(id=>map?.getSource(id))
+ const ids=['boundary','admin1','country_labels','administrative','maritime','island_labels'].filter(id=>map?.getSource(id))
  overlayReady.value=ids.length>0&&ids.every(id=>map?.isSourceLoaded(id))
 }
 function applyLayers(){
@@ -150,7 +157,7 @@ function markers(){
  if(props.actual)trueMarker=new maplibregl.Marker({element:markerElement('actual'),anchor:'center'}).setLngLat(lngLat(props.actual)).addTo(map)
  const features:any[]=[]
  const lr=locating.value?space.locationResult:null
- if(lr)features.push({type:'Feature',properties:{kind:'territory',verdict:lr.inside?'inside':'outside'},geometry:lr.boundary})
+ if(lr&&space.practiceMode!=='unavailable')features.push({type:'Feature',properties:{kind:'territory',verdict:lr.inside?'inside':'outside'},geometry:lr.boundary})
  if(props.position&&props.actual&&!lr?.inside){const a=props.position,b=props.actual;const dx=b.longitude-a.longitude;if(Math.abs(dx)>180){const east=dx<0;const bl=b.longitude+(east?360:-360);const cross=east?180:-180;const t=(cross-a.longitude)/(bl-a.longitude),y=a.latitude+(b.latitude-a.latitude)*t;features.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:[[[a.longitude,a.latitude],[cross,y]],[[east?-180:180,y],[b.longitude,b.latitude]]]}})}else{features.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[a.longitude,a.latitude],[b.longitude,b.latitude]]}})}}
  ;(map.getSource('result') as maplibregl.GeoJSONSource)?.setData({type:'FeatureCollection',features})
 }
@@ -212,6 +219,7 @@ async function load(){
   const c=config.value=await request<MapConfig>('/maps/config')
   if(!mapEl.value)return
   const s=resolveMapSources(c,providerOptions)
+  space.administrativeAvailable=s.overlayAvailable;space.practiceMode=c.practice_boundary_mode??'unavailable'
   map=new maplibregl.Map({container:mapEl.value,style:style(c),center:[98,27],zoom:minimum(),minZoom:minimum(),maxZoom:MAX_MAP_ZOOM,attributionControl:false,dragRotate:false,touchPitch:false})
   map.touchZoomRotate.disableRotation()
   void probe()
@@ -219,7 +227,7 @@ async function load(){
    const id='sourceId' in e?String(e.sourceId):''
    if(id==='satellite'||e.error.message.includes(s.imagery.split('/')[2]??'tiles.maps.eox.at')){tileIssue.value=true}
    else if(id==='climate'||id==='climate-ocean'||id==='climate-overview'||e.error.message.includes('climate_kg_')){climateError.value=true;climateReady.value=false;overviewReady.value=false}
-   else if(['administrative','boundary','admin1','country_labels'].includes(id)){layerError.value=true}
+   else if(['administrative','boundary','admin1','country_labels','maritime','island_labels'].includes(id)){layerError.value=true}
    else error.value='地图图层未能加载'
   })
   map.on('style.load',()=>{
@@ -254,12 +262,13 @@ function sampleClimate(){
  const c=map.getCanvas();const hits=map.queryRenderedFeatures([c.clientWidth/2,c.clientHeight/2],{layers:['climate']})
  climateAtCenter.value=String(hits[0]?.properties?.code??'');centerSampled.value=true
 }
-function cycleMode(){selectMode(nextMapMode(mode.value,climateAvailable.value))}
+function cycleMode(){selectMode(nextMapMode(mode.value,climateAvailable.value,administrativeAvailable.value))}
 
 function selectMode(next:MapMode){
  if(!map||!config.value||!space.ready||!layerAllowed.value||(!gameMapRoute(route.path)&&!(locating.value&&space.locationResult&&next==='administrative')))return
  legendFocus.value='';climateAtCenter.value='';centerSampled.value=false
  if(next==='administrative'){
+  if(!administrativeAvailable.value)return
   layerError.value=false
   try {
    const spec=style(config.value,true)
@@ -294,7 +303,8 @@ const credit=computed(()=>{
  parts.push(networkReady.value&&!offline.value?(s.imageryCustom?s.imageryCredit:'城市群级约10m影像 · 非商业教学 · 缺图处 NASA Blue Marble'):config.value?.layers.satellite_fallback?'NASA Blue Marble · 离线低精度影像 · 10m网络图源未连接，刷新可重试':'NOAA ETOPO1 · 影像未连接（离线高程占位）')
  if(s.imageryInvalid)parts.push('影像配置不满足10m和署名要求')
  if(tileIssue.value&&networkReady.value)parts.push('部分图块不可用，缺图处显示NASA离线底图')
- if(overlay.value)parts.push(layerError.value?'行政叠加加载失败':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
+ if(overlay.value)parts.push(layerError.value?'行政叠加加载失败，未使用备用国界':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
+ if(config.value?.map_profile==='official'&&!administrativeAvailable.value)parts.push('官方行政区图层暂未配置')
  if(s.overlayInvalid)parts.push('行政图层授权/署名配置不完整')
  if(mode.value==='climate')parts.push(climateError.value?'气候图加载失败，当前显示卫星图；可重试':'正在加载气候图…')
  return parts.join(' · ')

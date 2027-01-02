@@ -8,6 +8,7 @@ Type=simple
 User=geolens
 Group=geolens
 WorkingDirectory=/opt/geolens/app
+Environment=GEOLENS_MAP_PROFILE=official
 EnvironmentFile=-/opt/geolens/app/.env
 ExecStart=/opt/geolens/env/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8010 --workers 1 --limit-concurrency 30 --timeout-keep-alive 5
 Restart=on-failure

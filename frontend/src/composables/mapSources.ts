@@ -18,9 +18,16 @@ export function resolveMapSources(c:MapConfig,options:SourceOptions){
  // the operator's declaration, NOT legal/map-review compliance.
  const resolution=Number(options.imageryNativeResolution)
  const custom=validURL(options.imagery)&&!!options.imageryCredit&&Number.isFinite(resolution)&&resolution>=10&&options.imageryMaxZoom!==undefined&&Number.isInteger(Number(options.imageryMaxZoom))&&Number(options.imageryMaxZoom)>=0&&Number(options.imageryMaxZoom)<=MAX_SATELLITE_TILE_ZOOM
- const official=validURL(options.overlay)&&!!options.overlayCredit
- const approvedVectors=c.status==='authorized'&&!!c.layers.boundary&&!!c.layers.admin1&&!!c.layers.country_labels&&!!c.attribution
- const localVectors=['development_preview','public_domain_educational'].includes(c.status)&&!!c.layers.boundary&&!!c.layers.admin1&&!!c.layers.country_labels&&!!c.attribution
+ // A public deployment must not read a stale Vite overlay variable or
+ // a bundled Natural Earth vector. Trust only the runtime's configured
+ // national-platform service and its operator-supplied review number.
+ const publicProfile=c.map_profile==='official'
+ const tdt=c.layers.administrative_raster
+ const runtimeOfficial=publicProfile&&c.status==='official_configured'&&!!c.map_review_number&&validURL(tdt)&&/^https:\/\/t[0-7]\.tianditu\.gov\.cn\/ibo_w\/wmts\?/i.test(tdt!)
+ const official=!publicProfile&&validURL(options.overlay)&&!!options.overlayCredit
+ const approvedLocalVectors=publicProfile&&c.status==='official_vectors_configured'&&!!c.map_review_number&&['boundary','admin1','country_labels','maritime','island_labels'].every(name=>{const value=c.layers[name as keyof MapConfig['layers']];return typeof value==='string'&&value.endsWith('/api/v1/maps/official-overlay/'+name)})
+ const approvedVectors=!publicProfile&&c.status==='authorized'&&!!c.layers.boundary&&!!c.layers.admin1&&!!c.layers.country_labels&&!!c.attribution
+ const localVectors=!publicProfile&&['development_preview','public_domain_educational'].includes(c.status)&&!!c.layers.boundary&&!!c.layers.admin1&&!!c.layers.country_labels&&!!c.attribution
  return {
   imagery:custom?options.imagery!:EOX_URL,
   imageryMaxZoom:custom?zoom(options.imageryMaxZoom,MAX_SATELLITE_TILE_ZOOM):MAX_SATELLITE_TILE_ZOOM,
@@ -28,11 +35,12 @@ export function resolveMapSources(c:MapConfig,options:SourceOptions){
   imageryResolution:custom?resolution:10,
   imageryCustom:custom,
   imageryInvalid:!!options.imagery&&!custom,
-  overlayRaster:official?options.overlay:undefined,
-  overlayMaxZoom:zoom(options.overlayMaxZoom,MAX_SATELLITE_TILE_ZOOM),
-  overlayCredit:official?options.overlayCredit!:(approvedVectors||localVectors)?c.attribution!:'Natural Earth · 国界开发占位（一级区划、国家名待授权接入）',
-  overlayApproved:!!official||approvedVectors,
-  vectorLayers:!!approvedVectors||!!localVectors,
-  overlayInvalid:!!options.overlay&&!official
+  overlayRaster:runtimeOfficial?tdt:official?options.overlay:undefined,
+  overlayMaxZoom:runtimeOfficial?MAX_SATELLITE_TILE_ZOOM:zoom(options.overlayMaxZoom,MAX_SATELLITE_TILE_ZOOM),
+  overlayCredit:runtimeOfficial?'国家地理信息公共服务平台·天地图 · '+c.map_review_number:approvedLocalVectors?(c.attribution??'官方地理信息数据')+' · '+c.map_review_number:publicProfile?'官方行政区图层未配置':official?options.overlayCredit!:(approvedVectors||localVectors)?c.attribution!:'Natural Earth · 国界开发占位（一级区划、国家名待授权接入）',
+  overlayApproved:!!runtimeOfficial||!!approvedLocalVectors||!!official||approvedVectors,
+  overlayAvailable:!!runtimeOfficial||!!approvedLocalVectors||!!official||approvedVectors||localVectors||(!publicProfile&&!!c.layers.boundary),
+  vectorLayers:!!approvedLocalVectors||!!approvedVectors||!!localVectors,
+  overlayInvalid:!publicProfile&&!!options.overlay&&!official
  }
 }

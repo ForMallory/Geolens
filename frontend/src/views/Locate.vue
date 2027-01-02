@@ -14,19 +14,20 @@ const busy=ref(false),error=ref('')
 const boundaryCache=new Map<string,BoundaryCollection>()
 const abort=new AbortController()
 const focus=ref('confirm')
-const items=computed(()=>result.value?[{id:'again',label:'再来一次'},{id:'home',label:'返回首页'}]:[{id:'confirm',label:'确认定位',disabled:!space.ready||!space.center||busy.value},{id:'home',label:'返回首页'}])
+const items=computed(()=>result.value?[{id:'again',label:'再来一次'},{id:'home',label:'返回首页'}]:[{id:'confirm',label:'确认定位',disabled:!space.ready||!space.center||busy.value||space.practiceMode==='unavailable'},{id:'home',label:'返回首页'}])
 async function activate(id:string){
  if(id==='home'){router.push('/');return}
  if(id==='again'&&result.value){space.locationResult=null;question.value=deck.next();result.value=null;focus.value='confirm';error.value='';return}
- if(id!=='confirm'||result.value||!space.ready||busy.value)return
+ if(id!=='confirm'||result.value||!space.ready||busy.value||space.practiceMode==='unavailable')return
  const guess=space.readCenter?.();if(!guess)return
- const q=question.value,filename=countryBoundaryIndex[q.id]
+ const q=question.value,filename=space.practiceMode==='official'?q.id:countryBoundaryIndex[q.id]
+ const endpoint=space.practiceMode==='official'?'/api/v1/maps/official-practice/'+q.id:'/api/v1/maps/assets/'+filename
  busy.value=true;error.value=''
  try{
   if(!filename)throw Error('题库缺少国界数据')
   let collection=boundaryCache.get(filename)
   if(!collection){
-   const response=await fetch(assetUrl('/api/v1/maps/assets/'+filename),{signal:abort.signal})
+   const response=await fetch(assetUrl(endpoint),{signal:abort.signal})
    if(!response.ok)throw Error('边界数据加载失败')
    collection=await response.json() as BoundaryCollection
    boundaryCache.set(filename,collection)
@@ -46,18 +47,19 @@ onBeforeUnmount(()=>{abort.abort();space.locationResult=null})
  <main class="locate-game" :class="{'locate-revealed':result}" aria-label="环球寻踪">
   <section class="locate-question" aria-live="polite">
    <div class="locate-kicker">环球寻踪 <span>·</span> 自由探索</div>
-   <p v-if="result" class="locate-verdict" :class="{correct:result.inside}">{{result.inside?'✓ 定位准确 · 已在境内':'未命中 · 图钉在境外'}}</p><p v-else>请在地球上定位</p>
-   <h1>{{question.country}}</h1>
+   <p v-if="space.practiceMode==='unavailable'" class="locate-error">正式国界数据未启用，暂不进行国家边界判定。</p>
+   <p v-else-if="result" class="locate-verdict" :class="{correct:result.inside}">{{result.inside?'✓ 定位准确 · 已在境内':'未命中 · 图钉在境外'}}</p><p v-else>请在地球上定位</p>
+   <h1 v-if="space.practiceMode!=='unavailable'">{{question.country}}</h1>
    <template v-if="result">
     <p class="locate-city">首都 / 行政中心参考 <strong>{{question.city}}</strong></p>
     <p class="locate-note" v-if="question.note">{{question.note}}</p>
     <div class="locate-distance">误差距离 <strong>{{result.inside?'0':result.distance<.05?'< 0.1':result.distance.toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1})}}</strong> km</div>
     <div class="locate-key"><i class="guess"/>你的定位 <i class="actual"/>{{result.inside?'首都参考点':'最近国界'}} <span v-if="!result.inside">（距离到边界）</span></div>
    </template>
-   <p v-else class="locate-hint">拖动地图、滚轮或双指缩放，<br>将中央图钉放进目标国家境内即可。</p>
+   <p v-else-if="space.practiceMode!=='unavailable'" class="locate-hint">拖动地图、滚轮或双指缩放，<br>将中央图钉放进目标国家境内即可。</p>
   <p v-if="busy" role="status">正在判定国界…</p><p v-if="error" role="alert" class="locate-error">{{error}}</p>
   </section>
-  <div v-if="!result" class="locate-pin" aria-hidden="true">
+  <div v-if="!result&&space.practiceMode!=='unavailable'" class="locate-pin" aria-hidden="true">
    <svg width="46" height="58" viewBox="0 0 46 58"><path fill="#ed3e42" stroke="white" stroke-width="1.4" d="M23 57C19 45 1 36 1 23a22 22 0 1 1 44 0C45 36 27 45 23 57Z"/><circle cx="23" cy="23" r="8" fill="white"/></svg>
   </div>
   <CurvedDial v-model="focus" :items="items" :label="result?'环球寻踪结果操作':'环球寻踪定位操作'" @activate="activate"/>

@@ -251,8 +251,8 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(self.client.get(tut["question"]["image"]["url"]).status_code,200)
         self.assertEqual(self.client.get("/api/v1/tutorial/assets/question_0001/image.webp").status_code,404)
         self.assertEqual(self.client.get("/api/v1/tutorial/assets/tutorial_0001/answer.json").status_code,404)
-        self.assertEqual(self.client.get("/api/v1/maps/config").json()["status"],"development_placeholder")
-        self.assertEqual(self.client.get("/api/v1/maps/assets/world.geojson").status_code,200)
+        self.assertEqual(self.client.get("/api/v1/maps/config").json()["status"],"official_pending")
+        self.assertEqual(self.client.get("/api/v1/maps/assets/world.geojson").status_code,404)
         self.assertEqual(self.ep(),100)
 
     def test_subpath_asset_urls(self):
@@ -263,8 +263,8 @@ class BackendTests(unittest.TestCase):
             self.assertTrue(href.startswith("/geolens/api/v1/"))
             self.assertEqual(prefixed.get(href,headers=self.auth).status_code,200)
             config=prefixed.get("/api/v1/maps/config").json()
-            self.assertEqual(config["layers"]["boundary"],"/geolens/api/v1/maps/assets/world.geojson")
-            self.assertEqual(prefixed.get(config["layers"]["boundary"]).status_code,200)
+            self.assertEqual(config["layers"]["satellite_fallback"],"/geolens/api/v1/maps/assets/satellite_fallback.jpg")
+            self.assertEqual(prefixed.get(config["layers"]["satellite_fallback"]).status_code,200)
 
     def test_leaderboard_completed_only_top10_and_legacy(self):
         with closing(sqlite3.connect(self.settings.db_path)) as db, db:

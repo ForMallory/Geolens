@@ -26,7 +26,7 @@ class MapSourceTests(unittest.TestCase):
             maps=storage/"maps";maps.mkdir()
             for name in ["config.json","satellite_fallback.jpg"]:
                 shutil.copyfile(source/name,maps/name)
-            with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
+            with TestClient(create_app(Settings(storage=storage,rate_limit=0,map_profile="local")),base_url="http://127.0.0.1",client=("127.0.0.1",50000)) as client:
                 config=client.get("/api/v1/maps/config").json()
                 self.assertEqual(config["status"],"public_domain_educational")
                 r=client.get(config["layers"]["satellite_fallback"])
@@ -50,7 +50,7 @@ class MapSourceTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             storage=Path(directory);maps=storage/"maps";maps.mkdir()
             shutil.copyfile(source/"config.json",maps/"config.json")
-            with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
+            with TestClient(create_app(Settings(storage=storage,rate_limit=0,map_profile="local")),base_url="http://127.0.0.1",client=("127.0.0.1",50000)) as client:
                 config=client.get("/api/v1/maps/config").json()
                 self.assertEqual(config["climate_classes"],meta["classes"])
                 resp=client.get(config["layers"]["climate"])
@@ -73,7 +73,7 @@ class MapSourceTests(unittest.TestCase):
                 raw=(source/name).read_bytes()
                 self.assertEqual(hashlib.sha256(raw).hexdigest(),info["sha256"])
                 shutil.copyfile(source/name,maps/name)
-            with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
+            with TestClient(create_app(Settings(storage=storage,rate_limit=0,map_profile="local")),base_url="http://127.0.0.1",client=("127.0.0.1",50000)) as client:
                 config=client.get("/api/v1/maps/config").json()
                 self.assertEqual(config["status"],"public_domain_educational")
                 for field in ("boundary","admin1","country_labels"):
@@ -94,7 +94,7 @@ class MapSourceTests(unittest.TestCase):
         self.assertEqual(len(index),195)
         with TemporaryDirectory() as directory:
             storage=Path(directory);(storage/"maps").mkdir()
-            with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
+            with TestClient(create_app(Settings(storage=storage,rate_limit=0,map_profile="local")),base_url="http://127.0.0.1",client=("127.0.0.1",50000)) as client:
                 seen=set()
                 for name,info in meta["outputs"].items():
                     raw=(source/name).read_bytes()
@@ -102,7 +102,7 @@ class MapSourceTests(unittest.TestCase):
                     response=client.get("/api/v1/maps/assets/"+name)
                     self.assertEqual(response.status_code,200)
                     self.assertEqual(response.headers["content-encoding"],"gzip")
-                    self.assertEqual(response.headers["cache-control"],"public, max-age=86400")
+                    self.assertEqual(response.headers["cache-control"],"private, no-store")
                     for f in response.json()["features"]:
                         code=f["properties"]["id"]
                         self.assertNotIn(code,seen)
@@ -122,15 +122,41 @@ class MapSourceTests(unittest.TestCase):
             (maps/"dev_config.json").write_text(json.dumps(config))
             # A tiny fixture is only for exercising access rejection; never shown as map data.
             (maps/"dev_country_labels.geojson").write_text('{"type":"FeatureCollection","features":[]}')
-            with patch.dict("os.environ",{"GEOLENS_LOCAL_MAP_PREVIEW":"0"}):
+            with patch.dict("os.environ",{"GEOLENS_LOCAL_MAP_PREVIEW":"0","GEOLENS_TIANDITU_BROWSER_KEY":"","GEOLENS_TIANDITU_REVIEW_NUMBER":""}):
                 with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
                     result=client.get("/api/v1/maps/config").json()
-                    self.assertEqual(result["status"],"public_domain_educational")
-                    self.assertIn("open_country_labels",result["layers"]["country_labels"])
+                    self.assertEqual(result["status"],"official_pending")
+                    self.assertNotIn("country_labels",result["layers"])
+                    self.assertEqual(result["practice_boundary_mode"],"unavailable")
+                    for name in ("world.geojson","open_world_borders.geojson.gz","open_practice_boundary_v1_00.geojson.gz"):
+                        self.assertEqual(client.get("/api/v1/maps/assets/"+name).status_code,404)
                     self.assertEqual(client.get("/api/v1/maps/assets/dev_country_labels.geojson").status_code,404)
             with patch.dict("os.environ",{"GEOLENS_LOCAL_MAP_PREVIEW":"1"}):
-                with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
+                with TestClient(create_app(Settings(storage=storage,rate_limit=0,map_profile="local")),base_url="http://127.0.0.1",client=("127.0.0.1",50000)) as client:
                     self.assertEqual(client.get("/api/v1/maps/config").json()["status"],"development_preview")
                     self.assertEqual(client.get("/api/v1/maps/assets/dev_country_labels.geojson").status_code,200)
+
+    def test_public_host_never_serves_local_boundaries(self):
+        with TemporaryDirectory() as directory:
+            settings=Settings(storage=Path(directory),rate_limit=0,map_profile="local")
+            with TestClient(create_app(settings),base_url="http://127.0.0.1",client=("127.0.0.1",12345)) as c:
+                for headers in ({"host":"example.test"},{"x-forwarded-for":"203.0.113.2"}):
+                    data=c.get("/api/v1/maps/config",headers=headers).json()
+                    self.assertEqual(data["map_profile"],"official")
+                    self.assertEqual(c.get("/api/v1/maps/assets/open_practice_boundary_v1_00.geojson.gz",headers=headers).status_code,404)
+
+    def test_official_service_config_requires_both_fields(self):
+        with TemporaryDirectory() as directory:
+            settings=Settings(storage=Path(directory),rate_limit=0)
+            # These are synthetic configuration fixtures, not live credentials or approval.
+            with TestClient(create_app(settings)) as c:
+                with patch.dict("os.environ",{"GEOLENS_TIANDITU_BROWSER_KEY":"test_only_key_123456","GEOLENS_TIANDITU_REVIEW_NUMBER":""}):
+                    self.assertEqual(c.get("/api/v1/maps/config").json()["status"],"official_pending")
+                with patch.dict("os.environ",{"GEOLENS_TIANDITU_BROWSER_KEY":"test_only_key_123456","GEOLENS_TIANDITU_REVIEW_NUMBER":"GS(2027)0号"}):
+                    data=c.get("/api/v1/maps/config").json()
+                    self.assertEqual(data["status"],"official_configured")
+                    self.assertIn("tianditu.gov.cn/ibo_w/wmts?",data["layers"]["administrative_raster"])
+                    self.assertIn("TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",data["layers"]["administrative_raster"])
+                    self.assertEqual(data["practice_boundary_mode"],"unavailable")
 
 if __name__=="__main__":unittest.main()

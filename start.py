@@ -18,6 +18,9 @@ def main():
     p.add_argument('--local-map-preview',action='store_true',help='optional unreviewed Natural Earth local test only; do not expose publicly')
     args=p.parse_args()
     os.chdir(ROOT)
+    # The command binds localhost for personal test use. Public proxy hosts
+    # still cannot retrieve local-only map sources.
+    os.environ.setdefault("GEOLENS_MAP_PROFILE","local")
     storage=Path(os.environ.get('GEOLENS_STORAGE',str(ROOT/'storage'))).resolve()
     db=storage/'geolens.sqlite3'
     available=0
