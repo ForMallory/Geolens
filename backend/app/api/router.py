@@ -140,7 +140,7 @@ def maps_config(request: Request):
                 layers[name]="/api/v1/maps/cnmaps-preview/"+name+".geojson.gz"
             value.update(status="cnmaps_local_preview",practice_boundary_mode="cnmaps_preview",
                          notice="cnmaps 国家级候选图层（仅限本机测试，非官方审图）。",
-                         attribution="cnmaps-data 1.1.2 · 高德 / 世界银行派生 · 未审图本机预览")
+                         attribution="cnmaps-data 1.1.2 · 高德 / 世界银行派生 · 未审图本机预览"+(" · 黄岩岛：中国政府2024年公布领海基线（海上参考）" if candidate[1].get("published_maritime_reference") else ""))
         elif os.getenv("GEOLENS_CNMAPS_PREVIEW_DIR"):
             for name in ("admin1","island_labels","country_labels","maritime","boundary","roads","administrative_raster"):
                 layers.pop(name,None)

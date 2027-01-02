@@ -107,7 +107,8 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
    if(c.layers.maritime&&(c.map_profile==='official'||c.status==='cnmaps_local_preview')){
     mapSources.maritime={type:'geojson',data:assetUrl(c.layers.maritime)}
     if(c.layers.island_labels)mapSources.island_labels={type:'geojson',data:assetUrl(c.layers.island_labels)}
-    layers.push({id:'maritime',source:'maritime',type:'line',layout:{visibility:'none'},paint:{'line-color':'#f3f7fc','line-width':1.6,'line-dasharray':[4,3]}})
+    layers.push({id:'maritime',source:'maritime',type:'line',...(c.status==='cnmaps_local_preview'?{filter:['!=',['get','kind'],'published_baseline'] as any}:{}),layout:{visibility:'none'},paint:{'line-color':'#f3f7fc','line-width':1.6,'line-dasharray':[4,3]}})
+    if(c.status==='cnmaps_local_preview')layers.push({id:'published-maritime-baseline',source:'maritime',type:'line',minzoom:5,filter:['==',['get','kind'],'published_baseline'],layout:{visibility:'none'},paint:{'line-color':'#a6e5ff','line-width':1.8,'line-dasharray':[2,2]}})
     if(c.layers.island_labels)layers.push({id:'island-labels',source:'island_labels',type:'symbol',layout:{visibility:'none','text-field':['get','name'],'text-font':['Noto Sans Regular','sans-serif'],'text-size':12,'text-allow-overlap':false},paint:{'text-color':'#fff','text-halo-color':'#10202b','text-halo-width':1.4}})
    }
   }
@@ -117,7 +118,7 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
  layers.push({id:'result-line',type:'line',source:'result',filter:['!=',['get','kind'],'territory'],paint:{'line-color':'#ffca72','line-width':2.5,'line-dasharray':[2,2]}})
  return {version:8,projection:{type:['interpolate',['linear'],['zoom'],2.35,'vertical-perspective',4.2,'mercator']},...(s.vectorLayers&&c.glyphs?{glyphs:c.glyphs}:{}),sources:mapSources,layers}
 }
-const overlayIds=['borders','admin1','country-labels','administrative','maritime','island-labels']
+const overlayIds=['borders','admin1','country-labels','administrative','maritime','published-maritime-baseline','island-labels']
 function visibility(id:string,visible:boolean){if(map?.getLayer(id))map.setLayoutProperty(id,'visibility',visible?'visible':'none')}
 function checkOverlayReady(){
  if(!map||!overlay.value||layerError.value){overlayReady.value=false;return}
