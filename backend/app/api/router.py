@@ -193,7 +193,9 @@ def official_cached_tile(layer: str, z: int, x: int, y: int, request: Request):
     try:
         data,fresh_for,hit=request.app.state.tdt_cache.get(*cached,layer,z,x,y)
     except TileError as exc:
-        fail(exc.status,"tile_unavailable","官方瓦片暂不可用，请稍后重试。")
+        import logging
+        logging.getLogger("geolens").warning("Official tile unavailable: %s layer=%s z=%s",exc.reason,layer,z)
+        fail(exc.status,exc.reason,"官方瓦片暂不可用，请稍后重试。")
     return Response(data, media_type="image/png", headers={"Cache-Control":f"public, max-age={fresh_for}" if fresh_for else "no-store","X-GeoLens-Tile-Cache":hit})
 
 @router.get("/maps/assets/{name}",tags=["Maps"])

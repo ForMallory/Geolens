@@ -27,7 +27,7 @@ from .official_maps import review_number
 MAX_TILE_BYTES = 1024 * 1024
 MAX_TTL = 432000
 MAX_BOUNDARY_ZOOM = 8
-MAX_LABEL_ZOOM = 6
+MAX_LABEL_ZOOM = 4
 CACHE_BYTES = 256 * 1024 * 1024
 MAX_DAILY_MISSES = 9000
 MAX_MINUTE_MISSES = 120
@@ -69,8 +69,9 @@ def ttl(headers):
 
 
 class TileError(Exception):
-    def __init__(self, status):
+    def __init__(self, status, reason="tile_unavailable"):
         self.status = status
+        self.reason = reason
 
 
 class TileCache:
@@ -124,12 +125,12 @@ class TileCache:
             while self._recent and self._recent[0] <= now - 60:
                 self._recent.popleft()
             if len(self._recent) >= MAX_MINUTE_MISSES:
-                raise TileError(429)
+                raise TileError(429,"tile_local_minute_limit")
             with closing(self._connect()) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT count FROM usage WHERE day=?", (day,)).fetchone()
                 if row and row[0] >= MAX_DAILY_MISSES:
-                    raise TileError(429)
+                    raise TileError(429,"tile_local_daily_limit")
                 db.execute("INSERT INTO usage VALUES (?,1) ON CONFLICT(day) DO UPDATE SET count=count+1", (day,))
                 db.execute("DELETE FROM usage WHERE day<?", ((datetime.now(timezone(timedelta(hours=8))).date() - timedelta(days=7)).isoformat(),))
             self._recent.append(now)
@@ -140,7 +141,7 @@ class TileCache:
         try:
             with self.client.stream("GET", f"https://t0.tianditu.gov.cn/{layer}_w/wmts", params=params) as r:
                 if r.status_code != 200:
-                    raise TileError(429 if r.status_code == 429 else 502)
+                    raise TileError(429,"tile_upstream_rate_limit") if r.status_code == 429 else TileError(502)
                 if r.headers.get("content-type", "").split(";")[0].strip().lower() != "image/png":
                     raise TileError(502)
                 data = bytearray()

@@ -96,10 +96,10 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
  layers.push({id:'satellite',type:'raster',source:'satellite',layout:{visibility:'none'},paint:{'raster-fade-duration':220}})
  if(includeOverlay&&s.overlayRaster){
   mapSources.administrative={type:'raster',tiles:[s.overlayRaster],tileSize:256,maxzoom:s.overlayMaxZoom}
-  layers.push({id:'administrative',source:'administrative',type:'raster',...(s.officialRaster?{maxzoom:s.overlayMaxZoom}:{}),layout:{visibility:'none'}})
+  layers.push({id:'administrative',source:'administrative',type:'raster',...(s.officialRaster?{maxzoom:s.overlayMaxZoom}:{}),layout:{visibility:'none'},paint:{'raster-fade-duration':0}})
   if(s.overlayLabelsRaster){
    mapSources['official-labels']={type:'raster',tiles:[s.overlayLabelsRaster],tileSize:256,maxzoom:s.overlayLabelMaxZoom}
-   layers.push({id:'official-labels',source:'official-labels',type:'raster',maxzoom:s.overlayLabelMaxZoom,layout:{visibility:'none'}})
+   layers.push({id:'official-labels',source:'official-labels',type:'raster',maxzoom:s.overlayLabelViewMaxZoom,layout:{visibility:'none'},paint:{'raster-fade-duration':0}})
   }
  }else if(includeOverlay&&s.overlayAvailable&&c.layers.boundary){
   mapSources.boundary={type:'geojson',data:assetUrl(c.layers.boundary)}
@@ -137,7 +137,7 @@ function applyLayers(){
  if(!map||!space.ready)return
  const v=mapVisibility(mode.value,networkReady.value&&!offline.value,climateDisplayed.value,layerError.value)
  visibility('fallback',v.fallback);visibility('satellite',v.satellite)
- for(const id of overlayIds)visibility(id,v.admin&&!adminZoomLimited.value&&(id!=='official-labels'||(!labelError.value&&!labelZoomLimited.value)))
+ for(const id of overlayIds)visibility(id,v.admin&&!adminZoomLimited.value&&(id!=='official-labels'||!labelZoomLimited.value))
  // The climate layer is vector geometry, not raster pixels; ocean tint
  // belongs to this independent base map, and the result line stays above it.
  visibility('climate-overview',mode.value==='climate'&&!climateDetailed.value&&!climateError.value)
@@ -279,8 +279,15 @@ function selectMode(next:MapMode){
  legendFocus.value='';climateAtCenter.value='';centerSampled.value=false
  if(next==='administrative'){
   if(!administrativeAvailable.value)return
+  const retryLabels=labelError.value
   layerError.value=false;labelError.value=false
   try {
+   // Retry failed text tiles only on an explicit return to this mode; keep
+   // successfully loaded official labels visible even on a partial failure.
+   if(retryLabels){
+    if(map.getLayer('official-labels'))map.removeLayer('official-labels')
+    if(map.getSource('official-labels'))map.removeSource('official-labels')
+   }
    const spec=style(config.value,true)
    for(const [id,source] of Object.entries(spec.sources))if(!map.getSource(id))map.addSource(id,source)
    for(const layer of spec.layers)if(overlayIds.includes(layer.id)&&!map.getLayer(layer.id))map.addLayer(layer,'result-line')
@@ -329,7 +336,7 @@ const credit=computed(()=>{
   if(adminZoomLimited.value)parts.push('城市级视图仅显示卫星图 · 缩小地图恢复官方境界及注记')
   else {
    parts.push(layerError.value?'行政叠加加载失败，未使用备用国界':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
-   if(s.overlayLabelsRaster&&!layerError.value)parts.push(labelZoomLimited.value?'地名注记仅在较大范围显示':labelError.value?'官方地名注记加载失败':labelsReady.value?'官方地名注记':'地名注记正在载入')
+   if(s.overlayLabelsRaster&&!layerError.value)parts.push(labelZoomLimited.value?'地名注记仅在较大范围显示':labelError.value?'官方地名注记暂不完整（可切换图层后重试）':labelsReady.value?'官方地名注记':'地名注记正在载入')
   }
  }
  if(config.value?.map_profile==='official'&&!administrativeAvailable.value)parts.push('官方行政区图层暂未配置')
