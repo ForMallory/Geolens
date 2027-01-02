@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import {ref} from 'vue'
+import {ref,onMounted} from 'vue'
 import {useRouter} from 'vue-router'
+import Leaderboard from '../components/Leaderboard.vue'
+import {clearGame} from '../stores/game'
 import CurvedDial from '../components/CurvedDial.vue'
-const router=useRouter(),focus=ref('play')
-const items=[{id:'play',label:'开始游戏'},{id:'tutorial',label:'新手教程'}]
-function enter(id:string){if(items.some(x=>x.id===id))router.push(id==='play'?{path:'/play',query:{new:'1'}}:'/tutorial')}
+const router=useRouter(),focus=ref('play'),showRank=ref(false)
+onMounted(clearGame)
+const items=[{id:'play',label:'开始游戏'},{id:'tutorial',label:'新手教程'},{id:'leaderboard',label:'排行榜'}]
+function enter(id:string){if(id==='leaderboard'){showRank.value=!showRank.value;return}if(items.some(x=>x.id===id)){showRank.value=false;router.push(id==='play'?'/play':'/tutorial')}}
 </script>
 <template>
  <main class="home">
   <h1 class="home-wordmark" translate="no">GeoLens</h1>
-  <CurvedDial v-model="focus" :items="items" label="选择游戏入口" @activate="enter"/>
+  <section v-if="showRank" class="lobby-rank"><Leaderboard/></section>
+  <CurvedDial v-model="focus" :items="items" :active="showRank?'leaderboard':null" label="选择游戏入口" @activate="enter"/>
  </main>
 </template>

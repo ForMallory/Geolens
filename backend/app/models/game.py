@@ -36,5 +36,12 @@ CREATE TABLE IF NOT EXISTS game_idempotency (
     created_at REAL NOT NULL,
     PRIMARY KEY(session_id, request_id)
 );
+CREATE TABLE IF NOT EXISTS game_leaderboard (
+    round_key TEXT PRIMARY KEY,
+    total_score INTEGER NOT NULL CHECK(total_score BETWEEN 0 AND 5000),
+    average_error_km REAL NOT NULL CHECK(average_error_km >= 0),
+    completed_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS game_leaderboard_order ON game_leaderboard(total_score DESC, average_error_km ASC, completed_at ASC, round_key ASC);
 CREATE INDEX IF NOT EXISTS game_sessions_expires ON game_sessions(expires_at);
 """

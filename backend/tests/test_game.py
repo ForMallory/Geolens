@@ -178,14 +178,14 @@ class BackendTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=5) as pool:
             results=list(pool.map(lambda i:self.submit(f"s{i}"),range(5)))
         self.assertEqual(sum(r.status_code==200 for r in results),1)
-        self.assertEqual(self.get("").json()["total_score"],6000)
+        self.assertEqual(self.get("").json()["total_score"],1000)
 
     def test_score_review_and_next(self):
         r=self.submit()
         self.assertEqual(r.status_code,200,r.text)
         score=r.json()
         self.assertEqual(score["distance_km"],0)
-        self.assertEqual(score["total_score"],6000)
+        self.assertEqual(score["total_score"],1000)
         self.assertEqual(self.get("").json()["status"],"review")
         self.assertEqual(self.submit().json(),score)
         self.assertEqual(self.submit("again").status_code,409)
@@ -201,7 +201,7 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(nextq["question_index"],1)
         self.assertNotEqual(nextq["question_id"],self.qid)
         self.assertEqual(self.get("/review").status_code,403)
-        self.assertEqual(self.get("").json()["total_score"],6000)
+        self.assertEqual(self.get("").json()["total_score"],1000)
         self.assertEqual(self.req("inspect","old","t1").status_code,409)
         self.qid=nextq["question_id"]
         self.assertEqual(self.submit("s2",latitude=-31.1,longitude=-58.9).status_code,200)
@@ -210,7 +210,7 @@ class BackendTests(unittest.TestCase):
         summary=self.get("/summary").json()
         self.assertEqual(len(summary["results"]),2)
         self.assertGreater(summary["average_error_km"],0)
-        self.assertGreaterEqual(summary["total_score"],7000)
+        self.assertGreaterEqual(summary["total_score"],1000)
         self.assertEqual(summary["remaining_ep_total"],200)
 
     def test_asset_entitlement_and_cross_session(self):
@@ -266,10 +266,100 @@ class BackendTests(unittest.TestCase):
             self.assertEqual(config["layers"]["boundary"],"/geolens/api/v1/maps/assets/world.geojson")
             self.assertEqual(prefixed.get(config["layers"]["boundary"]).status_code,200)
 
+    def test_leaderboard_completed_only_top10_and_legacy(self):
+        with closing(sqlite3.connect(self.settings.db_path)) as db, db:
+            for i in range(3,6):
+                qid=f"question_{i:04d}"
+                manifest=create_package(self.storage,qid,False)
+                db.execute("INSERT INTO dataset_questions VALUES(?,?,?,?,?)",(qid,qid,json.dumps(manifest),0,"now"))
+        # An otherwise complete demo round cannot populate a V3 scoreboard.
+        self.start(5)
+        for i in range(5):
+            self.assertEqual(self.submit(f"demo{i}").status_code,200)
+            if i<4:
+                self.qid=self.client.post(self.base+"/next",headers=self.auth,json={"question_id":self.qid,"request_id":f"demo-next{i}"}).json()["question_id"]
+        self.assertEqual(self.client.get("/api/v1/leaderboard").json()["entries"],[])
+        # Use simulated test-only V3 manifests to exercise the ranking rule;
+        # production eligibility must be verified against the genuine dataset.
+        with closing(sqlite3.connect(self.settings.db_path)) as db, db:
+            for qid,raw in db.execute("SELECT question_id,manifest_json FROM dataset_questions WHERE is_tutorial=0").fetchall():
+                manifest=json.loads(raw);manifest.update(dataset_revision="v3",data_mode="model_inference")
+                db.execute("UPDATE dataset_questions SET manifest_json=? WHERE question_id=?",(json.dumps(manifest),qid))
+        self.start(5)
+        self.assertEqual(self.started["total_questions"],5)
+        for i in range(5):
+            score=self.submit(f"round{i}").json()
+            self.assertEqual(score["total_score"],1000)
+            self.assertEqual(len(self.client.get("/api/v1/leaderboard").json()["entries"]),int(i==4))
+            if i<4:
+                self.qid=self.client.post(self.base+"/next",headers=self.auth,json={"question_id":self.qid,"request_id":f"n{i}"}).json()["question_id"]
+        self.assertEqual(self.submit("round4").json(),score)
+        self.assertEqual(self.submit("duplicate").status_code,409)
+        ranked=self.client.get("/api/v1/leaderboard").json()
+        self.assertEqual(ranked["entries"][0]["total_score"],5000)
+        self.assertEqual(set(ranked["entries"][0]),{"rank","total_score","average_error_km","completed_at"})
+        with closing(sqlite3.connect(self.settings.db_path)) as db, db:
+            for i in range(15):
+                db.execute("INSERT INTO game_leaderboard VALUES(?,?,?,?)",(str(i),4900,14-i,1))
+            db.execute("UPDATE game_sessions SET expires_at=0 WHERE session_id=?",(self.sid,))
+        self.start()
+        ranked=self.client.get("/api/v1/leaderboard").json()
+        self.assertEqual(len(ranked["entries"]),10)
+        self.assertEqual([r["average_error_km"] for r in ranked["entries"][1:]],list(range(9)))
+
+    def test_ranked_score_ignores_legacy_decay_config(self):
+        import dataclasses
+        with TestClient(create_app(dataclasses.replace(self.settings,distance_decay_km=100))) as client:
+            result=client.post(self.base+"/submit",headers=self.auth,json={"question_id":self.qid,"request_id":"fixed","latitude":0,"longitude":0})
+            self.assertEqual(result.status_code,200)
+            score=result.json()
+            d=haversine_km(0,0,31.1,121.1)
+            self.assertEqual((score["location_score"],score["ep_bonus"]),points(d,100,2000))
+            self.assertNotEqual(points(d,100,2000),points(d,100,100))
+
+    def test_existing_session_schema_migration(self):
+        from backend.app.repositories.db import init_db
+        from backend.app.models.game import SCHEMA
+        old=Settings(storage=self.storage/"old",rate_limit=0)
+        old.storage.mkdir()
+        with closing(sqlite3.connect(old.db_path)) as db, db:
+            db.executescript(SCHEMA.split("CREATE TABLE IF NOT EXISTS game_leaderboard")[0])
+            db.execute("INSERT INTO game_sessions(session_id,token_hash,question_ids,total_score,created_at,expires_at) VALUES(?,?,?,?,?,?)",
+                       ("old-session","old-token","[]",6000,1,2))
+        init_db(old);init_db(old)
+        with closing(sqlite3.connect(old.db_path)) as db:
+            self.assertEqual(db.execute("SELECT total_score,score_version FROM game_sessions").fetchone(),(6000,1))
+            self.assertEqual(db.execute("SELECT count(*) FROM game_leaderboard").fetchone()[0],0)
+
+    def test_full_reference_asset_access(self):
+        # Real crop mapping structure; mock bytes serve only in this security test.
+        import dataclasses
+        bundle=self.storage/"bundle"
+        gid="ref_0001";cid="ref_"+"a"*24
+        writej(bundle/"bundle.json",{"reference_crops":{cid:{"source_group_id":gid,"bbox":[10,20,110,100]}}})
+        writej(bundle/"reference_sources"/"manifest.jsonl",{"group_id":gid,"height":120,"width":150,"author":"Test","license":"CC BY 4.0","source_page":"secret reference page"})
+        original=bundle/"reference_sources"/"images"/(gid+".webp");original.parent.mkdir(parents=True);original.write_bytes(b"full-photo")
+        with closing(sqlite3.connect(self.settings.db_path)) as db, db:
+            row=db.execute("SELECT manifest_json FROM dataset_questions WHERE question_id=?",(self.qid,)).fetchone()
+            manifest=json.loads(row[0]);manifest["dataset_revision"]="v3"
+            db.execute("UPDATE dataset_questions SET manifest_json=? WHERE question_id=?",(json.dumps(manifest),self.qid))
+        path=self.storage/"protected"/"questions"/self.qid/"matching"/"matches.json"
+        m=json.loads(path.read_text());m[0]["reference_image_id"]=cid;writej(path,m)
+        with TestClient(create_app(dataclasses.replace(self.settings,v3_bundle_dir=bundle))) as client:
+            asset=f"{self.base}/assets/{self.qid}/matching/full/{cid}.webp"
+            self.assertEqual(client.get(asset,headers=self.auth).status_code,404)
+            payload=client.post(self.base+"/match",headers=self.auth,json={"question_id":self.qid,"request_id":"full","target_id":"t1"}).json()["unlocked"]
+            self.assertEqual(payload["reference_full_image"]["url"],asset)
+            self.assertEqual(payload["reference_full_geometry"]["bbox"],[20,30,60,70])
+            self.assertNotIn("secret reference page",json.dumps(payload))
+            self.assertEqual(client.get(asset,headers=self.auth).content,b"full-photo")
+            self.assertEqual(client.get(asset).status_code,401)
+            self.assertEqual(client.get(asset.replace(cid,"ref_"+"b"*24),headers=self.auth).status_code,404)
+
     def test_scoring_math(self):
         self.assertEqual(haversine_km(0,0,0,0),0)
         self.assertAlmostEqual(haversine_km(0,0,0,180),20015.1,places=0)
-        self.assertEqual(points(0,100),(5000,1000))
+        self.assertEqual(points(0,100),(900,100))
         self.assertGreater(points(100,0)[0],points(500,0)[0])
         self.assertEqual(self.get("/summary").json()["results"],[])
 

@@ -1,5 +1,8 @@
 """Read validated offline packages without exposing their file tree."""
 import json
+import re
+from copy import deepcopy
+from functools import lru_cache
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -53,6 +56,24 @@ def urls(obj: Any, base: str) -> Any:
         return [urls(v,base) for v in obj]
     return obj
 
+@lru_cache(maxsize=4)
+def _reference_catalog(root: Path, bundle_stamp: int, manifest_stamp: int):
+    """Cache only server-side metadata. Never serialize the source manifest."""
+    bundle=json.loads((root/"bundle.json").read_text(encoding="utf-8"))
+    refs={r["group_id"]:r for r in map(json.loads,(root/"reference_sources"/"manifest.jsonl").read_text(encoding="utf-8").splitlines())}
+    return bundle["reference_crops"],refs
+
+def original_geometry(geometry, box):
+    offset_x,offset_y=box[:2]
+    value=deepcopy(geometry)
+    def shift(point):return [point[0]+offset_x,point[1]+offset_y]
+    if value.get("bbox"):
+        x1,y1,x2,y2=value["bbox"]
+        value["bbox"]=[x1+offset_x,y1+offset_y,x2+offset_x,y2+offset_y]
+    if value.get("polygon"):value["polygon"]=[shift(p) for p in value["polygon"]]
+    if value.get("polygons"):value["polygons"]=[[shift(p) for p in poly] for poly in value["polygons"]]
+    return value
+
 def dataset_rows(conn: sqlite3.Connection, is_tutorial: bool | None = None):
     if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dataset_questions'").fetchone():
         return []
@@ -67,6 +88,7 @@ class Package:
         self.root = safe_relative(settings.questions_dir, row["package_dir"])
         self.manifest = json.loads(row["manifest_json"])
         self.files = self.manifest["files"]
+        self.v3_bundle_dir = settings.v3_bundle_dir
         # Request-local cache: full V3 reviews traverse hundreds of targets.
         # A Package is freshly instantiated per request; never cache across users.
         self._json_cache = {}
@@ -145,6 +167,31 @@ class Package:
                 return {**value,**{k:target[k] for k in ("target_id","geometry_type","bbox","polygon","polygons","mask_runs","area_pixels","region_type") if k in target}}
         fail(503,"dataset_unavailable","鉴定资源不可用，未扣除 EP。")
 
+    def _full_reference(self, crop_id):
+        """Resolve opaque crop ID to a verified bundled source photograph."""
+        if self.manifest.get("dataset_revision")!="v3" or not isinstance(crop_id,str) or not re.fullmatch(r"ref_[a-f0-9]{24}",crop_id):
+            return None
+        root=self.v3_bundle_dir
+        try:
+            crops,refs=_reference_catalog(root,(root/"bundle.json").stat().st_mtime_ns,(root/"reference_sources"/"manifest.jsonl").stat().st_mtime_ns)
+            crop=crops[crop_id];ref=refs[crop["source_group_id"]];box=crop["bbox"]
+            gid=ref["group_id"]
+            if not re.fullmatch(r"(?:ref|tref)_[A-Za-z0-9_-]+",gid):return None
+            if not (isinstance(box,list) and len(box)==4 and all(type(i) is int for i in box) and 0<=box[0]<box[2]<=ref["width"] and 0<=box[1]<box[3]<=ref["height"]):return None
+            file=safe_relative(root/"reference_sources"/"images",gid+".webp")
+            if not file.is_file():return None
+            return file,ref,box
+        except (OSError,ValueError,KeyError,TypeError):
+            return None
+
+    def _asset_path(self,path):
+        # Synthetic route identifies the matched crop, never a raw source filename.
+        if path.startswith("matching/full/"):
+            match=re.fullmatch(r"matching/full/(ref_[a-f0-9]{24})\.webp",path)
+            info=self._full_reference(match.group(1)) if match else None
+            return info[0] if info else None
+        return safe_relative(self.root,path)
+
     def match(self,target_id,review=False):
         target=self.target(target_id)
         if not target.get("match_available"):fail(409,"tool_unavailable","该目标没有参考图。")
@@ -158,6 +205,15 @@ class Package:
                 if self.manifest.get("dataset_revision")=="v3":
                     value["match_explanation"]=clean_reward(value.get("match_explanation")) or MATCH_CAVEAT
                     if value.get("geometric_verification") is not True:value.update(matches=[],source_keypoints=[],reference_keypoints=[])
+                    full=self._full_reference(value.get("reference_image_id"))
+                    if full:
+                        _,source,box=full
+                        # Keep original crop and its coordinates for exact local feature lines.
+                        # No geotags, source filename, captions or location labels enter payload.
+                        value["reference_full_image"]={"path":f"matching/full/{value['reference_image_id']}.webp","width":source["width"],"height":source["height"],"image_credit":license_credit(source,review=review)}
+                        value["reference_crop_bbox"]=box
+                        value["reference_full_geometry"]=original_geometry(value["reference_target_geometry"],box)
+                        value["reference_full_keypoints"]=[[x+box[0],y+box[1]] for x,y in value.get("reference_keypoints",[])]
                 if review:value["review_only"]=match.get("review_only",{})
                 detections=[d for d in self.json_file("detections",[]) if d.get("target_id")==target_id and isinstance(d.get("score"),(int,float))]
                 if detections:
@@ -207,13 +263,14 @@ class Package:
 
     def required_assets(self, obj):
         for path in asset_paths(obj):
-            if not safe_relative(self.root,path).is_file():
+            resolved=self._asset_path(path)
+            if resolved is None or not resolved.is_file():
                 fail(503,"dataset_unavailable","题库资源暂不可用，未扣除 EP。")
 
     def asset(self, relative: str, allowed: set[str]):
         if relative not in allowed or Path(relative).name.lower() in BLOCKED_FILENAMES or Path(relative).suffix.lower() not in ASSET_SUFFIXES:
             fail(404,"asset_not_found","资源不存在或无权访问。")
-        path = safe_relative(self.root,relative)
-        if not path.is_file():
+        path = self._asset_path(relative)
+        if path is None or not path.is_file():
             fail(404,"asset_not_found","资源不存在或无权访问。")
         return path

@@ -38,7 +38,8 @@ def install(source,storage,dry_run=False,expected=200,expected_refs=242):
   def reference_image(rid):
    r=ref_by[rid]
    with Image.open(source/'reference_sources/images'/f"{rid}.webp") as im:return im.convert("RGB")
-  for a in b['archives']:
+  for index,a in enumerate(b['archives'],1):
+   if not dry_run and (index==1 or index%25==0):print(f'[V3] 正在处理题包 {index}/{expected}（已存在则仅复核）',flush=True)
    qid=a['question_id'];require(re.fullmatch(r'v3_\d+',qid) and a['path']==f'questions/{qid}.zip','invalid archive path')
    f=source/a['path'];require(sha(f)==a['sha256'],'archive digest mismatch')
    # Validate disclosure/provenance even on repeated starts with existing packages.
@@ -80,7 +81,9 @@ def install(source,storage,dry_run=False,expected=200,expected_refs=242):
    manifest,digest=validate_manifest(p)
    require(manifest.get('dataset_revision')=='v3' and digest==a['source_sha256']==manifest.get('v3_source_sha256'),'question provenance mismatch');n+=1
   require(all(totals[k]==b['text_totals'].get(k,0) for k in totals),'bundle text provenance totals mismatch')
-  if n:import_dataset(incoming,storage,dry_run=dry_run,allow_v3_upgrade=True,trusted_private_stage=True)
+  if n:
+   if not dry_run:print(f'[V3] {n} 道新题已解包，进入最终验证和数据库事务，请勿中断。',flush=True)
+   import_dataset(incoming,storage,dry_run=dry_run,allow_v3_upgrade=True,trusted_private_stage=True)
   print(f'V3: {n} new of {expected} complete questions; {expected_refs} independent reference photos; dry_run={dry_run}',flush=True)
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--source',type=Path,default=Path('datasets/v3'));p.add_argument('--storage',type=Path,required=True);p.add_argument('--dry-run',action='store_true');a=p.parse_args();install(a.source,a.storage,a.dry_run)

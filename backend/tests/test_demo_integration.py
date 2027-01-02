@@ -73,7 +73,7 @@ class DemoIntegration(unittest.TestCase):
                         self.assertEqual(dem.status_code,200,dem.text[:50] if dem.status_code!=200 else "")
                         self.assertEqual(len(dem.content),2*scale["width"]*scale["height"])
                     score=use("submit","s",latitude=0,longitude=0)
-                    self.assertEqual(score["ep_bonus"],250)
+                    self.assertLessEqual(score["ep_bonus"],25)
                     self.assertGreaterEqual(score["distance_km"],0)
                     review=client.get(base+"/review",headers=auth).json()
                     self.assertEqual(review["score"]["question_id"],qid)

@@ -27,6 +27,27 @@
         }
       }
     },
+    "/api/v1/leaderboard": {
+      "get": {
+        "tags": [
+          "Game"
+        ],
+        "summary": "Leaderboard",
+        "operationId": "leaderboard_api_v1_leaderboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tutorial": {
       "get": {
         "tags": [
@@ -1055,6 +1076,60 @@
           "match_available"
         ],
         "title": "InteractiveTarget"
+      },
+      "LeaderboardEntry": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "total_score": {
+            "type": "integer",
+            "title": "Total Score"
+          },
+          "average_error_km": {
+            "type": "number",
+            "title": "Average Error Km"
+          },
+          "completed_at": {
+            "type": "string",
+            "title": "Completed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "total_score",
+          "average_error_km",
+          "completed_at"
+        ],
+        "title": "LeaderboardEntry"
+      },
+      "LeaderboardView": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "max_score": {
+            "type": "integer",
+            "title": "Max Score",
+            "default": 5000
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "title": "LeaderboardView"
       },
       "MapConfig": {
         "properties": {

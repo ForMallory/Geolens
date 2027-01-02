@@ -10,7 +10,7 @@ from ..core.config import Settings
 from ..core.errors import fail
 from ..repositories.db import connection, transaction
 from ..repositories.datasets import Package, asset_paths, dataset_rows, urls
-from .scoring import haversine_km, points
+from .scoring import haversine_km, points, RANKED_DECAY_KM
 
 COSTS = {"inspect":10, "match":25, "terrain":40}
 
@@ -105,7 +105,7 @@ class GameService:
                 count=min(count,len(rows))
             qids = [row["question_id"] for row in rows[:count]]
             sid,token = secrets.token_urlsafe(24),secrets.token_urlsafe(32)
-            conn.execute("INSERT INTO game_sessions(session_id,token_hash,question_ids,created_at,expires_at) VALUES(?,?,?,?,?)",
+            conn.execute("INSERT INTO game_sessions(session_id,token_hash,question_ids,created_at,expires_at,score_version) VALUES(?,?,?,?,?,2)",
                          (sid,hash_token(token),canonical(qids),timestamp,timestamp+self.settings.sessions_ttl_seconds))
             conn.executemany("INSERT INTO game_question_state(session_id,question_id) VALUES(?,?)",[(sid,qid) for qid in qids])
             return {**self.state(conn,self.authenticate(conn,sid,token)),"token":token}
@@ -206,7 +206,11 @@ class GameService:
             lat,lon=body["latitude"],body["longitude"]
             distance=haversine_km(lat,lon,float(answer["latitude"]),float(answer["longitude"]))
             ep=qstate["remaining_ep"]
-            location,bonus=points(distance,ep,self.settings.distance_decay_km)
+            location,bonus=points(distance,ep,RANKED_DECAY_KM)
+            if session["score_version"] != 2:
+                # Historical sessions remain internally consistent; never rank them.
+                from math import exp
+                location,bonus=round(5000*exp(-distance/self.settings.distance_decay_km)),10*ep
             total=location+bonus
             result={"question_id":package.question_id,"player_position":{"latitude":lat,"longitude":lon},
                     "true_position":{"latitude":answer["latitude"],"longitude":answer["longitude"],"label":answer.get("label")},
@@ -215,8 +219,35 @@ class GameService:
             conn.execute("UPDATE game_question_state SET score_json=? WHERE session_id=? AND question_id=?",
                          (canonical(result),sid,package.question_id))
             conn.execute("UPDATE game_sessions SET total_score=total_score+?,status='review' WHERE session_id=?",(total,sid))
+            if session["score_version"] == 2 and len(json.loads(session["question_ids"])) == 5:
+                rows = conn.execute("SELECT score_json FROM game_question_state WHERE session_id=? AND score_json IS NOT NULL", (sid,)).fetchall()
+                # Only genuine five-question V3 rounds enter the shared board.
+                # Demo/pilot/legacy rounds may still be played but are not comparable.
+                questions=conn.execute(
+                    "SELECT d.manifest_json,d.is_tutorial,d.question_id FROM dataset_questions d "
+                    "JOIN game_question_state q ON d.question_id=q.question_id WHERE q.session_id=?",
+                    (sid,)).fetchall()
+                ranked=len(questions)==5 and all(
+                    not q["is_tutorial"] and q["question_id"]!="v3_0150"
+                    and json.loads(q["manifest_json"]).get("dataset_revision")=="v3"
+                    and json.loads(q["manifest_json"]).get("data_mode") in ("model_inference","human_verified")
+                    for q in questions)
+                if len(rows) == 5 and ranked:
+                    scores = [json.loads(row["score_json"]) for row in rows]
+                    amount = sum(s["total_score"] for s in scores)
+                    average = round(sum(s["distance_km"] for s in scores)/5, 2)
+                    conn.execute("INSERT OR IGNORE INTO game_leaderboard(round_key,total_score,average_error_km,completed_at) VALUES(?,?,?,?)",
+                                 (hash_token("round:"+sid),amount,average,time.time()))
+                    # Only retain the ten highest anonymous results on this server.
+                    conn.execute("DELETE FROM game_leaderboard WHERE round_key NOT IN (SELECT round_key FROM game_leaderboard ORDER BY total_score DESC,average_error_km ASC,completed_at ASC,round_key ASC LIMIT 10)")
             self.store_cache(conn,sid,req_id,fp,result)
             return result
+
+    def leaderboard(self):
+        with connection(self.settings) as conn:
+            rows=conn.execute("SELECT total_score,average_error_km,completed_at FROM game_leaderboard ORDER BY total_score DESC,average_error_km ASC,completed_at ASC,round_key ASC LIMIT 10").fetchall()
+            return {"entries":[{"rank":i+1,"total_score":row["total_score"],"average_error_km":row["average_error_km"],"completed_at":iso(row["completed_at"])} for i,row in enumerate(rows)],
+                    "max_score":5000,"question_count":5}
 
     def full_review(self,package,base,score,usage,ep):
         answer=package.answer()

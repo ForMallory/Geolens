@@ -16,6 +16,16 @@ def init_db(settings: Settings):
     with connection(settings) as conn:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        # Existing sessions were calculated under the old scoring convention.
+        # Mark them legacy rather than mixing incomparable scores in the new ranking.
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            if not any(row["name"] == "score_version" for row in conn.execute("PRAGMA table_info(game_sessions)")):
+                conn.execute("ALTER TABLE game_sessions ADD COLUMN score_version INTEGER NOT NULL DEFAULT 1")
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
 
 @contextmanager
 def connection(settings: Settings) -> Iterator[sqlite3.Connection]:

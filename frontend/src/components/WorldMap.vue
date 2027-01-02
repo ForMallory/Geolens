@@ -6,7 +6,8 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { Layers } from 'lucide-vue-next'
 import {request,assetUrl} from '../api/client'
 import type {MapConfig,Position} from '../types'
-import {space,setCenterReader} from '../space'
+import {space,setCenterReader,setResultFitter} from '../space'
+import {resultBounds,resultPadding} from '../composables/resultMap'
 import {resolveMapSources,MAX_MAP_ZOOM} from '../composables/mapSources'
 
 const route=useRoute()
@@ -54,7 +55,7 @@ function travel(){
  // App.vue owns this single map instance. A tutorial exit only resets
  // practice presentation, never the session; toggling the overlay never flies.
  if(route.path==='/')overlay.value=false
- if(!map||!space.ready)return
+ if(!map||!space.ready||space.score&&route.path!=='/')return
  const zoom=route.path==='/'?minimum():route.path==='/summary'?map.getZoom():Math.max(3.5,map.getZoom())
  map.easeTo({zoom,duration:duration()})
 }
@@ -109,7 +110,7 @@ function gate(){
  map.dragRotate.disable()
  map.touchPitch.disable()
 }
-function markerElement(which:'guess'|'actual'){const el=document.createElement('div');el.className='geo-marker '+which;el.setAttribute('aria-label',which==='guess'?'玩家位置':'真实位置');const inner=document.createElement('span');inner.className='marker-center';el.append(inner);return el}
+function markerElement(which:'guess'|'actual'){const el=document.createElement('div');el.className='geo-marker '+which;el.setAttribute('aria-label',which==='guess'?'玩家位置':'真实位置');const inner=document.createElement('span');inner.className='marker-center';el.append(inner);const label=document.createElement('span');label.className='result-marker-label';label.textContent=which==='guess'?'你的定位':'真实地点';el.append(label);return el}
 function markers(){
  if(!map||!space.ready)return
  marker?.remove();trueMarker?.remove();marker=undefined;trueMarker=undefined
@@ -136,12 +137,24 @@ async function probe(){
  }catch{if(generation===probeGeneration){offline.value=true;networkReady.value=false}}
 }
 watch(()=>route.path,()=>{travel();gate()})
+function fitResult(){
+ if(!map||!space.ready||!props.position||!props.actual)return
+ // Mercator, north-up: a globe can hide a point on its far side.
+ map.stop();map.setProjection({type:'mercator'});map.setMinZoom(-2)
+ const bounds=resultBounds(props.position,props.actual)
+ const w=map.getCanvas().clientWidth,h=map.getCanvas().clientHeight
+ // Reserve the review card and right wheel; the same framing is used during
+ // the initial map reveal and the subsequent combined result.
+ const padding=resultPadding(w,h)
+ map.fitBounds(bounds,{padding,maxZoom:7,bearing:0,pitch:0,duration:duration()})
+}
 watch(()=>space.score,()=>{
  if(!space.ready||!map)return
  markers()
- if(props.position&&props.actual){
-  const a=props.position,b=props.actual
-  map.fitBounds([[a.longitude,a.latitude],[a.longitude+((b.longitude-a.longitude+540)%360-180),b.latitude]],{padding:64,maxZoom:7,duration:duration()})
+ if(props.position&&props.actual)fitResult()
+ else{
+  map.stop();map.setProjection({type:['interpolate',['linear'],['zoom'],2.35,'vertical-perspective',4.2,'mercator']})
+  map.setMinZoom(minimum());map.easeTo({padding:0,duration:0});travel()
  }
 })
 async function load(){
@@ -161,8 +174,8 @@ async function load(){
   })
   map.on('style.load',()=>{
    space.ready=true
-   setCenterReader(readCenter)
-   applyLayers();sample();gate();markers();travel()
+   setCenterReader(readCenter);setResultFitter(fitResult)
+   applyLayers();sample();gate();markers();if(space.score)fitResult();else travel()
   })
   map.on('move',()=>sample(true))
   map.on('sourcedata',checkOverlayReady)
@@ -170,15 +183,14 @@ async function load(){
   observer=new ResizeObserver(()=>{
    if(!map)return
    const whole=map.getZoom()<=map.getMinZoom()+.01
-   map.resize();map.setMinZoom(minimum())
-   if(whole)map.setZoom(minimum())
+   map.resize();if(space.score)fitResult();else{map.setMinZoom(minimum());if(whole)map.setZoom(minimum())}
    sample()
   })
   observer.observe(mapEl.value)
  }catch{error.value='地图启动失败，请检查网络与 WebGL'}
 }
 onMounted(load)
-onBeforeUnmount(()=>{controller.abort();observer?.disconnect();map?.remove();space.ready=false;setCenterReader(null)})
+onBeforeUnmount(()=>{controller.abort();observer?.disconnect();map?.remove();space.ready=false;setCenterReader(null);setResultFitter(null)})
 function toggleOverlay(){
  if(!map||!config.value||!space.ready||!layerAllowed.value)return
  if(!overlay.value){

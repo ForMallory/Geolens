@@ -228,3 +228,38 @@ body{font-family:"Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif}
 .stage .attributes dt,.stage .attributes dd,.stage .photo-hint,.stage .photo-label span{color:#deded5}
 .stage .clue-crop{border-color:#b5b5af;border-radius:1px}
 .stage .source-note{color:#c6c6be!important}
+
+/* Keep result markers visible above the combined score/review sheet. */
+.result-map-legend{position:absolute;top:76px;left:50%;translate:-50% 0;z-index:8;display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 12px;background:#141516ed;color:#f5f4ec;border:2px solid #f5f4ec;box-shadow:3px 3px 0 #0008;font-size:12px;pointer-events:none}
+.result-map-legend span{display:flex;gap:5px;align-items:center}.result-map-legend i{width:10px;height:10px;border-radius:50%;border:1px solid white}.guess-dot{background:#2086db}.actual-dot{background:#e08b38}.result-map-legend strong{font:900 18px Consolas,monospace;color:#f1cf70}
+.geo-marker.guess{background:#2086db}.geo-marker.actual{background:#d67c29}
+.result-marker-label{position:absolute;top:23px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:900;color:#fff;background:#161719d9;padding:2px 5px;border-radius:2px;text-shadow:0 1px 2px #000}
+.geo-marker.actual .result-marker-label{top:auto;bottom:23px}
+.stage:not(.tutorial).review-map .spatial-report{left:12px;top:auto;bottom:47px;translate:none;width:min(calc(100vw - var(--fan-width) - 65px),740px);max-height:38dvh;overflow:auto;padding:4px;z-index:9}
+.stage:not(.tutorial).review-map .scene-credit{display:none}
+.stage:not(.tutorial).review-map .score-header{padding-right:42px}
+.next-wheel-hint{color:#ddd;margin:0 12px 12px;font-size:12px;line-height:1.5}
+.lobby-rank{position:absolute;top:50%;left:5%;translate:0 -40%;width:min(360px,calc(100vw - var(--fan-width) - 80px));pointer-events:auto;z-index:9}
+@media(max-width:760px){
+ .result-map-legend{top:69px;gap:7px;padding:6px 8px;font-size:11px}
+ .result-map-legend strong{font-size:15px}
+ .stage:not(.tutorial).review-map .spatial-report{left:9px;bottom:72px;width:calc(100vw - 151px);max-height:42dvh}
+ .stage:not(.tutorial).review-map .score-location{flex-wrap:wrap}
+ .stage:not(.tutorial).review-map .score-header{flex-wrap:wrap;align-items:flex-start}
+ .stage:not(.tutorial).review-map .score-parts{grid-template-columns:1fr}
+ .stage:not(.tutorial).review-map .score-total strong{font-size:25px}
+ .stage:not(.tutorial).review-map .tool-wheel .curved-dial{top:75%;--card-gap:46px;--fan-height:42px}
+ .stage:not(.tutorial).review-map .dial-fold{top:46%;right:8px}
+ .lobby-rank{left:10px;top:47%;width:calc(100vw - 178px)}
+}
+@media(max-height:620px) and (orientation:landscape){.stage:not(.tutorial).review-map .spatial-report{max-height:39dvh;bottom:35px}}
+
+.result-map-legend button{pointer-events:auto;color:#111;background:#f5f4ec;border:1px solid #f5f4ec;padding:3px 6px;min-height:32px;font-size:11px;font-weight:800}
+.result-map-legend button:hover{background:#f1cf70}
+@media(pointer:coarse){.result-map-legend button{min-height:44px}}
+@media(max-width:360px){.result-map-legend{gap:5px;padding:5px;font-size:10px}.result-map-legend strong{font-size:13px}.result-map-legend button{padding:2px 4px;font-size:10px}}
+/* Long source captions must wrap, rather than push round scores off screen. */
+.summary-card td:nth-child(2){white-space:normal;overflow-wrap:anywhere;max-width:460px}
+@media(max-width:760px){.summary-card td:nth-child(2){max-width:none}}
+/* The mobile result sheet owns the lower left until it is closed. */
+@media(max-width:600px){.stage.review-map ~ .github-footer{visibility:hidden}}

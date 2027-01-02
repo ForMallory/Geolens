@@ -12,7 +12,7 @@ import ScorePanel from '../components/ScorePanel.vue'
 import {request} from '../api/client'
 import {useOverlays} from '../composables/useOverlays'
 import {unavailableMatchText} from '../composables/evidenceText'
-import {game,openGame,unlock,submitGuess,nextQuestion,errText,refreshReview} from '../stores/game'
+import {game,clearGame,openGame,unlock,submitGuess,nextQuestion,errText,refreshReview} from '../stores/game'
 import type {Review,Clue,Match,Terrain,Target,Position,Score} from '../types'
 const MatchPanel=defineAsyncComponent(()=>import('../components/MatchPanel.vue'))
 const TerrainPanel=defineAsyncComponent(()=>import('../components/TerrainExperience.vue'))
@@ -36,7 +36,7 @@ const matches=computed<Match[]>(()=>reviewed.value?(Array.isArray(review.value?.
 const terrain=computed(()=>reviewed.value?review.value?.terrain??null:tutorial.value?tutorialTerrain.value:game.terrain)
 const selected=ref<Target|null>(null),activeTool=ref<Tool|null>(null),focusTool=ref('inspect'),view=ref<'photo'|'inspect'|'match'|'terrain'|'annotations'>('photo'),clue=ref<Clue|null>(null),match=ref<Match|null>(null),guess=ref<Position|null>(null),layers=ref<string[]>(['detections']),pending=ref<{action:Tool|'submit';target?:Target}|null>(null),dialogError=ref(''),autoConfirm=ref(false)
 const uiBusy=computed(()=>!tutorial.value&&game.pending)
-const pin=ref(false),message=ref(''),skip=ref(false),manual=ref<Target|null>(null),results=ref(false),dialCollapsed=ref(false),lastAnalysisFocus=ref<Tool>('inspect')
+const pin=ref(false),message=ref(''),skip=ref(false),manual=ref<Target|null>(null),results=ref(false),dialCollapsed=ref(false),mapReveal=ref(false),lastAnalysisFocus=ref<Tool>('inspect')
 const pageTools=[{id:'inspect' as const,label:'点击推理',cost:10},{id:'match' as const,label:'特征比较',cost:25},{id:'terrain' as const,label:'立体地形',cost:40}]
 const guides=[
  {title:'观察照片',text:'中央照片不随地球移动。先观察场景，也可滚轮放大、拖动照片。',region:'photo'},
@@ -56,7 +56,7 @@ const tutorialRevisit=computed(()=>tutorial.value&&step.value===5)
 const canDial=computed(()=>!tutorial.value||tutorialTool.value!==null||tutorialRevisit.value||step.value===8||step.value===9)
 const dialItems=computed(()=>{
  const items=pageTools.map(t=>({id:t.id as string,label:t.label,detail:tutorial.value?undefined:reviewed.value?'复盘':(t.id==='inspect'?inspections.value.length:t.id==='match'?matches.value.length:terrain.value?1:0)?'已解锁 · '+(t.id==='inspect'?inspections.value.length:t.id==='match'?matches.value.length:1):t.cost+' EP',blocked:!!(tutorial.value&&!tutorialRevisit.value&&step.value!==9&&tutorialTool.value!==t.id)}))
- if(reviewed.value){items.push({id:'annotations',label:'算法标注',detail:undefined,blocked:tutorial.value&&step.value!==9},{id:'result',label:'结果',detail:undefined,blocked:tutorial.value&&step.value!==9})}
+ if(reviewed.value){items.push({id:'annotations',label:'算法标注',detail:undefined,blocked:tutorial.value&&step.value!==9},{id:'result',label:'结果复盘',detail:undefined,blocked:tutorial.value&&step.value!==9});if(!tutorial.value)items.push({id:'next',label:roundIndex.value+1===totalQuestions.value?'整局结算':'进入下一题',detail:'本题已完成',blocked:false})}
  else items.push({id:'submit',label:'确认定位',detail:tutorial.value?undefined:pin.value?'锁定坐标':'自动进入地图',blocked:tutorial.value&&step.value!==8})
  return items
 })
@@ -87,8 +87,8 @@ watch(()=>space.moveVersion,n=>{if(tutorial.value&&step.value===7&&n>moveStart)s
 function completeTutorial(){if(!tutorial.value||step.value!==9||!stepDone.value)return;space.score=null;router.push('/')}
 function advance(){if(!tutorial.value||!stepDone.value)return;if(step.value===9)completeTutorial();else step.value++}
 async function loadTutorial(){tutorialLoading.value=true;tutorialError.value='';try{tutorialData.value=await request<Review>('/tutorial');if(!tutorialData.value.question)throw Error('新手示例数据缺失')}catch(e){tutorialError.value=errText(e)}finally{tutorialLoading.value=false}}
-async function init(){if(tutorial.value)await loadTutorial();else{await openGame(route.query.new==='1');if(route.query.new==='1')router.replace('/play');if(game.session?.status==='finished')router.replace('/summary')}}
-function resetUI(){manual.value=null;pin.value=reviewed.value;message.value='';selected.value=null;activeTool.value=null;focusTool.value='inspect';lastAnalysisFocus.value='inspect';view.value='photo';clue.value=null;match.value=null;guess.value=null;pending.value=null;autoConfirm.value=false;layers.value=['detections'];dialogError.value='';dialCollapsed.value=false}
+async function init(){if(tutorial.value){clearGame();await loadTutorial()}else{await openGame(true);if(game.session?.status==='finished')router.replace('/summary')}}
+function resetUI(){manual.value=null;mapReveal.value=false;results.value=false;pin.value=reviewed.value;message.value='';selected.value=null;activeTool.value=null;focusTool.value='inspect';lastAnalysisFocus.value='inspect';view.value='photo';clue.value=null;match.value=null;guess.value=null;pending.value=null;autoConfirm.value=false;layers.value=['detections'];dialogError.value='';dialCollapsed.value=false}
 watch(()=>question.value?.question_id,resetUI)
 onMounted(init)
 function returnPhoto(){view.value='photo';activeTool.value=null;message.value='';pin.value=false;results.value=false;if(focusTool.value==='submit')focusTool.value=lastAnalysisFocus.value}
@@ -112,13 +112,14 @@ function select(t:Target){
  if(activeTool.value==='inspect'||activeTool.value==='match')chooseTarget(activeTool.value,t)
 }
 function analyze(id:string,wasFocused=true){
- if(!canDial.value||uiBusy.value)return
+ if(!canDial.value||uiBusy.value||mapReveal.value)return
  if(id==='submit'){
   if(!canPin.value||reviewed.value)return
   if(!pin.value){enterLocation();focusTool.value='submit';return}
   if(wasFocused)submit();return
  }
- if(id==='result'&&reviewed.value){results.value=true;pin.value=true;return}
+ if(id==='next'&&reviewed.value&&!tutorial.value&&!mapReveal.value){void goNext();return}
+ if(id==='result'&&reviewed.value){mapReveal.value=false;results.value=true;pin.value=true;return}
  if(id==='annotations'&&reviewed.value){results.value=false;pin.value=false;activeTool.value=null;view.value='annotations';return}
  if(!pageTools.some(t=>t.id===id)||tutorial.value&&!tutorialRevisit.value&&step.value!==9&&tutorialTool.value!==id)return
  const kind=id as Tool
@@ -168,10 +169,10 @@ async function confirm(){
    if(!guess.value)throw Error('请先定位')
    if(tutorial.value){
     const ans=tutorialData.value?.answer;if(!ans)throw Error('示例答案缺失')
-    const distance=haversine(guess.value,ans),points=Math.round(5000*Math.exp(-distance/2000));tutorialScore.value={question_id:question.value!.question_id,player_position:guess.value,true_position:ans,distance_km:distance,location_score:points,ep_bonus:0,total_score:points}
+    const distance=haversine(guess.value,ans),points=Math.round(900*Math.exp(-distance/2000));tutorialScore.value={question_id:question.value!.question_id,player_position:guess.value,true_position:ans,distance_km:distance,location_score:points,ep_bonus:0,total_score:points}
     stepDone.value=true
    }else await submitGuess(guess.value)
-   view.value='photo';activeTool.value=null;clue.value=null;await nextTick();results.value=true
+   view.value='photo';activeTool.value=null;clue.value=null;await nextTick();if(tutorial.value)results.value=true
   }else if(p.action==='inspect'&&p.target){
    let result:Clue
    if(tutorial.value){const c=tutorialClue(p.target);if(!c)throw Error('此目标暂无示例鉴定数据');result=c;if(!tutorialInspections.value.some(x=>x.knowledge_id===result.knowledge_id))tutorialInspections.value.push(result)}
@@ -205,8 +206,16 @@ function key(e:KeyboardEvent){
  if(view.value!=='photo'||pin.value||activeTool.value)returnPhoto()
 }
 onMounted(()=>document.addEventListener('keydown',key))
-watch(score,value=>{space.score=value;results.value=!!value;pin.value=!!value;if(value){focusTool.value='result';dialCollapsed.value=false}},{immediate:true})
-onBeforeUnmount(()=>{document.removeEventListener('keydown',key);space.score=null;space.tutorialAllowMap=true;space.tutorialAllowLayer=true})
+let revealTimer:ReturnType<typeof setTimeout>|undefined
+watch(score,value=>{
+ clearTimeout(revealTimer);space.score=value;pin.value=!!value;mapReveal.value=false;results.value=false
+ if(value){focusTool.value='result';dialCollapsed.value=false
+  if(tutorial.value){results.value=true;return}
+  mapReveal.value=true
+  revealTimer=setTimeout(()=>{mapReveal.value=false;results.value=true},matchMedia('(prefers-reduced-motion: reduce)').matches?700:1750)
+ }
+},{immediate:true})
+onBeforeUnmount(()=>{document.removeEventListener('keydown',key);clearTimeout(revealTimer);space.score=null;space.tutorialAllowMap=true;space.tutorialAllowLayer=true})
 async function goNext(){if(tutorial.value){completeTutorial();return}try{await nextQuestion();window.scrollTo(0,0);if(game.session?.status==='finished')router.push('/summary')}catch{}}
 function selectClue(c:Clue){clue.value=c;selected.value=question.value?.interactive_targets.find(t=>t.target_id===c.target_id)??null;results.value=false;pin.value=false;view.value='inspect';activeTool.value='inspect';markToolDone('inspect')}
 function selectMatch(m:Match){selected.value=question.value?.interactive_targets.find(t=>t.target_id===m.source_target_id)??null;results.value=false;pin.value=false;match.value=m;view.value='match';activeTool.value='match';markToolDone('match')}
@@ -228,11 +237,11 @@ const overlayPaths=computed<string[]>(()=>[...(semanticUrl.value?[semanticUrl.va
 const overlays=useOverlays(overlayPaths,token)
 </script>
 <template>
- <main class="stage" :class="{tutorial,'tools-folded':dialCollapsed,'focus-backdrop-on':focusBackdrop}">
+ <main class="stage" :class="{tutorial,'tools-folded':dialCollapsed,'focus-backdrop-on':focusBackdrop,'review-map':results&&!tutorial,'map-reveal':mapReveal}">
   <div class="focus-backdrop" aria-hidden="true"></div>
   <header class="spatial-hud">
    <router-link to="/" class="home-return glass" aria-label="返回主页"><Home :size="20"/></router-link>
-   <div v-if="!tutorial" class="game-status"><span class="round-status mono">{{roundIndex+1}} / {{totalQuestions}} · {{game.session?.total_score??0}} 分</span><strong class="ep-status mono">{{remaining}} <small>EP</small></strong></div>
+   <div v-if="!tutorial" class="game-status"><span class="round-status mono">{{roundIndex+1}} / {{totalQuestions}} · {{game.session?.total_score??0}} / 5000 分</span><strong class="ep-status mono">{{remaining}} <small>EP</small></strong></div>
   </header>
   <div v-if="loading" class="glass center" role="status">加载现场…</div>
   <div v-else-if="!question" class="glass center" role="alert">{{globalError}} <button class="btn" @click="init">重试</button></div>
@@ -254,7 +263,7 @@ const overlays=useOverlays(overlayPaths,token)
     </section>
    </Transition>
    <div class="tool-wheel" :class="{'tutorial-focus':tutorial&&canDial,'dial-collapsed':dialCollapsed}" :inert="tutorial&&!canDial">
-    <CurvedDial v-if="!dialCollapsed" :model-value="focusTool" @update:model-value="focusChanged" :items="dialItems" :active="results?'result':pin?'submit':view==='annotations'?'annotations':activeTool" :disabled="uiBusy||!canDial" label="证据与定位工具拨轮" @activate="analyze"/>
+    <CurvedDial v-if="!dialCollapsed" :model-value="focusTool" @update:model-value="focusChanged" :items="dialItems" :active="results?'result':pin?'submit':view==='annotations'?'annotations':activeTool" :disabled="uiBusy||!canDial||mapReveal" label="证据与定位工具拨轮" @activate="analyze"/>
     <button class="dial-fold glass" :aria-label="dialCollapsed?'展开工具栏':'收起工具栏'" :aria-expanded="!dialCollapsed" @click="dialCollapsed=!dialCollapsed"><PanelRightOpen v-if="dialCollapsed" :size="19"/><PanelRightClose v-else :size="19"/></button>
    </div>
    <div v-if="pin&&!reviewed" class="pin-anchor" :class="{'tutorial-focus':tutorial&&canPin,'pin-disabled':!canPin}">
@@ -269,9 +278,11 @@ const overlays=useOverlays(overlayPaths,token)
    <p v-if="question.image_credit" class="scene-credit">照片：{{question.image_credit.author}} · <a v-if="question.image_credit.license_url" :href="question.image_credit.license_url" target="_blank" rel="noopener noreferrer">{{question.image_credit.license}}</a><span v-else>{{question.image_credit.license}}</span><span v-if="demo"> · 模拟分析</span></p>
    <div v-if="message" class="spatial-message glass" role="status">{{message}}</div>
    <div v-if="globalError&&!pending" class="spatial-message glass" role="alert">{{globalError}} <button v-if="reviewed" @click="refreshReview">重试</button></div>
+   <div v-if="score&&(mapReveal||results)&&!tutorial" class="result-map-legend" role="status"><span><i class="guess-dot"/>你的定位</span><span><i class="actual-dot"/>真实地点</span><strong>{{score.distance_km.toFixed(1)}} km</strong><button aria-label="重新显示两个定位点" @click="space.fitResult?.()">回到两点</button></div>
    <section v-if="score&&results" class="center glass spatial-report" :class="{'tutorial-focus':tutorial&&step===9}" :inert="tutorial&&step!==9">
     <button v-if="!tutorial||step===9" class="disc glass collapse" aria-label="收起结果" @click="results=false;pin=false;view='photo'"><X/></button>
-    <ScorePanel :score="score" :demo="tutorial" :last="roundIndex+1===totalQuestions" :pending="uiBusy" :hide-next="tutorial"  :technical-effects="review?.technical_effects" :explanation="review?.review_variants?.short??review?.explanation" @next="goNext"/>
+    <ScorePanel :score="score" :demo="tutorial" :last="roundIndex+1===totalQuestions" :pending="uiBusy" :hide-next="true"  :technical-effects="review?.technical_effects" :explanation="review?.review_variants?.short??review?.explanation" @next="goNext"/>
+    <p v-if="!tutorial" class="next-wheel-hint">在右侧拨轮选择「{{roundIndex+1===totalQuestions?'整局结算':'进入下一题'}}」继续。</p>
    </section>
   </template>
   <ConfirmDialog :open="!!pending&&!autoConfirm" :title="dialogTitle" :message="dialogMessage" :confirm-text="dialogConfirm" :busy="uiBusy" :error="dialogError" @cancel="closeConfirm" @confirm="confirm">

@@ -8,6 +8,11 @@ const props=defineProps<{match:Match;image:ImageAsset;token?:string;demo?:boolea
 defineEmits<{back:[]}>()
 const linkLines=ref(true),keypoints=ref(true),compare=ref<HTMLElement>(),source=ref<Point[]>([]),reference=ref<Point[]>([]),bounds=ref({x:0,y:0,width:0,height:0}),sourceRect=ref({left:0,top:0,right:0,bottom:0}),referenceRect=ref({left:0,top:0,right:0,bottom:0})
 const state=computed(()=>matchState(props.match))
+const useFull=ref(true)
+const full=computed(()=>!!props.match.reference_full_image&&useFull.value)
+const refImage=computed(()=>full.value?props.match.reference_full_image:props.match.reference_image)
+const refGeometry=computed(()=>full.value?props.match.reference_full_geometry:props.match.reference_target_geometry)
+const refPoints=computed(()=>full.value?(props.match.reference_full_keypoints??[]):props.match.reference_keypoints)
 const reliable=computed(()=>state.value==='geometry')
 function measure(){nextTick(()=>{let b=compare.value?.getBoundingClientRect();if(b)bounds.value={x:b.left,y:b.top,width:b.width,height:b.height}})}
 let observer:ResizeObserver
@@ -26,10 +31,10 @@ const pct=(n:number|undefined)=>typeof n==='number'?(n<=1?n*100:n).toFixed(0)+'%
 <template>
   <div class="result-pane match-pane">
     <div class="result-heading"><button class="btn ghost" @click="$emit('back')"><ArrowLeft :size="16"/>返回原图</button><h2><GitCompareArrows :size="18"/> 特征比较</h2><span class="tag demo-tag">{{state==='none'?'无可靠匹配':demo?'模拟匹配':'真实视觉匹配'}}</span></div>
-    <div class="compare-toolbar"><label v-if="demo||reliable" class="toggle"><input v-model="keypoints" type="checkbox"/> 关键点</label><label v-if="demo||reliable" class="toggle"><input v-model="linkLines" :disabled="!reliable" type="checkbox"/> 对应连线</label><span class="dim small">两图可独立缩放与拖动</span></div>
+    <div class="compare-toolbar"><label v-if="match.reference_full_image" class="toggle"><input v-model="useFull" type="checkbox"/> 展示参考全图</label><label v-if="demo||reliable" class="toggle"><input v-model="keypoints" type="checkbox"/> 关键点</label><label v-if="demo||reliable" class="toggle"><input v-model="linkLines" :disabled="!reliable" type="checkbox"/> 对应连线</label><span class="dim small">两图可独立缩放与拖动</span></div>
     <div ref="compare" class="compare-grid" :class="{'single-reference':state==='none'}">
       <ImageCanvas :image="image" :token="token" :fixed-geometry="match.source_target_geometry" :keypoints="match.source_keypoints" :show-keypoints="keypoints&&(demo||reliable)" :interactive="false" label="现场原图" @positions="(p,r)=>{source=p;sourceRect=r;measure()}"/>
-      <ImageCanvas v-if="match.reference_image&&state!=='none'" :image="match.reference_image" :token="token" :fixed-geometry="match.reference_target_geometry??undefined" :keypoints="match.reference_keypoints" :show-keypoints="keypoints&&(demo||reliable)" :interactive="false" label="视觉参考图" :sub-label="match.reference_is_crop?'独立参考区域':'地点隐去'" @positions="(p,r)=>{reference=p;referenceRect=r;measure()}"/>
+      <ImageCanvas v-if="refImage&&state!=='none'" :image="refImage" :token="token" :fixed-geometry="refGeometry??undefined" :keypoints="refPoints" :show-keypoints="keypoints&&(demo||reliable)" :interactive="false" label="视觉参考图" :sub-label="full?'参考原图 · 已标注区域':match.reference_is_crop?'独立参考区域':'地点隐去'" @positions="(p,r)=>{reference=p;referenceRect=r;measure()}"/>
       <svg v-if="lines.length" class="matching-lines" :viewBox="'0 0 '+bounds.width+' '+bounds.height" aria-hidden="true"><line v-for="(l,i) in lines" :key="i" v-bind="l" stroke="#f0c779" stroke-width="1.4" stroke-opacity=".75" stroke-dasharray="4 3"/></svg>
     </div>
     <p v-if="state!=='none'&&match.reference_image?.image_credit" class="photo-credit">参考图：{{match.reference_image.image_credit.author}} · <a v-if="match.reference_image.image_credit.license_url" :href="match.reference_image.image_credit.license_url" rel="noopener noreferrer" target="_blank">{{match.reference_image.image_credit.license}}</a><span v-else>{{match.reference_image.image_credit.license}}</span></p>

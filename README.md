@@ -8,7 +8,7 @@ GeoLens 是一个可本地运行的地理推理游戏。玩家观察真实照片
 
 ## 功能演示
 
-以下为本次真实 V3 数据运行截图（不是设计稿、不是第一阶段模拟数据）。
+以下为真实 V3 数据运行截图（不是设计稿、不是第一阶段模拟数据）。第一组为原版验收，第二组为交互和计分改进后的验收。
 
 | 主页 | 游戏工作台 |
 |---|---|
@@ -22,12 +22,20 @@ GeoLens 是一个可本地运行的地理推理游戏。玩家观察真实照片
 | **定位复盘** | **移动端** |
 | ![真实技术复盘](docs/screenshots/v3/07-v3-review.jpg) | ![移动端证据](docs/screenshots/v3/10-v3-mobile-semantic.jpg) |
 
-[全部真实 V3 运行截图](docs/screenshots/v3/) · [V3 真实题库与浏览器验收](docs/v3/ACCEPTANCE.md)
+| 增强起伏及旋转指北针 | 参考全图及匹配区域 |
+|---|---|
+| ![增强起伏及旋转指北针](docs/screenshots/v3-polish/01-terrain-compass.jpg) | ![独立参考全图](docs/screenshots/v3-polish/04-full-reference.jpg) |
+| **定位距离、结果与右侧下一题** | **五题整局匿名结算** |
+| ![定位结果同页](docs/screenshots/v3-polish/03-combined-result.jpg) | ![五题结算](docs/screenshots/v3-polish/05-final-score.jpg) |
+| **首页排行榜入口** | **移动端排行榜** |
+| ![首页匿名排行榜](docs/screenshots/v3-polish/06-lobby-ranked.jpg) | ![移动端匿名排行榜](docs/screenshots/v3-polish/07-mobile-board.jpg) |
+
+[全部真实 V3 运行截图](docs/screenshots/v3/) · [V3 真实题库与浏览器验收](docs/v3/ACCEPTANCE.md) · [五题对局与界面验收](docs/v3/PLAY_POLISH.md)
 
 - **点击推理**：选择 SAM2.1 实例候选或 SegFormer 语义补充区域，显示识别类别、简洁地理提示和真实计算参数。
-- **特征匹配**：查看独立参考图及相似度；仅在几何验证通过时展示实际对应点，不绘制虚假连线。
-- **立体地形**：照片可见面相对深度网格、局部地形、15 × 15 km 区域 DSM；可旋转、缩放。
-- **确认定位与复盘**：自动收起照片定位地图，确认后提交；复盘展示真实图源、地理线索和各项技术效果。
+- **特征匹配**：查看独立参考全图与实际匹配裁剪区域及相似度；仅在几何验证通过时展示实际对应点，不绘制虚假连线。
+- **立体地形**：照片可见面相对深度网格、局部地形、15 × 15 km 区域 DSM；可旋转、缩放，区域地形指北针随视角实时转动，并可切换增强起伏。
+- **确认定位与复盘**：自动收起照片定位地图，确认后先显示猜测点、真实点和距离，停止背景自动旋转；同页复盘展示真实图源、地理线索和各项技术效果，从右侧滚轮进入下一题。
 
 ## 快速开始
 
@@ -43,13 +51,13 @@ python -m pip install -r requirements.txt
 python start.py
 ```
 
-访问 <http://127.0.0.1:8000/>。首次启动验证并导入真实题库（约200 MB）、从参考原图生成实际裁剪图、构建前端；需预留约1 GB运行空间，首次导入耗时较长。之后已存在的本地游戏会话不会被清空。更新后使用 `git pull --ff-only origin main`、`python start.py --build`。默认每局5题，开发验收时可通过环境变量 `GEOLENS_QUESTION_COUNT=200` 检查全部题目。
+访问 <http://127.0.0.1:8000/>。首次启动验证并导入真实题库（约200 MB）、从参考原图生成实际裁剪图、构建前端；需预留约1 GB运行空间，首次导入耗时较长。之后数据库和排行榜会保留；每次返回首页或重新打开页面会开始新的游戏，不恢复上次未完成的轮次。更新后使用 `git pull --ff-only origin main`、`python start.py --build`。默认每局5题，开发验收时可通过环境变量 `GEOLENS_QUESTION_COUNT=200` 检查全部题目（非五题轮次不进入排行榜）。
 
 可使用 `python start.py --port 8001` 指定端口。开发模式及服务器配置示例见 [部署指南](docs/DEPLOYMENT.md)。
 
 ## 玩法
 
-每题100 EP，观察地图与提交均免费。点击推理10 EP、特征匹配25 EP、立体地形40 EP，购买过的证据免费复看；不存在可靠匹配时不会强行扣费。最高定位分5000，剩余EP每点10分，按 Haversine 距离评分。首页有独立新手教程，使用真实 V3 山地题图及真实匹配/地形（练习不消耗正式游戏 EP）；普通随机对局不重复抽取这道已公开答案的教程题，明确请求200题用于全量验收时仍含全库。右侧拨轮支持滚动、键盘和触屏操作，可折叠；照片展开时背景地图模糊，切换定位时恢复清晰地图。
+每题100 EP，观察地图与提交均免费。点击推理10 EP、特征匹配25 EP、立体地形40 EP，购买过的证据免费复看；不存在可靠匹配时不会强行扣费。每轮固定 5 题，每题最高 1000 分、每轮满分 5000 分。Haversine 距离为 `d`（km），`f = exp(-d/2000)`，以定位为主（`900 × f`），剩余 EP 为辅助（`100 × f × 剩余EP/100`）；分别四舍五入后相加，总分越高越好。距真实地点越远，EP 奖励也相应衰减。完成五道非教程真实 V3 题目后由服务端自动记录匿名总分，首页滚轮的「排行榜」展示累计前 10 名；不登录、不注册、不填昵称，提前退出、模拟题、旧版题和教程不计入。首页有独立新手教程，使用真实 V3 山地题图及真实匹配/地形（练习不消耗正式游戏 EP）；普通随机对局不重复抽取这道已公开答案的教程题，明确请求200题用于全量验收时仍含全库。右侧拨轮支持滚动、键盘和触屏操作，可折叠；照片展开时背景地图模糊，切换定位时恢复清晰地图。
 
 ## 技术栈
 
@@ -96,7 +104,7 @@ python start.py
 | 几何验证 | OpenCV SIFT / RANSAC | 双向Lowe比率0.75、3px重投影；至少8内点、内点率≥0.35、源/参考覆盖比≥0.035 |
 | 照片深度 | [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf/tree/5426e4f0f36572d16453bbda7a8389317b1bef99) | 单目相对深度、近视角可见面GLB；不代表测量尺寸 |
 | 地形 | 公开 [Copernicus DEM](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | 局部与15×15km范围，30m/90m来源，根据实际有效掩膜处理 |
-| 文本推理 | [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17) | BF16、SDPA、每批8区域、8路并行、确定性生成；图片与编号局部证据拼图 |
+| 文本推理 | [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17) | BF16、SDPA、每提示8区域、单模型最多8条提示批量生成、确定性生成；图片与编号局部证据拼图 |
 
 ### 文字提示词 V3.0
 

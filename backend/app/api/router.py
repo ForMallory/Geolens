@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from ..core.errors import fail
 from ..schemas.game import (
-    CreatedSession, HealthView, MapConfig, NextRequest, QuestionRequest, QuestionView,
+    CreatedSession, HealthView, LeaderboardView, MapConfig, NextRequest, QuestionRequest, QuestionView,
     ReviewView, ScoreView, SessionState, StartRequest, SubmitRequest, SummaryView,
     TargetRequest, TutorialView, UnlockedView, UnlockResponse,
 )
@@ -29,6 +29,10 @@ def prefix(request: Request):
 @router.get("/health",response_model=HealthView,tags=["System"])
 def health(request: Request):
     return svc(request).health()
+
+@router.get("/leaderboard",response_model=LeaderboardView,tags=["Game"])
+def leaderboard(request: Request):
+    return svc(request).leaderboard()
 
 @router.get("/tutorial",response_model=TutorialView,tags=["Tutorial"])
 def tutorial(request: Request):

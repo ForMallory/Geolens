@@ -8,7 +8,10 @@ def haversine_km(latitude: float, longitude: float, target_lat: float, target_lo
     h = max(0., min(1., h))
     return 6371.0088 * 2 * atan2(sqrt(h), sqrt(1-h))
 
-def points(distance_km: float, ep: int, decay_km: float = 2000.) -> tuple[int, int]:
+RANKED_DECAY_KM = 2000.0
+
+def points(distance_km: float, ep: int, decay_km: float = RANKED_DECAY_KM) -> tuple[int, int]:
     if decay_km <= 0:
         raise ValueError("distance_decay_km must be positive")
-    return max(0, min(5000, round(5000*exp(-distance_km / decay_km)))), 10*max(0,min(100,ep))
+    factor = exp(-max(0., distance_km) / decay_km)
+    return round(900*factor), round(max(0,min(100,ep))*factor)

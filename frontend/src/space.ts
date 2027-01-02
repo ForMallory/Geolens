@@ -5,6 +5,8 @@ import type {Position,Score} from './types'
 export const space=reactive({
  ready:false, center:null as Position|null, score:null as Score|null,
  tutorialAllowMap:true, tutorialAllowLayer:true, moveVersion:0,
- readCenter:null as (()=>Position|null)|null
+ readCenter:null as (()=>Position|null)|null, fitResult:null as (()=>void)|null
 })
 export function setCenterReader(reader: (()=>Position|null)|null){space.readCenter=reader?markRaw(reader):null}
+
+export function setResultFitter(fn:(()=>void)|null){space.fitResult=fn?markRaw(fn):null}

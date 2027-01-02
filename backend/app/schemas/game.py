@@ -141,3 +141,14 @@ class HealthView(BaseModel):
     schema_version: str
     game_questions: int
     tutorial_available: bool
+
+class LeaderboardEntry(BaseModel):
+    rank: int
+    total_score: int
+    average_error_km: float
+    completed_at: str
+
+class LeaderboardView(BaseModel):
+    entries: list[LeaderboardEntry]
+    max_score: int = 5000
+    question_count: int = 5
