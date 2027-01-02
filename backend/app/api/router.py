@@ -115,13 +115,16 @@ def maps_config(request: Request):
     # Public global climatology is bundled in the repository, independent of
     # per-session storage or customized satellite/admin source configurations.
     climate_root=PROJECT_ROOT/"storage/maps"
-    climate_asset="climate_kg_1991_2020_v1.png"
+    climate_asset="climate_kg_1991_2020_v2.geojson.gz"
     layers=dict(value.get("layers",{}))
     try:
-        climate=json.loads((climate_root/"climate_kg_1991_2020.sources.json").read_text(encoding="utf-8"))
+        climate=json.loads((climate_root/"climate_kg_1991_2020_v2.sources.json").read_text(encoding="utf-8"))
         if climate.get("asset")==climate_asset and (climate_root/climate_asset).is_file():
             layers["climate"]="/api/v1/maps/assets/"+climate_asset
-            value.update(climate_bounds=climate["bounds"],climate_classes=climate["classes"],climate_period=climate["period"],climate_source_url=climate["source_url"])
+            overview="climate_kg_1991_2020_v2_overview.png"
+            if climate.get("overview_asset")==overview and (climate_root/overview).is_file():
+                layers["climate_overview"]="/api/v1/maps/assets/"+overview
+            value.update(climate_classes=climate["classes"],climate_period=climate["period"],climate_source_url=climate["source_url"])
     except (OSError,ValueError,KeyError):
         pass
     value["layers"]={key:prefix(request)+name if isinstance(name,str) and name.startswith("/api/v1/") else name
@@ -130,9 +133,9 @@ def maps_config(request: Request):
 
 @router.get("/maps/assets/{name}",tags=["Maps"])
 def map_asset(name: str, request: Request):
-    if name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson","open_world_borders.geojson.gz","open_admin1.geojson.gz","open_country_labels.geojson","climate_kg_1991_2020_v1.png"}:
+    if name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson","open_world_borders.geojson.gz","open_admin1.geojson.gz","open_country_labels.geojson","climate_kg_1991_2020_v1.png","climate_kg_1991_2020_v2.geojson.gz","climate_kg_1991_2020_v2_overview.png"}:
         fail(404,"asset_not_found","地图资源不存在。")
-    maps=(PROJECT_ROOT/"storage/maps" if name=="climate_kg_1991_2020_v1.png" else request.app.state.settings.maps_dir).resolve()
+    maps=(PROJECT_ROOT/"storage/maps" if name in {"climate_kg_1991_2020_v1.png","climate_kg_1991_2020_v2.geojson.gz","climate_kg_1991_2020_v2_overview.png"} else request.app.state.settings.maps_dir).resolve()
     p=(maps/name).resolve()
     if not p.is_relative_to(maps) or not p.is_file():
         fail(404,"asset_not_found","地图资源不存在。")
@@ -148,7 +151,7 @@ def map_asset(name: str, request: Request):
             fail(404,"asset_not_found","本地预览资源未启用。")
         if name.endswith(".gz"):
             return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"private, no-store"})
-    if name.startswith("open_") and name.endswith(".gz"):
+    if (name.startswith("open_") and name.endswith(".gz")) or name=="climate_kg_1991_2020_v2.geojson.gz":
         return FileResponse(p,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"public, max-age=86400"})
     response=file_response(p,False)
     # Public map assets can be reused from the browser cache across rounds.

@@ -1,0 +1,395 @@
+{
+  "name": "Beck et al. (2023), Köppen–Geiger 1991–2020 (V3 archive)",
+  "period": "1991–2020",
+  "source_url": "https://www.gloh2o.org/koppen/",
+  "dataset_doi": "https://doi.org/10.6084/m9.figshare.21789074.v2",
+  "paper_doi": "https://doi.org/10.1038/s41597-023-02549-6",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "archive_url": "https://ndownloader.figshare.com/files/61012822",
+  "archive_md5": "7fc2f5a15d4f5fe0ce59c9a9b502aa09",
+  "source_member": "1991_2020/koppen_geiger_0p1.tif",
+  "source_sha256": "59b749fe6711e72c720ff903044eb0efb4373524ee434740ed7384a0284c155b",
+  "original_resolution_degrees": 0.1,
+  "asset": "climate_kg_1991_2020_v2.geojson.gz",
+  "sha256": "c272c36bcdca3f0aa1fe5aea084742f9853a893a510ca31b9ad31e0f4c00115d",
+  "feature_count": 20990,
+  "classes": [
+    {
+      "id": 1,
+      "code": "Af",
+      "label": "热带雨林气候",
+      "color": "#0000ff",
+      "group": "A"
+    },
+    {
+      "id": 2,
+      "code": "Am",
+      "label": "热带季风气候",
+      "color": "#0078ff",
+      "group": "A"
+    },
+    {
+      "id": 3,
+      "code": "Aw",
+      "label": "热带草原气候",
+      "color": "#46aafa",
+      "group": "A"
+    },
+    {
+      "id": 4,
+      "code": "BWh",
+      "label": "热沙漠气候",
+      "color": "#ff0000",
+      "group": "B"
+    },
+    {
+      "id": 5,
+      "code": "BWk",
+      "label": "冷沙漠气候",
+      "color": "#ff9696",
+      "group": "B"
+    },
+    {
+      "id": 6,
+      "code": "BSh",
+      "label": "热半干旱草原气候",
+      "color": "#f5a500",
+      "group": "B"
+    },
+    {
+      "id": 7,
+      "code": "BSk",
+      "label": "冷半干旱草原气候",
+      "color": "#ffdc64",
+      "group": "B"
+    },
+    {
+      "id": 8,
+      "code": "Csa",
+      "label": "地中海气候（炎夏）",
+      "color": "#ffff00",
+      "group": "C"
+    },
+    {
+      "id": 9,
+      "code": "Csb",
+      "label": "地中海气候（暖夏）",
+      "color": "#c8c800",
+      "group": "C"
+    },
+    {
+      "id": 10,
+      "code": "Csc",
+      "label": "地中海气候（凉夏）",
+      "color": "#969600",
+      "group": "C"
+    },
+    {
+      "id": 11,
+      "code": "Cwa",
+      "label": "亚热带冬干气候（炎夏，常见季风型）",
+      "color": "#96ff96",
+      "group": "C"
+    },
+    {
+      "id": 12,
+      "code": "Cwb",
+      "label": "温带冬干气候（暖夏）",
+      "color": "#64c864",
+      "group": "C"
+    },
+    {
+      "id": 13,
+      "code": "Cwc",
+      "label": "温带冬干气候（凉夏）",
+      "color": "#329632",
+      "group": "C"
+    },
+    {
+      "id": 14,
+      "code": "Cfa",
+      "label": "湿润亚热带气候（全年湿润、炎夏）",
+      "color": "#c8ff50",
+      "group": "C"
+    },
+    {
+      "id": 15,
+      "code": "Cfb",
+      "label": "温带海洋性气候（暖夏）",
+      "color": "#64ff50",
+      "group": "C"
+    },
+    {
+      "id": 16,
+      "code": "Cfc",
+      "label": "亚极地海洋性气候（凉夏）",
+      "color": "#32c800",
+      "group": "C"
+    },
+    {
+      "id": 17,
+      "code": "Dsa",
+      "label": "大陆性夏干气候（炎夏）",
+      "color": "#ff00ff",
+      "group": "D"
+    },
+    {
+      "id": 18,
+      "code": "Dsb",
+      "label": "大陆性夏干气候（暖夏）",
+      "color": "#c800c8",
+      "group": "D"
+    },
+    {
+      "id": 19,
+      "code": "Dsc",
+      "label": "大陆性夏干气候（凉夏）",
+      "color": "#963296",
+      "group": "D"
+    },
+    {
+      "id": 20,
+      "code": "Dsd",
+      "label": "大陆性夏干气候（严寒冬季）",
+      "color": "#966496",
+      "group": "D"
+    },
+    {
+      "id": 21,
+      "code": "Dwa",
+      "label": "大陆性冬干气候（炎夏）",
+      "color": "#aaafff",
+      "group": "D"
+    },
+    {
+      "id": 22,
+      "code": "Dwb",
+      "label": "大陆性冬干气候（暖夏）",
+      "color": "#5a78dc",
+      "group": "D"
+    },
+    {
+      "id": 23,
+      "code": "Dwc",
+      "label": "大陆性冬干气候（凉夏）",
+      "color": "#4b50b4",
+      "group": "D"
+    },
+    {
+      "id": 24,
+      "code": "Dwd",
+      "label": "大陆性冬干气候（严寒冬季）",
+      "color": "#320087",
+      "group": "D"
+    },
+    {
+      "id": 25,
+      "code": "Dfa",
+      "label": "温带大陆性气候（全年湿润、炎夏）",
+      "color": "#00ffff",
+      "group": "D"
+    },
+    {
+      "id": 26,
+      "code": "Dfb",
+      "label": "温带大陆性气候（全年湿润、暖夏）",
+      "color": "#37c8ff",
+      "group": "D"
+    },
+    {
+      "id": 27,
+      "code": "Dfc",
+      "label": "亚寒带气候（全年湿润、凉夏）",
+      "color": "#007d7d",
+      "group": "D"
+    },
+    {
+      "id": 28,
+      "code": "Dfd",
+      "label": "亚寒带气候（全年湿润、严寒冬季）",
+      "color": "#00465f",
+      "group": "D"
+    },
+    {
+      "id": 29,
+      "code": "ET",
+      "label": "苔原气候",
+      "color": "#b2b2b2",
+      "group": "E"
+    },
+    {
+      "id": 30,
+      "code": "EF",
+      "label": "冰原气候",
+      "color": "#666666",
+      "group": "E"
+    }
+  ],
+  "groups": {
+    "A": "热带",
+    "B": "干旱带",
+    "C": "温带及亚热带",
+    "D": "大陆性及寒冷带",
+    "E": "极地"
+  },
+  "feature_counts": {
+    "Af": 960,
+    "Am": 941,
+    "Aw": 972,
+    "BWh": 349,
+    "BWk": 590,
+    "BSh": 799,
+    "BSk": 1372,
+    "Csa": 507,
+    "Csb": 566,
+    "Csc": 12,
+    "Cwa": 704,
+    "Cwb": 698,
+    "Cwc": 8,
+    "Cfa": 483,
+    "Cfb": 986,
+    "Cfc": 308,
+    "Dsa": 321,
+    "Dsb": 515,
+    "Dsc": 1021,
+    "Dsd": 26,
+    "Dwa": 157,
+    "Dwb": 699,
+    "Dwc": 1079,
+    "Dwd": 75,
+    "Dfa": 321,
+    "Dfb": 1363,
+    "Dfc": 1994,
+    "Dfd": 59,
+    "ET": 2632,
+    "EF": 473
+  },
+  "processing": "Authentic 30-category 0.1° raster, four-neighbour GDAL polygonization (no numeric interpolation), Mapshaper shared-arc weighted Visvalingam 25.0% retention with keep-shapes and at least five ring vertices; no gap filling. Cartographically generalized boundaries; not survey-grade. Original RGB palette and adapted Chinese names; not a one-to-one match for Chinese school climate typology.",
+  "mapshaper_version": "0.8.41",
+  "validation": {
+    "source_polygon_count": 0,
+    "source_land_pixel_count": 2211066,
+    "source_pixel_counts": {
+      "Af": 62058,
+      "Am": 42734,
+      "Aw": 153703,
+      "BWh": 194880,
+      "BWk": 55346,
+      "BSh": 75483,
+      "BSk": 79904,
+      "Csa": 19039,
+      "Csb": 10796,
+      "Csc": 19,
+      "Cwa": 36532,
+      "Cwb": 13745,
+      "Cwc": 20,
+      "Cfa": 63525,
+      "Cfb": 37862,
+      "Cfc": 1855,
+      "Dsa": 3633,
+      "Dsb": 8978,
+      "Dsc": 28549,
+      "Dsd": 200,
+      "Dwa": 11839,
+      "Dwb": 19991,
+      "Dwc": 37485,
+      "Dwd": 4615,
+      "Dfa": 26735,
+      "Dfb": 135917,
+      "Dfc": 266977,
+      "Dfd": 2338,
+      "ET": 150058,
+      "EF": 666250
+    },
+    "invalid_geometry_count": 0,
+    "land_pixel_agreement": 0.9844134005950071,
+    "perclass_pixel_agreement": {
+      "Af": 0.9825324696251894,
+      "Am": 0.9745869799223101,
+      "Aw": 0.9876189794603879,
+      "BWh": 0.9948275862068966,
+      "BWk": 0.9841722979077079,
+      "BSh": 0.9805916563994542,
+      "BSk": 0.9722917501001201,
+      "Csa": 0.9601869846105363,
+      "Csb": 0.9563727306409782,
+      "Csc": 0.9473684210526315,
+      "Cwa": 0.9703000109493047,
+      "Cwb": 0.9484176064023281,
+      "Cwc": 0.9,
+      "Cfa": 0.9851239669421488,
+      "Cfb": 0.9657440177486663,
+      "Cfc": 0.9067385444743935,
+      "Dsa": 0.9262317643820533,
+      "Dsb": 0.9483181109378481,
+      "Dsc": 0.9562156292689762,
+      "Dsd": 0.8,
+      "Dwa": 0.9720415575639835,
+      "Dwb": 0.9596318343254464,
+      "Dwc": 0.966813392023476,
+      "Dwd": 0.9742145178764897,
+      "Dfa": 0.9800261829063026,
+      "Dfb": 0.9829086869192227,
+      "Dfc": 0.9858602051862145,
+      "Dfd": 0.960650128314799,
+      "ET": 0.9613349504858122,
+      "EF": 0.9964923076923077
+    }
+  },
+  "overview_asset": "climate_kg_1991_2020_v2_overview.png",
+  "overview_sha256": "0de23667bb52fb12362fd3ab31db9504ad9fff2cff262d2990eae4212c2507a8",
+  "overview_width": 2048,
+  "overview_height": 2048,
+  "overview_bounds": [
+    [
+      -180,
+      85.05112878
+    ],
+    [
+      180,
+      85.05112878
+    ],
+    [
+      180,
+      -85.05112878
+    ],
+    [
+      -180,
+      -85.05112878
+    ]
+  ],
+  "overview_processing": "Low-zoom globe display only, derived from the generalized 30-class v2 vector polygons, GDAL nearest cell-center categorical rasterization at 0.025° EPSG:4326 followed by inverse EPSG:3857 sampling at 4096×4096. Final 2048×2048 RGB visual antialias via 2×2 box filter only; numeric classes are never averaged. Dark navy marks no-data ocean.",
+  "overview_supersample_category_counts": {
+    "Af": 81158,
+    "Am": 56175,
+    "Aw": 204233,
+    "BWh": 278125,
+    "BWk": 94475,
+    "BSh": 105349,
+    "BSk": 138531,
+    "Csa": 31284,
+    "Csb": 17482,
+    "Csc": 36,
+    "Cwa": 51784,
+    "Cwb": 19154,
+    "Cwc": 28,
+    "Cfa": 98781,
+    "Cfb": 70885,
+    "Cfc": 4113,
+    "Dsa": 5838,
+    "Dsb": 15670,
+    "Dsc": 85514,
+    "Dsd": 547,
+    "Dwa": 20529,
+    "Dwb": 37692,
+    "Dwc": 85927,
+    "Dwd": 13892,
+    "Dfa": 48804,
+    "Dfb": 289306,
+    "Dfc": 778141,
+    "Dfd": 7343,
+    "ET": 625784,
+    "EF": 3396613
+  }
+}

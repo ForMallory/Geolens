@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import maplibregl, {type Map as GLMap, type StyleSpecification, type LayerSpecification, type SourceSpecification, type LngLatLike} from 'maplibre-gl'
+import maplibregl, {type Map as GLMap, type StyleSpecification, type LayerSpecification, type SourceSpecification, type LngLatLike,type ExpressionSpecification} from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { Layers } from 'lucide-vue-next'
 import {request,assetUrl} from '../api/client'
@@ -9,17 +9,26 @@ import type {MapConfig,Position} from '../types'
 import {space,setCenterReader,setResultFitter} from '../space'
 import {resultBounds,resultPadding} from '../composables/resultMap'
 import {resolveMapSources,MAX_MAP_ZOOM} from '../composables/mapSources'
-import {MAP_MODES,mapVisibility,gameMapRoute,type MapMode} from '../composables/mapModes'
+import {MAP_MODES,mapVisibility,gameMapRoute,nextMapMode,type MapMode} from '../composables/mapModes'
 
 const route=useRoute()
 const mapEl=ref<HTMLElement>(), config=ref<MapConfig|null>(null)
 const camera=ref({zoom:0,bearing:0,pitch:0})
-const mode=ref<MapMode>('satellite'),menuOpen=ref(false),error=ref(''),offline=ref(false)
+const mode=ref<MapMode>('satellite'),error=ref(''),offline=ref(false)
 const overlay=computed(()=>mode.value==='administrative')
-const climateReady=ref(false),climateError=ref(false)
-const climateAvailable=computed(()=>!!config.value?.layers.climate&&config.value?.climate_bounds?.length===4&&config.value?.climate_classes?.length===5)
-const climateDisplayed=computed(()=>mode.value==='climate'&&climateReady.value&&!climateError.value)
+const climateReady=ref(false),overviewReady=ref(false),climateError=ref(false)
+const climateAvailable=computed(()=>!!config.value?.layers.climate&&!!config.value?.layers.climate_overview&&config.value?.climate_classes?.length===30)
+const climateDetailed=computed(()=>mode.value==='climate'&&camera.value.zoom>=3&&climateReady.value&&!climateError.value)
+const climateDisplayed=computed(()=>mode.value==='climate'&&(climateDetailed.value||overviewReady.value)&&!climateError.value)
 const modeLabel=computed(()=>MAP_MODES.find(x=>x.id===mode.value)?.label??'卫星图原图')
+const modeNumber=computed(()=>String(MAP_MODES.findIndex(x=>x.id===mode.value)+1).padStart(2,'0'))
+const climateAtCenter=ref(''),legendFocus=ref(''),centerSampled=ref(false)
+const groupNames={A:'热带',B:'干旱',C:'温带 / 亚热带',D:'寒冷 / 大陆性',E:'极地'}
+const climateGroups=computed(()=>Object.entries(groupNames).map(([id,label])=>({id,label,classes:(config.value?.climate_classes??[]).filter(c=>c.code.startsWith(id))})))
+const climateSelection=computed(()=>config.value?.climate_classes?.find(c=>c.code===(legendFocus.value||climateAtCenter.value)))
+// Solid ocean backdrop for the vector climate map; not a climate dataset.
+const OCEAN_TILE='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAACAElEQVR42u3TMREAMAgAsdIJD2jAvz1mNJBI+LuPrH5w1ZcAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYALYBi4cCUNQoI/QAAAAASUVORK5CYII='
+
 const networkReady=ref(false), layerError=ref(false), tileIssue=ref(false), overlayReady=ref(false)
 const controller=new AbortController()
 const providerOptions={
@@ -60,7 +69,7 @@ function sample(moved=false){
 function travel(){
  // App.vue owns this single map instance. A tutorial exit only resets
  // practice presentation, never the session; toggling the overlay never flies.
- if(!gameMapRoute(route.path)){mode.value='satellite';menuOpen.value=false}
+ if(!gameMapRoute(route.path)){mode.value='satellite';legendFocus.value='';climateAtCenter.value=''}
  if(!map||!space.ready||space.score&&route.path!=='/')return
  const zoom=route.path==='/'?minimum():route.path==='/summary'?map.getZoom():Math.max(3.5,map.getZoom())
  map.easeTo({zoom,duration:duration()})
@@ -104,12 +113,13 @@ function checkOverlayReady(){
 }
 function applyLayers(){
  if(!map||!space.ready)return
- const v=mapVisibility(mode.value,networkReady.value&&!offline.value,climateReady.value&&!climateError.value,layerError.value)
+ const v=mapVisibility(mode.value,networkReady.value&&!offline.value,climateDisplayed.value,layerError.value)
  visibility('fallback',v.fallback);visibility('satellite',v.satellite)
  for(const id of overlayIds)visibility(id,v.admin)
- // One cached world raster tile loads above the fallback; switch original-image layers off
- // once the source is ready. Avoid fractional raster-opacity transitions.
- visibility('climate',mode.value==='climate'&&!climateError.value)
+ // The climate layer is vector geometry, not raster pixels; ocean tint
+ // belongs to this independent base map, and the result line stays above it.
+ visibility('climate-overview',mode.value==='climate'&&!climateDetailed.value&&!climateError.value)
+ visibility('climate-ocean',climateDetailed.value);visibility('climate',mode.value==='climate'&&camera.value.zoom>=3&&!climateError.value)
  checkOverlayReady()
 }
 function gate(){
@@ -130,7 +140,8 @@ function markers(){
  if(props.position&&props.actual){const a=props.position,b=props.actual;const dx=b.longitude-a.longitude;if(Math.abs(dx)>180){const east=dx<0;const bl=b.longitude+(east?360:-360);const cross=east?180:-180;const t=(cross-a.longitude)/(bl-a.longitude),y=a.latitude+(b.latitude-a.latitude)*t;features.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:[[[a.longitude,a.latitude],[cross,y]],[[east?-180:180,y],[b.longitude,b.latitude]]]}})}else{features.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[a.longitude,a.latitude],[b.longitude,b.latitude]]}})}}
  ;(map.getSource('result') as maplibregl.GeoJSONSource)?.setData({type:'FeatureCollection',features})
 }
-watch([mode,offline,networkReady,layerError,climateReady,climateError],applyLayers)
+watch([mode,offline,networkReady,layerError,climateReady,overviewReady,climateError],applyLayers)
+watch(()=>camera.value.zoom>=3,()=>{applyLayers();sampleClimate()})
 watch(mapAllowed,gate)
 async function probe(){
  const s=sources.value
@@ -179,7 +190,7 @@ async function load(){
   map.on('error',e=>{
    const id='sourceId' in e?String(e.sourceId):''
    if(id==='satellite'||e.error.message.includes(s.imagery.split('/')[2]??'tiles.maps.eox.at')){tileIssue.value=true}
-   else if(id==='climate'){climateError.value=true;climateReady.value=false}
+   else if(id==='climate'||id==='climate-ocean'||id==='climate-overview'||e.error.message.includes('climate_kg_')){climateError.value=true;climateReady.value=false;overviewReady.value=false}
    else if(['administrative','boundary','admin1','country_labels'].includes(id)){layerError.value=true}
    else error.value='地图图层未能加载'
   })
@@ -189,8 +200,10 @@ async function load(){
    applyLayers();sample();gate();markers();if(space.score)fitResult();else travel()
   })
   map.on('move',()=>sample(true))
+  map.on('movestart',()=>{centerSampled.value=false})
+  map.on('moveend',()=>{legendFocus.value='';sampleClimate()})
   map.on('sourcedata',()=>{checkOverlayReady();checkClimateReady()})
-  map.on('idle',()=>{checkOverlayReady();checkClimateReady()})
+  map.on('idle',()=>{checkOverlayReady();checkClimateReady();sampleClimate()})
   observer=new ResizeObserver(()=>{
    if(!map)return
    const whole=map.getZoom()<=map.getMinZoom()+.01
@@ -203,12 +216,21 @@ async function load(){
 onMounted(load)
 onBeforeUnmount(()=>{controller.abort();observer?.disconnect();map?.remove();space.ready=false;setCenterReader(null);setResultFitter(null)})
 function checkClimateReady(){
- if(!map||climateError.value||!map.getSource('climate'))return
- if(map.isSourceLoaded('climate'))climateReady.value=true
+ if(!map||climateError.value)return
+ if(map.getSource('climate')&&map.isSourceLoaded('climate'))climateReady.value=true
+ if(map.getSource('climate-overview')&&map.isSourceLoaded('climate-overview'))overviewReady.value=true
 }
+function sampleClimate(){
+ if(!map||!climateDetailed.value||!map.getLayer('climate')){climateAtCenter.value='';centerSampled.value=false;return}
+ if(!map.areTilesLoaded())return
+ const c=map.getCanvas();const hits=map.queryRenderedFeatures([c.clientWidth/2,c.clientHeight/2],{layers:['climate']})
+ climateAtCenter.value=String(hits[0]?.properties?.code??'');centerSampled.value=true
+}
+function cycleMode(){selectMode(nextMapMode(mode.value,climateAvailable.value))}
+
 function selectMode(next:MapMode){
  if(!map||!config.value||!space.ready||!layerAllowed.value||!gameMapRoute(route.path))return
- menuOpen.value=false
+ legendFocus.value='';climateAtCenter.value='';centerSampled.value=false
  if(next==='administrative'){
   layerError.value=false
   try {
@@ -219,11 +241,18 @@ function selectMode(next:MapMode){
  }else if(next==='climate'){
   if(!climateAvailable.value)return
   try{
-   if(climateError.value){if(map.getLayer('climate'))map.removeLayer('climate');if(map.getSource('climate'))map.removeSource('climate');climateReady.value=false;climateError.value=false}
-   if(!map.getSource('climate'))map.addSource('climate',{type:'raster',tiles:[assetUrl(config.value.layers.climate!)],tileSize:512,minzoom:0,maxzoom:0})
-   if(!map.getLayer('climate'))map.addLayer({id:'climate',type:'raster',source:'climate',layout:{visibility:'visible'},paint:{'raster-resampling':'nearest'}},'result-line')
+   if(climateError.value){for(const id of ['climate','climate-ocean','climate-overview']){if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id)}climateReady.value=false;overviewReady.value=false;climateError.value=false}
+   if(!map.getSource('climate-overview'))map.addSource('climate-overview',{type:'raster',tiles:[assetUrl(config.value.layers.climate_overview!)],tileSize:512,minzoom:0,maxzoom:0})
+   if(!map.getLayer('climate-overview'))map.addLayer({id:'climate-overview',type:'raster',source:'climate-overview',layout:{visibility:'visible'},paint:{'raster-fade-duration':0}},'result-line')
+   if(!map.getSource('climate-ocean'))map.addSource('climate-ocean',{type:'raster',tiles:[OCEAN_TILE],tileSize:256,minzoom:0,maxzoom:0})
+   if(!map.getLayer('climate-ocean'))map.addLayer({id:'climate-ocean',type:'raster',source:'climate-ocean',layout:{visibility:'none'}},'result-line')
+   if(!map.getSource('climate'))map.addSource('climate',{type:'geojson',data:assetUrl(config.value.layers.climate!),tolerance:0.25,maxzoom:9})
+   if(!map.getLayer('climate')){
+    const color=['match',['get','code'],...(config.value.climate_classes??[]).flatMap(c=>[c.code,c.color]),'#081b2d'] as unknown as ExpressionSpecification
+    map.addLayer({id:'climate',type:'fill',source:'climate',layout:{visibility:'visible'},paint:{'fill-color':color,'fill-antialias':true}},'result-line')
+   }
    checkClimateReady()
-  }catch{climateError.value=true;climateReady.value=false}
+  }catch{climateError.value=true;climateReady.value=false;overviewReady.value=false}
  }
  mode.value=next
  applyLayers()
@@ -231,7 +260,7 @@ function selectMode(next:MapMode){
 const liveEox=computed(()=>!climateDisplayed.value&&!!sources.value&&!sources.value.imageryCustom&&networkReady.value&&!offline.value)
 const credit=computed(()=>{
  if(error.value)return error.value
- if(climateDisplayed.value)return 'Köppen–Geiger · '+(config.value?.climate_period??'1991–2020')+' · Beck et al. (2023) · CC BY 4.0 · 气候五大类（长期平均）'
+ if(climateDisplayed.value)return 'Köppen–Geiger · '+(config.value?.climate_period??'1991–2020')+' · Beck et al. (2023) · CC BY 4.0 · 气候30类（长期平均）'
  const s=sources.value,parts:string[]=[]
  if(!s)return '正在载入地图…'
  parts.push(networkReady.value&&!offline.value?(s.imageryCustom?s.imageryCredit:'城市群级约10m影像 · 非商业教学 · 缺图处 NASA Blue Marble'):config.value?.layers.satellite_fallback?'NASA Blue Marble · 离线低精度影像 · 10m网络图源未连接，刷新可重试':'NOAA ETOPO1 · 影像未连接（离线高程占位）')
@@ -244,31 +273,27 @@ const credit=computed(()=>{
 })
 </script>
 <template>
- <div class="earth" ref="mapEl" :aria-label="space.center?'地图中心 ' + space.center.latitude.toFixed(4) + '°, ' + space.center.longitude.toFixed(4) + '°；拖动地图，滚轮缩放':'拖动地图，滚轮缩放'" :data-latitude="space.center?.latitude" :data-longitude="space.center?.longitude" :data-zoom="camera.zoom" :data-bearing="camera.bearing" :data-pitch="camera.pitch" :data-satellite-online="networkReady&&!offline" :data-overlay-ready="overlayReady" :data-map-mode="mode" :data-climate-ready="climateDisplayed" :class="{'map-locked':!mapAllowed}" :inert="!mapAllowed"></div>
+ <div class="earth" ref="mapEl" :aria-label="space.center?'地图中心 ' + space.center.latitude.toFixed(4) + '°, ' + space.center.longitude.toFixed(4) + '°；拖动地图，滚轮缩放':'拖动地图，滚轮缩放'" :data-latitude="space.center?.latitude" :data-longitude="space.center?.longitude" :data-zoom="camera.zoom" :data-bearing="camera.bearing" :data-pitch="camera.pitch" :data-satellite-online="networkReady&&!offline" :data-overlay-ready="overlayReady" :data-map-mode="mode" :data-climate-ready="climateDisplayed" :data-climate-detail="climateDetailed" :class="{'map-locked':!mapAllowed}" :inert="!mapAllowed"></div>
  <div v-if="gameMapRoute(route.path)" class="layers map-layer-toggle">
-  <div v-if="menuOpen" class="map-mode-menu" role="group" aria-label="地图图层模式" @keydown.esc="menuOpen=false">
-   <span class="mode-menu-heading">地图图层 · 免费</span>
-   <button v-for="(entry,i) in MAP_MODES" :key="entry.id" type="button" :aria-pressed="mode===entry.id" :disabled="entry.id==='climate'&&!climateAvailable" @click="selectMode(entry.id)"><span>{{String(i+1).padStart(2,'0')}}</span>{{entry.label}}</button>
-  </div>
-  <button class="glass disc" aria-label="切换地图图层" :title="modeLabel+' · 切换地图图层'" :aria-expanded="menuOpen" :disabled="!space.ready||!layerAllowed" @click="menuOpen=!menuOpen"><Layers/></button>
+  <button class="glass disc map-mode-cycle" aria-label="切换地图图层" :title="modeLabel+' · 点击切换下一种地图'" :aria-description="'当前 '+modeLabel+'，点击切换下一种地图'" :disabled="!space.ready||!layerAllowed" @click="cycleMode"><Layers/><span class="mode-index">{{modeNumber}}</span></button>
  </div>
  <small class="credit map-credit" role="status">
-  <div v-if="climateDisplayed" class="climate-legend" aria-label="气候分类图例"><span v-for="entry in config?.climate_classes" :key="entry.code"><i :style="{background:entry.color}"/>{{entry.label}}</span></div>
+  <div v-if="climateDisplayed" class="climate-legend" aria-label="气候30类图例">
+   <div class="climate-current"><b>{{legendFocus?'图例':'地图中心'}}</b><span v-if="climateSelection"><i :style="{background:climateSelection.color}"/>{{climateSelection.code}} · {{climateSelection.label}}</span><span v-else>{{climateDetailed?(centerSampled?'海洋 / 无分类数据':'正在读取当前区域…'):(camera.zoom>=3?'正在加载矢量细分类…':'全球概览 · 放大查看中心细分类')}}</span></div>
+   <div class="climate-groups" aria-label="全部气候分类" role="group"><div v-for="group in climateGroups" :key="group.id" class="climate-group"><b>{{group.id}} {{group.label}}</b><span class="climate-swatches"><button v-for="entry in group.classes" :key="entry.code" :aria-label="entry.code+' '+entry.label" :title="entry.code+' · '+entry.label" :aria-pressed="legendFocus===entry.code" @mouseenter="legendFocus=entry.code" @mouseleave="legendFocus=''" @focus="legendFocus=entry.code" @blur="legendFocus=''" @click.stop="legendFocus=entry.code"><i :style="{background:entry.color}"/>{{entry.code}}</button></span></div></div>
+  </div>
   <a v-if="climateDisplayed" :href="config?.climate_source_url??'https://www.gloh2o.org/koppen/'" target="_blank" rel="noopener noreferrer">气候数据来源</a><span v-if="climateDisplayed"> · </span>
   <span v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · </span>{{credit}}
  </small>
 </template>
 <style scoped>
 .map-layer-toggle{display:flex;flex-direction:column;align-items:center;gap:7px;z-index:5}
-.map-layer-toggle button[aria-pressed=true]{color:#121314;background:#f5f4ec;border-color:#f5f4ec}
-.map-mode-menu{position:absolute;right:0;bottom:60px;display:flex;flex-direction:column;gap:5px;width:210px;padding:8px;background:#151617f2;border:2px solid #f5f4ec;color:#f5f4ec;box-shadow:4px 4px 0 #0009;pointer-events:auto}
-.mode-menu-heading{font-size:12px;font-weight:800;color:#d8d7cd;padding:3px 5px}
-.map-mode-menu button{display:flex;align-items:center;gap:9px;min-height:44px;padding:7px 8px;text-align:left;background:#202224;color:#f5f4ec;border:1px solid #d2d1c7;font-size:14px;font-weight:800;cursor:pointer}
-.map-mode-menu button span{font:900 12px Consolas,monospace}
-.map-mode-menu button:focus-visible{outline:2px solid #efc565;outline-offset:2px}
-.climate-legend{display:flex;gap:5px 11px;flex-wrap:wrap;margin-bottom:4px;color:#f5f4ec;font-size:12px;font-weight:700}
-.climate-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.climate-legend i{display:block;width:11px;height:11px;border:1px solid #f5f4ec}
-@media(max-width:600px){.map-mode-menu{width:min(210px,calc(100vw - 30px));bottom:55px}.climate-legend{font-size:10px;gap:4px 8px}.climate-legend i{width:10px;height:10px}}
+ .map-mode-cycle{position:relative}.mode-index{position:absolute;top:1px;left:1px;padding:1px 3px;background:#f5f4ec;color:#121314;font:900 10px Consolas,monospace;border:1px solid #121314}
+.climate-legend{margin-bottom:4px;color:#f5f4ec;font-size:12px;font-weight:700;max-width:min(620px,calc(100vw - 90px));pointer-events:auto}
+.climate-current{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#f5f4ec;margin-bottom:3px}
+.climate-current b{color:#f0c779}.climate-current span,.climate-swatches button{display:inline-flex;align-items:center;gap:4px}.climate-legend i{display:inline-block;width:11px;height:11px;border:1px solid #f5f4ec;flex-shrink:0}
+.climate-groups{display:flex;flex-wrap:wrap;gap:2px 8px;max-height:105px;overflow:auto}.climate-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.climate-group>b{font-size:11px;white-space:nowrap;color:#deded6}.climate-swatches{display:inline-flex;flex-wrap:wrap;gap:1px}.climate-swatches button{border:1px solid transparent;background:transparent;color:#f5f4ec;font:600 10px Consolas,monospace;padding:2px;min-height:23px;cursor:pointer}.climate-swatches button:hover,.climate-swatches button[aria-pressed=true],.climate-swatches button:focus-visible{border-color:#f0c779}
+@media(max-width:600px){.climate-groups{max-height:66px;gap:2px 6px}.climate-current{font-size:11px}.climate-group>b{font-size:10px}.climate-swatches button{font-size:10px;min-height:28px}.climate-legend i{width:9px;height:9px}}
 .map-layer-toggle button:disabled{opacity:.42;cursor:not-allowed}
 .map-credit{padding:5px 8px;max-width:calc(100vw - 80px);white-space:normal;line-height:1.35;border-radius:7px;background:#081525b5;text-shadow:0 1px 3px #000;z-index:3;bottom:max(6px,env(safe-area-inset-bottom))}
 .map-credit a{color:#eaf7ff;text-decoration:underline;pointer-events:auto}.map-locked{pointer-events:none}

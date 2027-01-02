@@ -263,3 +263,7 @@ body{font-family:"Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif}
 @media(max-width:760px){.summary-card td:nth-child(2){max-width:none}}
 /* The mobile result sheet owns the lower left until it is closed. */
 @media(max-width:600px){.stage.review-map ~ .github-footer{visibility:hidden}}
+
+/* Keep the data legend and image credit readable in climate mode. */
+.earth[data-map-mode="climate"] ~ .stage .scene-credit{bottom:max(154px,calc(env(safe-area-inset-bottom) + 149px))}
+@media(max-width:600px){.earth[data-map-mode="climate"] ~ .github-footer{visibility:hidden}}

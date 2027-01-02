@@ -42,13 +42,13 @@ const guides=[
  {title:'观察照片',text:'中央照片不随地球移动。先观察场景，也可滚轮放大、拖动照片。',region:'photo'},
  {title:'选择目标',text:'在照片内单击有推理价值的物体，选中后才能分析。',region:'photo'},
  {title:'点击推理',text:'在右侧拨轮滚动切换到「点击推理」，点击文字打开鉴定。',region:'dial'},
- {title:'特征比较',text:'拨轮切换到「特征比较」，点击文字查看选中目标的视觉参考图。',region:'dial'},
- {title:'立体地形',text:'切换并点击「立体地形」，拖动三维网格可改变视角。',region:'dial'},
+ {title:'特征比较',text:'拨轮切换到「特征比较」，点击文字查看所选目标的真实参考全图；可切换裁剪区域，只有几何验证通过才绘制对应线。',region:'dial'},
+ {title:'立体地形',text:'切换并点击「立体地形」，可看照片三维或15×15 km地形。拖动旋转；指北针实时联动，顶部可增强起伏。',region:'dial'},
  {title:'重新查看证据',text:'再次点击拨轮中的「点击推理」或「特征比较」，直接复看已解锁的结果。',region:'dial'},
  {title:'收起照片',text:'点击照片右上角收起图标，红色图钉将固定在屏幕中央。',region:'collapse'},
- {title:'移动地图',text:'拖动或缩放地图，让图钉尖端对准你推测的位置。',region:'map'},
+ {title:'移动地图',text:'拖动、缩放地图，让图钉对准你推测的位置。点击右下角图层按钮依次切换原始卫星、卫星＋行政区、30类气候图，保持视角不变，免费使用。',region:'map'},
  {title:'确认定位',text:'拨轮选中「确认定位」时会自动显示定位提示，地图仍可拖动。点击确认当前坐标后才提交；点击图钉可恢复照片。',region:'pin'},
- {title:'查看结果',text:'地图展示你的猜测与真实地点；可以复查证据。完成后返回主页。',region:'result'}
+ {title:'查看结果',text:'地图先显示猜测与真实地点、两点距离，再在同页展示证据与得分。本教程点击「完成教程」返回首页。正式游戏五题满分5000，完成整轮自动匿名排名；右侧拨轮进入下一题。',region:'result'}
 ]
 const guideCurrent=computed(()=>guides[step.value])
 const tutorialTool=computed<Tool|null>(()=>step.value===2?'inspect':step.value===3?'match':step.value===4?'terrain':null)
