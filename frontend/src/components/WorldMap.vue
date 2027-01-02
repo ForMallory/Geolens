@@ -51,7 +51,7 @@ const mapResult=computed(()=>locating.value?space.locationResult:space.score)
 let locateCamera:{center:LngLatLike;zoom:number;bearing:number;pitch:number}|null=null
 const props={
  get position(){return mapResult.value?.player_position},
- get actual(){return mapResult.value?.true_position},
+ get actual(){return locating.value&&space.locationResult?.inside?space.locationResult.capital_position:mapResult.value?.true_position},
  locked:true
 }
 const lngLat=(p:Position):LngLatLike=>[p.longitude,p.latitude]
@@ -105,7 +105,9 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
    layers.push({id:'country-labels',type:'symbol',source:'country_labels',filter:['all',['==',['get','level'],'country'],['has','code'],['has','name'],['!', ['in',['get','code'],['literal',['HKG','MAC','TWN','HK','MO','TW']]]]],layout:{visibility:'none','text-field':['get','name'],'text-font':['Noto Sans Regular','sans-serif'],'text-size':['interpolate',['linear'],['zoom'],1,12,7,16],'text-allow-overlap':false,'text-ignore-placement':false,'symbol-sort-key':['coalesce',['get','rank'],100],'text-padding':3},paint:{'text-color':'#fff','text-halo-color':'#10202b','text-halo-width':1.4}})
   }
  }
- layers.push({id:'result-line',type:'line',source:'result',paint:{'line-color':'#ffca72','line-width':2.5,'line-dasharray':[2,2]}})
+ layers.push({id:'locate-country-fill',type:'fill',source:'result',filter:['==',['get','kind'],'territory'],paint:{'fill-color':['match',['get','verdict'],'inside','#56bd80','#e8a452'],'fill-opacity':.10}})
+ layers.push({id:'locate-country-outline',type:'line',source:'result',filter:['==',['get','kind'],'territory'],paint:{'line-color':['match',['get','verdict'],'inside','#72e9a3','#ffd08c'],'line-width':2,'line-opacity':.92}})
+ layers.push({id:'result-line',type:'line',source:'result',filter:['!=',['get','kind'],'territory'],paint:{'line-color':'#ffca72','line-width':2.5,'line-dasharray':[2,2]}})
  return {version:8,projection:{type:['interpolate',['linear'],['zoom'],2.35,'vertical-perspective',4.2,'mercator']},...(s.vectorLayers&&c.glyphs?{glyphs:c.glyphs}:{}),sources:mapSources,layers}
 }
 const overlayIds=['borders','admin1','country-labels','administrative']
@@ -140,14 +142,16 @@ function setCountryLabelFilter(){
  if(locating.value)base.push(['in',['get','code'],['literal',countryMapCodes]])
  map.setFilter('country-labels',base)
 }
-function markerElement(which:'guess'|'actual'){const el=document.createElement('div');el.className='geo-marker '+which;el.setAttribute('aria-label',which==='guess'?'玩家位置':'真实位置');const inner=document.createElement('span');inner.className='marker-center';el.append(inner);const label=document.createElement('span');label.className='result-marker-label';label.textContent=which==='guess'?'你的定位':'真实地点';el.append(label);return el}
+function markerElement(which:'guess'|'actual'){const el=document.createElement('div');el.className='geo-marker '+which;el.setAttribute('aria-label',which==='guess'?'玩家位置':'真实位置');const inner=document.createElement('span');inner.className='marker-center';el.append(inner);const label=document.createElement('span');label.className='result-marker-label';label.textContent=which==='guess'?'你的定位':locating.value?(space.locationResult?.inside?'首都参考':'最近国界'):'真实地点';el.append(label);return el}
 function markers(){
  if(!map||!space.ready)return
  marker?.remove();trueMarker?.remove();marker=undefined;trueMarker=undefined
  if(props.position)marker=new maplibregl.Marker({element:markerElement('guess'),anchor:'center',draggable:!props.locked}).setLngLat(lngLat(props.position)).addTo(map)
  if(props.actual)trueMarker=new maplibregl.Marker({element:markerElement('actual'),anchor:'center'}).setLngLat(lngLat(props.actual)).addTo(map)
  const features:any[]=[]
- if(props.position&&props.actual){const a=props.position,b=props.actual;const dx=b.longitude-a.longitude;if(Math.abs(dx)>180){const east=dx<0;const bl=b.longitude+(east?360:-360);const cross=east?180:-180;const t=(cross-a.longitude)/(bl-a.longitude),y=a.latitude+(b.latitude-a.latitude)*t;features.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:[[[a.longitude,a.latitude],[cross,y]],[[east?-180:180,y],[b.longitude,b.latitude]]]}})}else{features.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[a.longitude,a.latitude],[b.longitude,b.latitude]]}})}}
+ const lr=locating.value?space.locationResult:null
+ if(lr)features.push({type:'Feature',properties:{kind:'territory',verdict:lr.inside?'inside':'outside'},geometry:lr.boundary})
+ if(props.position&&props.actual&&!lr?.inside){const a=props.position,b=props.actual;const dx=b.longitude-a.longitude;if(Math.abs(dx)>180){const east=dx<0;const bl=b.longitude+(east?360:-360);const cross=east?180:-180;const t=(cross-a.longitude)/(bl-a.longitude),y=a.latitude+(b.latitude-a.latitude)*t;features.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:[[[a.longitude,a.latitude],[cross,y]],[[east?-180:180,y],[b.longitude,b.latitude]]]}})}else{features.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[a.longitude,a.latitude],[b.longitude,b.latitude]]}})}}
  ;(map.getSource('result') as maplibregl.GeoJSONSource)?.setData({type:'FeatureCollection',features})
 }
 watch([mode,offline,networkReady,layerError,climateReady,overviewReady,climateError],applyLayers)
@@ -181,11 +185,21 @@ function fitResult(){
 }
 watch(mapResult,()=>{
  if(!space.ready||!map)return
- markers()
- if(props.position&&props.actual){
-  if(locating.value){locateCamera={center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()};selectMode('administrative')}
+ if(locating.value&&space.locationResult){
+  // A projection change resets MapLibre's worker tile state. Wait for the
+  // camera/projection to settle before adding sources, then draw the result.
+  const expected=space.locationResult
+  locateCamera={center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()}
   fitResult()
+  map.once('idle',()=>{
+   if(!map||!locating.value||space.locationResult!==expected)return
+   selectMode('administrative')
+   map.once('idle',()=>{if(map&&locating.value&&space.locationResult===expected)markers()})
+  })
+  return
  }
+ markers()
+ if(props.position&&props.actual)fitResult()
  else{
   map.stop();map.setProjection({type:['interpolate',['linear'],['zoom'],2.35,'vertical-perspective',4.2,'mercator']})
   map.setMinZoom(minimum());map.easeTo({padding:0,duration:0});
@@ -287,7 +301,7 @@ const credit=computed(()=>{
 })
 </script>
 <template>
- <div class="earth" ref="mapEl" :aria-label="space.center?'地图中心 ' + space.center.latitude.toFixed(4) + '°, ' + space.center.longitude.toFixed(4) + '°；拖动地图，滚轮缩放':'拖动地图，滚轮缩放'" :data-latitude="space.center?.latitude" :data-longitude="space.center?.longitude" :data-zoom="camera.zoom" :data-bearing="camera.bearing" :data-pitch="camera.pitch" :data-satellite-online="networkReady&&!offline" :data-overlay-ready="overlayReady" :data-map-mode="mode" :data-climate-ready="climateDisplayed" :data-climate-detail="climateDetailed" :class="{'map-locked':!mapAllowed}" :inert="!mapAllowed"></div>
+ <div class="earth" ref="mapEl" :aria-label="space.center?'地图中心 ' + space.center.latitude.toFixed(4) + '°, ' + space.center.longitude.toFixed(4) + '°；拖动地图，滚轮缩放':'拖动地图，滚轮缩放'" :data-latitude="space.center?.latitude" :data-longitude="space.center?.longitude" :data-zoom="camera.zoom" :data-bearing="camera.bearing" :data-pitch="camera.pitch" :data-satellite-online="networkReady&&!offline" :data-overlay-ready="overlayReady" :data-map-mode="mode" :data-locate-verdict="locating&&space.locationResult?(space.locationResult.inside?'inside':'outside'):undefined" :data-climate-ready="climateDisplayed" :data-climate-detail="climateDetailed" :class="{'map-locked':!mapAllowed}" :inert="!mapAllowed"></div>
  <div v-if="gameMapRoute(route.path)" class="layers map-layer-toggle">
   <button class="glass disc map-mode-cycle" aria-label="切换地图图层" :title="modeLabel+' · 点击切换下一种地图'" :aria-description="'当前 '+modeLabel+'，点击切换下一种地图'" :disabled="!space.ready||!layerAllowed" @click="cycleMode"><Layers/><span class="mode-index">{{modeNumber}}</span></button>
  </div>

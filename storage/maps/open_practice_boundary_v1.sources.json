@@ -1,0 +1,56 @@
+{
+  "source": "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries_chn.zip",
+  "source_sha256": "16e7589083527d01208b9f645fc8643c767170258e9d13b59d37bc5a1f6a8758",
+  "license": "https://www.naturalearthdata.com/about/terms-of-use/",
+  "status": "public_domain_educational_not_reviewed",
+  "country_count": 195,
+  "precision_decimal_degrees": 5,
+  "outputs": {
+    "open_practice_boundary_v1_00.geojson.gz": {
+      "count": 28,
+      "bytes": 358652,
+      "sha256": "bdf8a02aa3bc75135cd81f6734ff01c1ae62d9e3914d026dcbe902ad34e0e99f"
+    },
+    "open_practice_boundary_v1_01.geojson.gz": {
+      "count": 1,
+      "bytes": 489257,
+      "sha256": "5effcce9a1eefdbf9dfef1d77f584726d9ef4dfbce011bf934c49fa31457cdc0"
+    },
+    "open_practice_boundary_v1_02.geojson.gz": {
+      "count": 24,
+      "bytes": 453071,
+      "sha256": "8cbb553ab49fe8e25f4faeb9bd43ff78872116bdf589e69395554a22b88cff08"
+    },
+    "open_practice_boundary_v1_03.geojson.gz": {
+      "count": 25,
+      "bytes": 441477,
+      "sha256": "51e139de232271b56637f61c64e801be3c046bcd4ac8e51c1c2185e46857b491"
+    },
+    "open_practice_boundary_v1_04.geojson.gz": {
+      "count": 44,
+      "bytes": 434488,
+      "sha256": "770090060109808ad879808ff5cf369c26ae4dba8c6b9c42a40082eb4b9ad313"
+    },
+    "open_practice_boundary_v1_05.geojson.gz": {
+      "count": 24,
+      "bytes": 455248,
+      "sha256": "d00004234a11ba37a8fb6703be5e58cb4655898fe7c23e49130199e1fd734106"
+    },
+    "open_practice_boundary_v1_06.geojson.gz": {
+      "count": 26,
+      "bytes": 456219,
+      "sha256": "8cd1304adcb0d12862dd786df3bf57c5d2a62cbcb567bab0bd23fbca4ac58671"
+    },
+    "open_practice_boundary_v1_07.geojson.gz": {
+      "count": 22,
+      "bytes": 457983,
+      "sha256": "1175386c019b1d1b868849dbb8d334773c20a0f06cf88cb49803927b9efbdc0c"
+    },
+    "open_practice_boundary_v1_08.geojson.gz": {
+      "count": 1,
+      "bytes": 5716,
+      "sha256": "974b3a139bf5505545b0fd3614192406b748886aaf9c37f9a452a88283a5b9c1"
+    }
+  },
+  "note": "Same China POV country polygons underlying the existing teaching map; not official legal boundaries. Source rings and islands retained, Hong Kong and Macao mapped to China; Palestine source PSX to PS. Non-question dependencies excluded."
+}

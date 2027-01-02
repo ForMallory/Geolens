@@ -85,6 +85,32 @@ class MapSourceTests(unittest.TestCase):
                     if field=="country_labels":
                         self.assertTrue(all(x["properties"]["level"]=="country" for x in data["features"]))
                         self.assertFalse(any(x["properties"]["code"] in ("HKG","MAC","TWN") for x in data["features"]))
+    def test_practice_boundaries_are_public_and_exact_whitelist(self):
+        source=PROJECT_ROOT/"storage/maps"
+        meta=json.loads((source/"open_practice_boundary_v1.sources.json").read_text())
+        index=json.loads((PROJECT_ROOT/"frontend/src/data/practiceBoundaryIndex.json").read_text())
+        questions=json.loads((PROJECT_ROOT/"frontend/src/data/capitalQuestions.json").read_text())
+        self.assertEqual(set(index),{q["id"] for q in questions})
+        self.assertEqual(len(index),195)
+        with TemporaryDirectory() as directory:
+            storage=Path(directory);(storage/"maps").mkdir()
+            with TestClient(create_app(Settings(storage=storage,rate_limit=0))) as client:
+                seen=set()
+                for name,info in meta["outputs"].items():
+                    raw=(source/name).read_bytes()
+                    self.assertEqual(hashlib.sha256(raw).hexdigest(),info["sha256"])
+                    response=client.get("/api/v1/maps/assets/"+name)
+                    self.assertEqual(response.status_code,200)
+                    self.assertEqual(response.headers["content-encoding"],"gzip")
+                    self.assertEqual(response.headers["cache-control"],"public, max-age=86400")
+                    for f in response.json()["features"]:
+                        code=f["properties"]["id"]
+                        self.assertNotIn(code,seen)
+                        seen.add(code);self.assertEqual(index[code],name)
+                        self.assertEqual(f["geometry"]["type"],"MultiPolygon")
+                self.assertEqual(seen,set(index))
+                self.assertEqual(client.get("/api/v1/maps/assets/open_practice_boundary_v1_99.geojson.gz").status_code,404)
+
     def test_local_preview_not_served_by_default(self):
         source=PROJECT_ROOT/"storage/maps/config.json"
         with TemporaryDirectory() as directory:

@@ -30,7 +30,7 @@ GeoLens 是一个可本地运行的地理推理游戏。玩家观察真实照片
 | **首页排行榜入口** | **移动端排行榜** |
 | ![首页匿名排行榜](docs/screenshots/v3-polish/06-lobby-ranked.jpg) | ![移动端匿名排行榜](docs/screenshots/v3-polish/07-mobile-board.jpg) |
 
-[环球寻踪运行截图](docs/screenshots/locate/) · [30类气候与新版教程运行截图](docs/screenshots/climate-detail/) · [全部真实 V3 运行截图](docs/screenshots/v3/) · [V3 真实题库与浏览器验收](docs/v3/ACCEPTANCE.md) · [五题对局与界面验收](docs/v3/PLAY_POLISH.md)
+[环球寻踪国界判定运行截图](docs/screenshots/locate-boundary/) · [30类气候与新版教程运行截图](docs/screenshots/climate-detail/) · [全部真实 V3 运行截图](docs/screenshots/v3/) · [V3 真实题库与浏览器验收](docs/v3/ACCEPTANCE.md) · [五题对局与界面验收](docs/v3/PLAY_POLISH.md)
 
 - **点击推理**：选择 SAM2.1 实例候选或 SegFormer 语义补充区域，显示识别类别、简洁地理提示和真实计算参数。
 - **特征匹配**：查看独立参考全图与实际匹配裁剪区域及相似度；仅在几何验证通过时展示实际对应点，不绘制虚假连线。
@@ -61,7 +61,7 @@ python start.py
 
 ## 环球寻踪
 
-首页右侧拨轮新增独立国家定位小游戏。完整收录按外交部国家名录整理的 195 个国家条目（193 个联合国会员国及两观察员国），以公开首都或行政中心的城市坐标为目标。猜测时仅展示卫星图，确认后叠加行政区划、显示两点连线和误差距离；可无限重玩，不计分、不进排行榜，也不需要 AI 模型。详见 [题库来源与规则](docs/CAPITAL_PRACTICE.md)。
+首页右侧拨轮新增独立国家定位小游戏。完整收录按外交部国家名录整理的 195 个国家条目（193 个联合国会员国及两观察员国），以公开首都或行政中心的城市坐标为目标。猜测时仅展示卫星图；定位在目标国境内即准确（0 km），境外显示最近边界连线及误差距离，确认后叠加行政区划；可无限重玩，不计分、不进排行榜，也不需要 AI 模型。详见 [题库来源与规则](docs/CAPITAL_PRACTICE.md)。
 
 ## 技术栈
 

@@ -133,9 +133,11 @@ def maps_config(request: Request):
 
 @router.get("/maps/assets/{name}",tags=["Maps"])
 def map_asset(name: str, request: Request):
-    if name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson","open_world_borders.geojson.gz","open_admin1.geojson.gz","open_country_labels.geojson","climate_kg_1991_2020_v1.png","climate_kg_1991_2020_v2.geojson.gz","climate_kg_1991_2020_v2_overview.png"}:
+    import re
+    practice_asset=bool(re.fullmatch(r"open_practice_boundary_v1_[0-9]{2}\.geojson\.gz",name))
+    if not practice_asset and name not in {"world.geojson","roads.geojson","terrain.png","satellite_fallback.jpg","admin1.geojson","country_labels.geojson","dev_world_borders.geojson.gz","dev_admin1.geojson.gz","dev_country_labels.geojson","open_world_borders.geojson.gz","open_admin1.geojson.gz","open_country_labels.geojson","climate_kg_1991_2020_v1.png","climate_kg_1991_2020_v2.geojson.gz","climate_kg_1991_2020_v2_overview.png"}:
         fail(404,"asset_not_found","地图资源不存在。")
-    maps=(PROJECT_ROOT/"storage/maps" if name in {"climate_kg_1991_2020_v1.png","climate_kg_1991_2020_v2.geojson.gz","climate_kg_1991_2020_v2_overview.png"} else request.app.state.settings.maps_dir).resolve()
+    maps=(PROJECT_ROOT/"storage/maps" if practice_asset or name in {"climate_kg_1991_2020_v1.png","climate_kg_1991_2020_v2.geojson.gz","climate_kg_1991_2020_v2_overview.png"} else request.app.state.settings.maps_dir).resolve()
     p=(maps/name).resolve()
     if not p.is_relative_to(maps) or not p.is_file():
         fail(404,"asset_not_found","地图资源不存在。")
