@@ -24,6 +24,10 @@ class TileCacheTests(TestCase):
         self.assertFalse(valid_tile("img",3,6,3))
         self.assertFalse(valid_tile("cia",3,8,3))
         self.assertFalse(valid_tile("cia",15,1,1))
+        self.assertTrue(valid_tile("ibo",8,1,1))
+        self.assertFalse(valid_tile("ibo",9,1,1))
+        self.assertTrue(valid_tile("cia",6,1,1))
+        self.assertFalse(valid_tile("cia",7,1,1))
 
     def test_cache_is_shared_persistent_and_does_not_store_uncacheable(self):
         with TemporaryDirectory() as directory:
@@ -82,6 +86,9 @@ class TileCacheTests(TestCase):
                     self.assertEqual(first.content,second.content)
                     self.assertEqual(fetch.call_count,1)
                     self.assertEqual(c.get("/api/v1/maps/tdt-tiles/img/3/6/3.png").status_code,404)
+                    self.assertEqual(c.get("/api/v1/maps/tdt-tiles/ibo/9/1/1.png").status_code,404)
+                    self.assertEqual(c.get("/api/v1/maps/tdt-tiles/cia/7/1/1.png").status_code,404)
+                    self.assertEqual(fetch.call_count,1)
                 with patch.dict("os.environ",{"GEOLENS_TIANDITU_SERVER_CACHE":"0"}):
                     self.assertEqual(c.get(path).status_code,404)
                     self.assertEqual(c.get("/api/v1/maps/config").json()["status"],"official_configured")

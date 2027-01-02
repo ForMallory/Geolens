@@ -26,7 +26,8 @@ from .official_maps import review_number
 
 MAX_TILE_BYTES = 1024 * 1024
 MAX_TTL = 432000
-MAX_ZOOM = 14
+MAX_BOUNDARY_ZOOM = 8
+MAX_LABEL_ZOOM = 6
 CACHE_BYTES = 256 * 1024 * 1024
 MAX_DAILY_MISSES = 9000
 MAX_MINUTE_MISSES = 120
@@ -43,7 +44,7 @@ def server_cache_config():
 
 
 def valid_tile(layer, z, x, y):
-    return layer in {"ibo", "cia"} and 0 <= z <= MAX_ZOOM and 0 <= x < (1 << z) and 0 <= y < (1 << z)
+    return layer in {"ibo", "cia"} and 0 <= z <= (MAX_BOUNDARY_ZOOM if layer=="ibo" else MAX_LABEL_ZOOM) and 0 <= x < (1 << z) and 0 <= y < (1 << z)
 
 
 def ttl(headers):

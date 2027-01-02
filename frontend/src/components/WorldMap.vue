@@ -8,7 +8,7 @@ import {request,assetUrl} from '../api/client'
 import type {MapConfig,Position} from '../types'
 import {space,setCenterReader,setResultFitter} from '../space'
 import {resultBounds,resultPadding} from '../composables/resultMap'
-import {resolveMapSources,MAX_MAP_ZOOM,mapCacheOptions} from '../composables/mapSources'
+import {resolveMapSources,MAX_MAP_ZOOM,mapCacheOptions,officialOverlayVisibility} from '../composables/mapSources'
 import {countryMapCodes} from '../composables/capitalPractice'
 import {MAP_MODES,mapVisibility,gameMapRoute,nextMapMode,type MapMode} from '../composables/mapModes'
 
@@ -43,6 +43,9 @@ const providerOptions={
 }
 const sources=computed(()=>config.value?resolveMapSources(config.value,providerOptions):null)
 const administrativeAvailable=computed(()=>!!sources.value?.overlayAvailable)
+const officialVisible=computed(()=>officialOverlayVisibility(camera.value.zoom))
+const adminZoomLimited=computed(()=>!!sources.value?.officialRaster&&!officialVisible.value.boundary)
+const labelZoomLimited=computed(()=>!!sources.value?.officialRaster&&!officialVisible.value.labels)
 const mapAllowed=computed(()=>route.path!=='/tutorial'||space.tutorialAllowMap)
 const layerAllowed=computed(()=>route.path!=='/tutorial'||space.tutorialAllowLayer)
 let map:GLMap|undefined,marker:maplibregl.Marker|undefined,trueMarker:maplibregl.Marker|undefined,observer:ResizeObserver|undefined
@@ -93,10 +96,10 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
  layers.push({id:'satellite',type:'raster',source:'satellite',layout:{visibility:'none'},paint:{'raster-fade-duration':220}})
  if(includeOverlay&&s.overlayRaster){
   mapSources.administrative={type:'raster',tiles:[s.overlayRaster],tileSize:256,maxzoom:s.overlayMaxZoom}
-  layers.push({id:'administrative',source:'administrative',type:'raster',layout:{visibility:'none'}})
+  layers.push({id:'administrative',source:'administrative',type:'raster',...(s.officialRaster?{maxzoom:s.overlayMaxZoom}:{}),layout:{visibility:'none'}})
   if(s.overlayLabelsRaster){
-   mapSources['official-labels']={type:'raster',tiles:[s.overlayLabelsRaster],tileSize:256,maxzoom:s.overlayMaxZoom}
-   layers.push({id:'official-labels',source:'official-labels',type:'raster',layout:{visibility:'none'}})
+   mapSources['official-labels']={type:'raster',tiles:[s.overlayLabelsRaster],tileSize:256,maxzoom:s.overlayLabelMaxZoom}
+   layers.push({id:'official-labels',source:'official-labels',type:'raster',maxzoom:s.overlayLabelMaxZoom,layout:{visibility:'none'}})
   }
  }else if(includeOverlay&&s.overlayAvailable&&c.layers.boundary){
   mapSources.boundary={type:'geojson',data:assetUrl(c.layers.boundary)}
@@ -125,16 +128,16 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
 const overlayIds=['borders','admin1','country-labels','administrative','official-labels','maritime','published-maritime-baseline','island-labels']
 function visibility(id:string,visible:boolean){if(map?.getLayer(id))map.setLayoutProperty(id,'visibility',visible?'visible':'none')}
 function checkOverlayReady(){
- if(!map||!overlay.value||layerError.value){overlayReady.value=false;labelsReady.value=false;return}
+ if(!map||!overlay.value||layerError.value||adminZoomLimited.value){overlayReady.value=false;labelsReady.value=false;return}
  const ids=['boundary','admin1','country_labels','administrative','maritime','island_labels'].filter(id=>map?.getSource(id))
  overlayReady.value=ids.length>0&&ids.every(id=>map?.isSourceLoaded(id))
- labelsReady.value=!!map.getSource('official-labels')&&!labelError.value&&map.isSourceLoaded('official-labels')
+ labelsReady.value=!!map.getSource('official-labels')&&!labelError.value&&!labelZoomLimited.value&&map.isSourceLoaded('official-labels')
 }
 function applyLayers(){
  if(!map||!space.ready)return
  const v=mapVisibility(mode.value,networkReady.value&&!offline.value,climateDisplayed.value,layerError.value)
  visibility('fallback',v.fallback);visibility('satellite',v.satellite)
- for(const id of overlayIds)visibility(id,v.admin&&(id!=='official-labels'||!labelError.value))
+ for(const id of overlayIds)visibility(id,v.admin&&!adminZoomLimited.value&&(id!=='official-labels'||(!labelError.value&&!labelZoomLimited.value)))
  // The climate layer is vector geometry, not raster pixels; ocean tint
  // belongs to this independent base map, and the result line stays above it.
  visibility('climate-overview',mode.value==='climate'&&!climateDetailed.value&&!climateError.value)
@@ -167,7 +170,7 @@ function markers(){
  if(props.position&&props.actual&&!lr?.inside){const a=props.position,b=props.actual;const dx=b.longitude-a.longitude;if(Math.abs(dx)>180){const east=dx<0;const bl=b.longitude+(east?360:-360);const cross=east?180:-180;const t=(cross-a.longitude)/(bl-a.longitude),y=a.latitude+(b.latitude-a.latitude)*t;features.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:[[[a.longitude,a.latitude],[cross,y]],[[east?-180:180,y],[b.longitude,b.latitude]]]}})}else{features.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[a.longitude,a.latitude],[b.longitude,b.latitude]]}})}}
  ;(map.getSource('result') as maplibregl.GeoJSONSource)?.setData({type:'FeatureCollection',features})
 }
-watch([mode,offline,networkReady,layerError,labelError,climateReady,overviewReady,climateError],applyLayers)
+watch([mode,offline,networkReady,layerError,labelError,climateReady,overviewReady,climateError,adminZoomLimited,labelZoomLimited],applyLayers)
 watch(()=>camera.value.zoom>=3,()=>{applyLayers();sampleClimate()})
 watch(mapAllowed,gate)
 async function probe(){
@@ -323,8 +326,11 @@ const credit=computed(()=>{
  if(s.imageryInvalid)parts.push('影像配置不满足10m和署名要求')
  if(tileIssue.value&&networkReady.value)parts.push('部分图块不可用，缺图处显示NASA离线底图')
  if(overlay.value){
-  parts.push(layerError.value?'行政叠加加载失败，未使用备用国界':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
-  if(s.overlayLabelsRaster&&!layerError.value)parts.push(labelError.value?'官方地名注记加载失败':labelsReady.value?'官方地名注记':'地名注记正在载入')
+  if(adminZoomLimited.value)parts.push('城市级视图仅显示卫星图 · 缩小地图恢复官方境界及注记')
+  else {
+   parts.push(layerError.value?'行政叠加加载失败，未使用备用国界':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
+   if(s.overlayLabelsRaster&&!layerError.value)parts.push(labelZoomLimited.value?'地名注记仅在较大范围显示':labelError.value?'官方地名注记加载失败':labelsReady.value?'官方地名注记':'地名注记正在载入')
+  }
  }
  if(config.value?.map_profile==='official'&&!administrativeAvailable.value)parts.push('官方行政区图层暂未配置')
  if(s.overlayInvalid)parts.push('行政图层授权/署名配置不完整')
@@ -370,7 +376,7 @@ const credit=computed(()=>{
    <div class="climate-groups" aria-label="全部气候分类" role="group"><div v-for="group in climateGroups" :key="group.id" class="climate-group"><b>{{group.id}} {{group.label}}</b><span class="climate-swatches"><button v-for="entry in group.classes" :key="entry.code" :aria-label="entry.code+' '+entry.label" :title="entry.code+' · '+entry.label" :aria-pressed="legendFocus===entry.code" @mouseenter="legendFocus=entry.code" @mouseleave="legendFocus=''" @focus="legendFocus=entry.code" @blur="legendFocus=''" @click.stop="legendFocus=entry.code"><i :style="{background:entry.color}"/>{{entry.code}}</button></span></div></div>
   </div>
   <a v-if="climateDisplayed" :href="config?.climate_source_url??'https://www.gloh2o.org/koppen/'" target="_blank" rel="noopener noreferrer">气候数据来源</a><span v-if="climateDisplayed"> · </span>
-  <span v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · </span>{{credit}}<template v-if="overlay&&sources?.overlayLabelsRaster&&!layerError"> · <a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener noreferrer">天地图官网</a></template>
+  <span v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · </span>{{credit}}<template v-if="overlay&&sources?.overlayLabelsRaster&&!layerError&&!adminZoomLimited"> · <a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener noreferrer">天地图官网</a></template>
  </small>
 </template>
 <style scoped>

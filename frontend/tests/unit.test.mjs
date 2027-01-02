@@ -140,3 +140,16 @@ test('official shared cache uses only fixed same-origin original tile routes',as
  assert.equal(resolveMapSources({...c,layers:{...c.layers,administrative_raster:'https://evil.test'+boundary}},{}).overlayAvailable,false)
  assert.equal(resolveMapSources({...c,layers:{...c.layers,administrative_raster:'/'+boundary}},{}).overlayAvailable,false)
 })
+
+test('official overlay limits tile requests independently of high-resolution satellite camera',async()=>{
+ const {officialOverlayVisibility,MAX_MAP_ZOOM,resolveMapSources}=await import('../src/composables/mapSources.ts')
+ assert.deepEqual(officialOverlayVisibility(5),{boundary:true,labels:true})
+ assert.deepEqual(officialOverlayVisibility(6),{boundary:true,labels:false})
+ assert.deepEqual(officialOverlayVisibility(8),{boundary:false,labels:false})
+ assert.equal(MAX_MAP_ZOOM,13)
+ const c={status:'official_cached_configured',map_profile:'official',map_review_number:'fixture',layers:{administrative_raster:'/api/v1/maps/tdt-tiles/ibo/{z}/{x}/{y}.png',administrative_labels_raster:'/api/v1/maps/tdt-tiles/cia/{z}/{x}/{y}.png'}}
+ const r=resolveMapSources(c,{})
+ assert.equal(r.overlayMaxZoom,8)
+ assert.equal(r.overlayLabelMaxZoom,6)
+ assert.equal(r.imageryMaxZoom,14)
+})
