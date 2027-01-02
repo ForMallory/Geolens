@@ -74,7 +74,7 @@ $env:GEOLENS_CNMAPS_PREVIEW_DIR = (Resolve-Path 'storage/maps/cnmaps_preview').P
 python start.py --build
 ```
 
-详见 [本机国界配置](docs/CNMAPS_LOCAL_PREVIEW.md)。公开服务器使用独立正式地图配置，未配置授权图层时禁用行政叠加及环球寻踪；不要将本机候选图层当作正式审定地图。[服务器部署指南](docs/DEPLOYMENT.md) · [正式地图配置](docs/OFFICIAL_MAP_DEPLOYMENT.md)
+详见 [本机国界配置](docs/CNMAPS_LOCAL_PREVIEW.md)。公开服务器默认使用独立正式地图配置；经部署者确认使用许可和适用审核后，可显式启用 cnmaps-data 社区矢量参考模式（不使用天地图审图号、无瓦片 API 请求）；未配置可用图层时禁用行政叠加及环球寻踪。不要将社区图层当作正式审定地图。[服务器部署指南](docs/DEPLOYMENT.md) · [正式地图配置](docs/OFFICIAL_MAP_DEPLOYMENT.md)
 
 ## 游戏玩法
 

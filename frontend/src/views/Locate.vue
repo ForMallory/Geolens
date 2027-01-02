@@ -20,8 +20,8 @@ async function activate(id:string){
  if(id==='again'&&result.value){space.locationResult=null;question.value=deck.next();result.value=null;focus.value='confirm';error.value='';return}
  if(id!=='confirm'||result.value||!space.ready||busy.value||space.practiceMode==='unavailable')return
  const guess=space.readCenter?.();if(!guess)return
- const q=question.value,filename=space.practiceMode==='cnmaps_preview'?q.id+'.geojson.gz':space.practiceMode==='official'?q.id:countryBoundaryIndex[q.id]
- const endpoint=space.practiceMode==='cnmaps_preview'?'/api/v1/maps/cnmaps-preview/'+filename:space.practiceMode==='official'?'/api/v1/maps/official-practice/'+q.id:'/api/v1/maps/assets/'+filename
+ const q=question.value,filename=['cnmaps_preview','cnmaps_operator'].includes(space.practiceMode)?q.id+'.geojson.gz':space.practiceMode==='official'?q.id:countryBoundaryIndex[q.id]
+ const endpoint=space.practiceMode==='cnmaps_operator'?'/api/v1/maps/cnmaps-operator/'+filename:space.practiceMode==='cnmaps_preview'?'/api/v1/maps/cnmaps-preview/'+filename:space.practiceMode==='official'?'/api/v1/maps/official-practice/'+q.id:'/api/v1/maps/assets/'+filename
  busy.value=true;error.value=''
  try{
   if(!filename)throw Error('题库缺少国界数据')
@@ -48,6 +48,7 @@ onBeforeUnmount(()=>{abort.abort();space.locationResult=null})
   <section class="locate-question" aria-live="polite">
    <div class="locate-kicker">环球寻踪 <span>·</span> 自由探索</div>
    <p v-if="space.practiceMode==='cnmaps_preview'" class="locate-note">国界候选图层，仅本机测试；未审图，不作为正式疆界认定。</p>
+   <p v-if="space.practiceMode==='cnmaps_operator'" class="locate-note">使用 cnmaps-data 社区矢量参考，结果仅依据源数据，不作权威疆界认定。</p>
    <p v-if="space.practiceMode==='unavailable'" class="locate-error">正式国界数据未启用，暂不进行国家边界判定。</p>
    <p v-else-if="result" class="locate-verdict" :class="{correct:result.inside}">{{result.inside?'✓ 定位准确 · 已在境内':'未命中 · 图钉在境外'}}</p><p v-else>请在地球上定位</p>
    <h1 v-if="space.practiceMode!=='unavailable'">{{question.country}}</h1>

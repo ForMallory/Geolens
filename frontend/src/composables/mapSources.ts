@@ -36,6 +36,7 @@ export function resolveMapSources(c:MapConfig,options:SourceOptions){
  const official=!publicProfile&&validURL(options.overlay)&&!!options.overlayCredit
  const approvedLocalVectors=publicProfile&&c.status==='official_vectors_configured'&&!!c.map_review_number&&['boundary','admin1','country_labels','maritime','island_labels'].every(name=>{const value=c.layers[name as keyof MapConfig['layers']];return typeof value==='string'&&value.endsWith('/api/v1/maps/official-overlay/'+name)})
  const cnmapsPreview=!publicProfile&&c.status==='cnmaps_local_preview'&&['boundary','country_labels','maritime'].every(name=>{const value=c.layers[name as keyof MapConfig['layers']];return typeof value==='string'&&value.endsWith('/api/v1/maps/cnmaps-preview/'+name+'.geojson.gz')})
+ const operatorVectors=publicProfile&&c.status==='operator_vectors_configured'&&['boundary','country_labels','maritime'].every(name=>{const value=c.layers[name as keyof MapConfig['layers']];return typeof value==='string'&&value.endsWith('/api/v1/maps/cnmaps-operator/'+name+'.geojson.gz')})
  const approvedVectors=!publicProfile&&c.status==='authorized'&&!!c.layers.boundary&&!!c.layers.admin1&&!!c.layers.country_labels&&!!c.attribution
  const localVectors=!publicProfile&&['development_preview','public_domain_educational'].includes(c.status)&&!!c.layers.boundary&&!!c.layers.admin1&&!!c.layers.country_labels&&!!c.attribution
  return {
@@ -51,10 +52,10 @@ export function resolveMapSources(c:MapConfig,options:SourceOptions){
   overlayMaxZoom:officialRaster?MAX_OFFICIAL_BOUNDARY_TILE_ZOOM:zoom(options.overlayMaxZoom,MAX_SATELLITE_TILE_ZOOM),
   overlayLabelMaxZoom:MAX_OFFICIAL_LABEL_TILE_ZOOM,
   overlayLabelViewMaxZoom:MAX_OFFICIAL_LABEL_VIEW_ZOOM,
-  overlayCredit:officialRaster?'国家地理信息公共服务平台·天地图 · '+c.map_review_number:approvedLocalVectors?(c.attribution??'官方地理信息数据')+' · '+c.map_review_number:publicProfile?'官方行政区图层未配置':cnmapsPreview?(c.attribution??'cnmaps 本机候选图层'):official?options.overlayCredit!:(approvedVectors||localVectors)?c.attribution!:'Natural Earth · 国界开发占位（一级区划、国家名待授权接入）',
+  overlayCredit:officialRaster?'国家地理信息公共服务平台·天地图 · '+c.map_review_number:approvedLocalVectors?(c.attribution??'官方地理信息数据')+' · '+c.map_review_number:operatorVectors?(c.attribution??'cnmaps-data 社区矢量参考'):publicProfile?'官方行政区图层未配置':cnmapsPreview?(c.attribution??'cnmaps 本机候选图层'):official?options.overlayCredit!:(approvedVectors||localVectors)?c.attribution!:'Natural Earth · 国界开发占位（一级区划、国家名待授权接入）',
   overlayApproved:!!officialRaster||!!approvedLocalVectors||!!official||approvedVectors,
-  overlayAvailable:!!cnmapsPreview||!!officialRaster||!!approvedLocalVectors||!!official||approvedVectors||localVectors||(!publicProfile&&!!c.layers.boundary),
-  vectorLayers:!!cnmapsPreview||!!approvedLocalVectors||!!approvedVectors||!!localVectors,
+  overlayAvailable:!!operatorVectors||!!cnmapsPreview||!!officialRaster||!!approvedLocalVectors||!!official||approvedVectors||localVectors||(!publicProfile&&!!c.layers.boundary),
+  vectorLayers:!!operatorVectors||!!cnmapsPreview||!!approvedLocalVectors||!!approvedVectors||!!localVectors,
   overlayInvalid:!publicProfile&&!!options.overlay&&!official
  }
 }

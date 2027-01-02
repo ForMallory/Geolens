@@ -98,7 +98,7 @@ def session_asset(session_id: str,question_id: str,path: str,request: Request,cr
 def tutorial_asset(question_id: str,path: str,request: Request):
     return file_response(svc(request).tutorial_asset(question_id,path),False)
 
-from ..core.official_maps import local_map_request, tianditu_overlay, official_manifest, read_country_file, official_overlay_manifest, read_overlay_file, cnmaps_preview_manifest
+from ..core.official_maps import local_map_request, tianditu_overlay, official_manifest, read_country_file, official_overlay_manifest, read_overlay_file, cnmaps_preview_manifest, operator_cnmaps_manifest
 from ..core.tianditu_cache import server_cache_config, valid_tile, TileError
 
 @router.get("/maps/config",response_model=MapConfig,tags=["Maps"])
@@ -151,6 +151,7 @@ def maps_config(request: Request):
         # are exposed in public mode, even if a legacy config points at them.
         layers={k:v for k,v in layers.items() if k in {"terrain","satellite_fallback","climate","climate_overview"}}
         layers["satellite_fallback"]="/api/v1/maps/assets/satellite_fallback.jpg"
+        candidate=operator_cnmaps_manifest()
         cached=server_cache_config()
         configured=tianditu_overlay()
         value.update(map_profile="official",practice_boundary_mode="unavailable",status="official_pending",
@@ -159,7 +160,15 @@ def maps_config(request: Request):
         value.pop("sources",None)
         value.pop("glyphs",None)
         reviewed=official_overlay_manifest(request.app.state.settings.official_overlay_dir)
-        if reviewed:
+        if candidate:
+            value.pop("map_review_number",None)
+            value.pop("practice_review_number",None)
+            for name in ("boundary","country_labels","maritime"):
+                layers[name]="/api/v1/maps/cnmaps-operator/"+name+".geojson.gz"
+            value.update(status="operator_vectors_configured",practice_boundary_mode="cnmaps_operator",
+                         notice="部署者确认使用许可的社区矢量数据，仅供地理游戏参考，非天地图官方审图成果。",
+                         attribution="cnmaps-data 1.1.2 · 高德 / 世界银行派生 · 社区矢量参考（非天地图）"+(" · 黄岩岛：中国政府2024年公布领海基线（海上参考）" if candidate[1].get("published_maritime_reference") else ""))
+        elif reviewed:
             for name in reviewed["layers"]:
                 layers[name]="/api/v1/maps/official-overlay/"+name
             value.update(status="official_vectors_configured",notice="部署者配置的官方来源、经审核授权的本地行政图层。",
@@ -177,7 +186,7 @@ def maps_config(request: Request):
                 layers["administrative_labels_raster"]=labels[0]
             value.update(status="official_configured",notice="天地图原始全球境界与影像注记服务（按部署者提供的授权和审图号）。",
                          attribution="国家地理信息公共服务平台·天地图",map_review_number=review)
-        if cached or configured or reviewed:
+        if not candidate and (cached or configured or reviewed):
             manifest=official_manifest(request.app.state.settings.official_practice_dir)
             if manifest:
                 value.update(practice_boundary_mode="official",practice_review_number=manifest["review_number"])
@@ -188,7 +197,7 @@ def maps_config(request: Request):
 @router.get("/maps/tdt-tiles/{layer}/{z}/{x}/{y}.png",tags=["Maps"])
 def official_cached_tile(layer: str, z: int, x: int, y: int, request: Request):
     cached=server_cache_config()
-    if local_map_request(request) or not cached or not valid_tile(layer,z,x,y):
+    if local_map_request(request) or operator_cnmaps_manifest() or not cached or not valid_tile(layer,z,x,y):
         fail(404,"tile_unavailable","官方缓存瓦片不可用。")
     try:
         data,fresh_for,hit=request.app.state.tdt_cache.get(*cached,layer,z,x,y)
@@ -284,3 +293,23 @@ def cnmaps_preview_asset(name: str,request: Request):
     except (OSError,ValueError):
         fail(404,"asset_not_found","候选图层校验失败。")
     return FileResponse(path,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"private, no-store"})
+
+
+@router.get("/maps/cnmaps-operator/{name}",tags=["Maps"])
+def cnmaps_operator_asset(name: str,request: Request):
+    import hashlib
+    if local_map_request(request) or request.app.state.settings.map_profile!="official":
+        fail(404,"asset_not_found","社区矢量数据未启用。")
+    candidate=operator_cnmaps_manifest()
+    if not candidate or name not in candidate[1]["files"]:
+        fail(404,"asset_not_found","社区矢量数据未启用。")
+    directory,manifest=candidate
+    try:
+        path=(directory/name).resolve()
+        if not path.is_relative_to(directory) or path.stat().st_size>35_000_000:
+            raise ValueError("Invalid operator path")
+        if hashlib.sha256(path.read_bytes()).hexdigest()!=manifest["files"][name]:
+            raise ValueError("Invalid operator checksum")
+    except (OSError,ValueError):
+        fail(404,"asset_not_found","社区矢量数据校验失败。")
+    return FileResponse(path,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"public, max-age=86400"})

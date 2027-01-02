@@ -203,4 +203,29 @@ class MapSourceTests(unittest.TestCase):
                     self.assertEqual(c.get("/api/v1/maps/cnmaps-preview/CN.geojson.gz").status_code,404)
                     self.assertNotEqual(c.get("/api/v1/maps/config").json()["status"],"cnmaps_local_preview")
 
+    def test_cnmaps_operator_requires_explicit_authorization_and_no_official_review_claim(self):
+        from backend.app.core.official_maps import expected_country_ids
+        with TemporaryDirectory() as directory:
+            storage=Path(directory);source=storage/"candidate";source.mkdir()
+            raw=gzip.compress(b'{"type":"FeatureCollection","features":[]}')
+            names={x+".geojson.gz" for x in expected_country_ids()}|{"boundary.geojson.gz","country_labels.geojson.gz","maritime.geojson.gz"}
+            for name in names:(source/name).write_bytes(raw)
+            (source/"manifest.json").write_text(json.dumps({"source":"https://github.com/cnmetlab/cnmaps-data","profile":"unreviewed_local_preview","version":"1.1.2","coordinate_system":"EPSG:4326","country_count":195,"files":{n:hashlib.sha256(raw).hexdigest() for n in names}}))
+            env={"GEOLENS_CNMAPS_PREVIEW_DIR":str(source),"GEOLENS_CNMAPS_PUBLIC_AUTHORIZED":"0","GEOLENS_TIANDITU_SERVER_KEY":"fixture_server_key_123456","GEOLENS_TIANDITU_SERVER_CACHE":"1","GEOLENS_TIANDITU_REVIEW_NUMBER":"GS(2027)0号"}
+            with patch.dict("os.environ",env),TestClient(create_app(Settings(storage=storage,rate_limit=0,map_profile="official"))) as c:
+                path="/api/v1/maps/cnmaps-operator/CN.geojson.gz"
+                self.assertEqual(c.get(path).status_code,404)
+                with patch.dict("os.environ",{"GEOLENS_CNMAPS_PUBLIC_AUTHORIZED":"1"}):
+                    config=c.get("/api/v1/maps/config").json()
+                    self.assertEqual(config["status"],"operator_vectors_configured")
+                    self.assertEqual(config["practice_boundary_mode"],"cnmaps_operator")
+                    self.assertNotIn("map_review_number",config)
+                    self.assertNotIn("administrative_raster",config["layers"])
+                    self.assertEqual(c.get(path).status_code,200)
+                    self.assertEqual(c.get(config["layers"]["country_labels"]).headers["Cache-Control"],"public, max-age=86400")
+                    self.assertEqual(c.get("/api/v1/maps/cnmaps-preview/CN.geojson.gz").status_code,404)
+                    self.assertEqual(c.get("/api/v1/maps/tdt-tiles/ibo/3/1/1.png").status_code,404)
+                    (source/"CN.geojson.gz").write_bytes(b"altered")
+                    self.assertEqual(c.get(path).status_code,404)
+
 if __name__=="__main__":unittest.main()

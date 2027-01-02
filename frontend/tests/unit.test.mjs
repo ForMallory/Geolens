@@ -164,3 +164,17 @@ test('official administrative camera locks to country overview without affecting
  const tileCount=max=>(4**(max+1)-1)/3
  assert.equal(tileCount(MAX_OFFICIAL_BOUNDARY_TILE_ZOOM)+tileCount(MAX_OFFICIAL_LABEL_TILE_ZOOM),1706)
 })
+
+test('operator-declared cnmaps public vectors opt in without pretending official review or applying raster zoom cap',async()=>{
+ const {resolveMapSources,modeMaxZoom}=await import('../src/composables/mapSources.ts')
+ const layers=Object.fromEntries(['boundary','country_labels','maritime'].map(n=>[n,'/geolens/api/v1/maps/cnmaps-operator/'+n+'.geojson.gz']))
+ const c={map_profile:'official',status:'operator_vectors_configured',layers,attribution:'cnmaps-data reference'}
+ const r=resolveMapSources(c,{})
+ assert.equal(r.vectorLayers,true)
+ assert.equal(r.overlayAvailable,true)
+ assert.equal(r.overlayApproved,false)
+ assert.equal(r.overlayCredit,c.attribution)
+ assert.equal(modeMaxZoom('administrative',r.officialRaster),13)
+ assert.equal(resolveMapSources({...c,status:'official_pending'},{}).overlayAvailable,false)
+ assert.equal(resolveMapSources({...c,layers:{...layers,boundary:'/unrelated'}},{}).overlayAvailable,false)
+})

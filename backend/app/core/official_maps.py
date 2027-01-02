@@ -180,3 +180,12 @@ def cnmaps_preview_manifest():
         return directory,data
     except (OSError,ValueError,TypeError,KeyError,AttributeError):
         return None
+
+def operator_cnmaps_manifest():
+    """Explicit operator declaration for public usage, not verified official review."""
+    if os.getenv("GEOLENS_CNMAPS_PUBLIC_AUTHORIZED") != "1":
+        return None
+    candidate=cnmaps_preview_manifest()
+    if not candidate or candidate[1].get("source")!="https://github.com/cnmetlab/cnmaps-data":
+        return None
+    return candidate

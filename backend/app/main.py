@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 from .api.router import router
 from .core.config import PROJECT_ROOT, Settings
-from .core.official_maps import tianditu_overlay
+from .core.official_maps import tianditu_overlay, operator_cnmaps_manifest
 from .core.tianditu_cache import TileCache, server_cache_config
 from .repositories.db import init_db
 from .services.game import GameService
@@ -69,7 +69,7 @@ def create_app(settings: Settings | None=None):
         root_path=request.scope.get("root_path","")
         if root_path and path.startswith(root_path):
             path=path[len(root_path):]
-        if path.startswith("/api/v1/") and not path.startswith(("/api/v1/maps/assets", "/api/v1/maps/tdt-tiles/")) and request.method!="OPTIONS":
+        if path.startswith("/api/v1/") and not path.startswith(("/api/v1/maps/assets", "/api/v1/maps/tdt-tiles/", "/api/v1/maps/cnmaps-operator/")) and request.method!="OPTIONS":
             if request.method=="POST":
                 claimed=request.headers.get("content-length")
                 if claimed is not None:
@@ -92,7 +92,7 @@ def create_app(settings: Settings | None=None):
         # preserve no-referrer for API responses and other resources.
         browser_map=(settings.map_profile=="official" and
                      response.headers.get("content-type","").startswith("text/html") and
-                     path not in ("/docs","/redoc") and server_cache_config() is None and tianditu_overlay() is not None)
+                     path not in ("/docs","/redoc") and server_cache_config() is None and operator_cnmaps_manifest() is None and tianditu_overlay() is not None)
         response.headers.setdefault("Referrer-Policy","strict-origin-when-cross-origin" if browser_map else "no-referrer")
         if path.startswith("/api/v1/"):
             response.headers.setdefault("Cache-Control","no-store")
