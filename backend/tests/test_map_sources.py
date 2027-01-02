@@ -159,6 +159,22 @@ class MapSourceTests(unittest.TestCase):
                     self.assertIn("TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",data["layers"]["administrative_raster"])
                     self.assertEqual(data["practice_boundary_mode"],"unavailable")
 
+    def test_official_browser_map_sends_origin_only_to_cross_origin_tiles(self):
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            dist=root/"frontend"/"dist";dist.mkdir(parents=True)
+            (dist/"index.html").write_text("<!doctype html><title>GeoLens</title>")
+            settings=Settings(storage=root/"storage",rate_limit=0,map_profile="official")
+            # No external calls: synthetic configuration tests response headers.
+            with patch("backend.app.main.PROJECT_ROOT",root):
+                with TestClient(create_app(settings),base_url="https://geolens.test",root_path="/geolens") as c:
+                    with patch.dict("os.environ",{"GEOLENS_TIANDITU_BROWSER_KEY":"test_only_key_123456","GEOLENS_TIANDITU_REVIEW_NUMBER":""}):
+                        self.assertEqual(c.get("/").headers["Referrer-Policy"],"no-referrer")
+                    with patch.dict("os.environ",{"GEOLENS_TIANDITU_BROWSER_KEY":"test_only_key_123456","GEOLENS_TIANDITU_REVIEW_NUMBER":"GS(2027)0号"}):
+                        self.assertEqual(c.get("/").headers["Referrer-Policy"],"strict-origin-when-cross-origin")
+                        self.assertEqual(c.get("/api/v1/maps/config").headers["Referrer-Policy"],"no-referrer")
+                        self.assertEqual(c.get("/docs").headers["Referrer-Policy"],"no-referrer")
+
     def test_cnmaps_preview_is_local_only_with_checksum(self):
         from backend.app.core.official_maps import expected_country_ids
         with TemporaryDirectory() as d:

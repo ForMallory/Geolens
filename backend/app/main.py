@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 from .api.router import router
 from .core.config import PROJECT_ROOT, Settings
+from .core.official_maps import tianditu_overlay
 from .repositories.db import init_db
 from .services.game import GameService
 
@@ -81,7 +82,13 @@ def create_app(settings: Settings | None=None):
         response=await call_next(request)
         response.headers.setdefault("X-Content-Type-Options","nosniff")
         response.headers.setdefault("X-Frame-Options","DENY")
-        response.headers.setdefault("Referrer-Policy","no-referrer")
+        # The authorized TianDiTu browser application verifies the requesting
+        # site from Referer. Only the SPA document needs to send its origin;
+        # preserve no-referrer for API responses and other resources.
+        browser_map=(settings.map_profile=="official" and
+                     response.headers.get("content-type","").startswith("text/html") and
+                     path not in ("/docs","/redoc") and tianditu_overlay() is not None)
+        response.headers.setdefault("Referrer-Policy","strict-origin-when-cross-origin" if browser_map else "no-referrer")
         if path.startswith("/api/v1/"):
             response.headers.setdefault("Cache-Control","no-store")
         return response
