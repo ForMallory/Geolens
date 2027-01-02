@@ -48,7 +48,6 @@ onBeforeUnmount(()=>{abort.abort();space.locationResult=null})
   <section class="locate-question" aria-live="polite">
    <div class="locate-kicker">环球寻踪 <span>·</span> 自由探索</div>
    <p v-if="space.practiceMode==='cnmaps_preview'" class="locate-note">国界候选图层，仅本机测试；未审图，不作为正式疆界认定。</p>
-   <p v-if="space.practiceMode==='cnmaps_operator'" class="locate-note">使用 cnmaps-data 社区矢量参考，结果仅依据源数据，不作权威疆界认定。</p>
    <p v-if="space.practiceMode==='unavailable'" class="locate-error">正式国界数据未启用，暂不进行国家边界判定。</p>
    <p v-else-if="result" class="locate-verdict" :class="{correct:result.inside}">{{result.inside?'✓ 定位准确 · 已在境内':'未命中 · 图钉在境外'}}</p><p v-else>请在地球上定位</p>
    <h1 v-if="space.practiceMode!=='unavailable'">{{question.country}}</h1>

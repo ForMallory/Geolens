@@ -16,7 +16,7 @@
 
 GeoLens 将实例分割、语义分析、局部特征检索、单目深度及地理知识变成玩家可主动解锁的证据。网页直接读取离线生成的视觉证据库，无需运行 GPU 模型、调用付费大模型 API 或注册账号。
 
-线上正式模式已开放照片推理与卫星、气候图；行政国界叠加和环球寻踪待实际授权地图配置。完整本机体验见快速开始。
+线上版已开放照片推理、卫星影像、国家边界叠加、全球气候图与环球寻踪。国家边界使用部署者确认许可的 cnmaps-data 社区矢量参考，详细图源、处理及许可说明见下文；不使用天地图审图号表述该社区数据。完整本机体验见快速开始。
 
 ## 功能演示
 
@@ -38,7 +38,7 @@ GeoLens 将实例分割、语义分析、局部特征检索、单目深度及地
 | **移动端证据交互** | **移动端气候图** |
 | ![移动端证据](docs/screenshots/v3/10-v3-mobile-semantic.jpg) | ![移动端气候](docs/screenshots/climate-detail/07-climate-mobile.jpg) |
 
-更多运行截图：[最终首页与来源面板](docs/screenshots/final/) · [真实题库](docs/screenshots/v3/) · [游戏及计分](docs/screenshots/v3-polish/) · [气候图与教程](docs/screenshots/climate-detail/) · [环球寻踪](docs/screenshots/locate-boundary/)
+更多运行截图：[最终首页与历史来源面板](docs/screenshots/final/) · [真实题库](docs/screenshots/v3/) · [游戏及计分](docs/screenshots/v3-polish/) · [气候图与教程](docs/screenshots/climate-detail/) · [环球寻踪](docs/screenshots/locate-boundary/)
 
 ## 快速开始
 
@@ -247,8 +247,8 @@ GeoLens 代码、第三方模型、地图与图片的许可彼此独立。保留
 |---|---|---|
 | 在线卫星影像 | [EOxCloudless](https://cloudless.eox.at/license-non-commercial)，Sentinel-2 2025 | CC BY-NC-SA 4.0；非商业使用，持续保留完整署名，不随仓库分发在线瓦片 |
 | 离线影像 | [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/)、[NOAA ETOPO1](https://www.ncei.noaa.gov/products/etopo-global-relief-model) | 公开历史影像或高程回退，保留来源；[NASA 媒体使用规则](https://www.nasa.gov/nasa-brand-center/images-and-media/) |
-| 全球气候 | [Beck et al., Scientific Data (2023)](https://doi.org/10.1038/s41597-023-02549-6) · [原数据](https://doi.org/10.6084/m9.figshare.21789074.v1) | CC BY 4.0；1991–2020，0.1° 源图，30 类矢量化及概览简化 |
-| 本机国家边界候选 | [cnmaps-data](https://github.com/cnmetlab/cnmaps-data)、[Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) | cnmaps-data 原仓库 MIT；底层数据源为高德及世界银行，[后者 CC BY 4.0](https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries)。衍生边界再分发授权仍需核实；仅本机候选。Natural Earth 为公有领域历史教学数据 |
+| 全球气候 | [Beck et al., Scientific Data (2023)](https://doi.org/10.1038/s41597-023-02549-6) · [原数据](https://doi.org/10.6084/m9.figshare.21789074.v2) | CC BY 4.0；1991–2020，0.1° 源图，30 类矢量化及概览简化 |
+| 国家边界与国名 | [cnmaps-data](https://github.com/cnmetlab/cnmaps-data)、[Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) | cnmaps-data 原仓库 MIT；底层数据源为高德及世界银行，[后者 CC BY 4.0](https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries)。当前线上使用 cnmaps-data 1.1.2 的部署者确认许可模式；底层数据再分发和适用审图另行核实。Natural Earth 为公有领域历史教学数据，非当前线上国界图源 |
 | 局部与区域三维地形 | [Copernicus DEM](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | GLO-30 / GLO-90 公共数据，保留来源及派生说明 |
 | 200 张真实题图 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) | CC BY / CC BY-SA / CC0 / 公有领域，逐图遵循原许可 |
 | 242 张独立参考图 | Wikimedia Commons（180）、[Mapillary](https://help.mapillary.com/hc/en-us/articles/115001770409-CC-BY-SA-license-for-open-data)（29）、[iNaturalist](https://help.inaturalist.org/en/support/solutions/articles/151000169918-can-i-use-the-photos-and-sounds-that-are-posted-on-inaturalist-)（19）、[Zenodo 欧盟车牌](https://zenodo.org/records/3967850) / [摩洛哥车牌](https://zenodo.org/records/17618637)（11）、[CCPD](https://github.com/detectRecog/CCPD)（3） | 按单图许可：CC BY / CC BY-SA / CC0 / 公有领域；CCPD 为 MIT 数据集（Xu et al., ECCV 2018） |
@@ -256,6 +256,28 @@ GeoLens 代码、第三方模型、地图与图片的许可彼此独立。保留
 **完整图片署名与来源清单：** [200 张题图 manifest](https://github.com/ForMallory/Geolens/blob/data/gpu-kit-v3/GeoLens-GPU/data/manifest.jsonl) · [242 张参考图 manifest](datasets/v3/reference_sources/manifest.jsonl)。包含原作者、许可、原始页面、图片哈希及处理信息；原始图片和衍生图片不统一采用项目代码许可证。
 
 **在线影像署名：** EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025).
+
+### 三种地图图层：实际图源与处理
+
+游戏共享一个 MapLibre GL JS 地图实例，切换图层时保留位置、缩放和方向。首页固定卫星图，来源在页面底部统一列出，游戏内仅保留当前地图必要的署名及图例。
+
+#### 01 · 卫星影像
+
+- **来源：** [EOxCloudless 2025](https://cloudless.eox.at/documentation/product-list)，由 EOX IT Services GmbH 提供的 Sentinel-2 RGB 无云合成影像，包含经修改的 2025 年 Copernicus Sentinel 数据。
+- **技术：** Web Mercator WMTS，256 px 瓦片，原生约 10 m，图源至 Z14 / MapLibre 相机至 Z13；可辨城市街区与建筑群，不提供实时影像或屋顶级细节。按可见区域请求原始瓦片，不随仓库再分发。
+- **许可及回退：** [CC BY-NC-SA 4.0 非商业许可](https://cloudless.eox.at/license-non-commercial)，保留原始署名；网络不可用时显示 [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/) 历史低精度影像，异常环境还可使用 NOAA ETOPO1 高程底图。
+
+#### 02 · 国家边界与中文国名
+
+- **当前来源：** [cnmaps-data v1.1.2](https://github.com/cnmetlab/cnmaps-data)，[上游来源说明](https://cnmaps.readthedocs.io/zh-cn/latest/content/data-sources.html) 标明中国数据由高德整理，其他国家由世界银行整理。海上参考独立包含 [中国政府 2024 年 11 月 10 日公布的黄岩岛领海基线](https://www.fmprc.gov.cn/zyxw/202411/t20241110_11524120.shtml)。
+- **技术：** 部署时由 `scripts/prepare_cnmaps_preview.py` 生成 WGS84 GeoJSON/GZIP、国家名称及195个国家练习的陆域多边形，保留中国原始边界，其他国家显示线按概览简化。点位判定使用源陆域几何（无效拓扑修复），不把海域当作陆地；显示和判定数据分离。服务器按清单及 SHA-256 核验后提供文件，浏览器可缓存，不请求天地图瓦片。
+- **许可与限制：** cnmaps-data 仓库标注 MIT，不等同底层地图数据拥有通用再分发授权，也不等同政府审图。当前模式由部署者确认所需权利后启用；生成边界文件在服务器本地保存，不随 GeoLens 代码仓库分发。上游已知差异和判定局限见 [CNMAPS_LOCAL_PREVIEW.md](docs/CNMAPS_LOCAL_PREVIEW.md)。有适用许可的天地图官方服务可选作为独立配置，其审图号仅对应实际使用的官方服务，不套用于社区矢量图。
+
+#### 03 · 全球气候图
+
+- **来源：** [Beck et al. (2023), Scientific Data 10, 724](https://doi.org/10.1038/s41597-023-02549-6)，[Köppen–Geiger 原数据（Figshare v2）](https://doi.org/10.6084/m9.figshare.21789074.v2)，1991–2020 气候常态，0.1° 分类源图，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+- **技术：** 五大类、30 个气候子类。GDAL 多边形化、Mapshaper 共边拓扑简化；低缩放使用同一矢量源生成的抗锯齿概览，放大使用矢量边界。图例按气候分类展示，并读取地图中心类别。不是实时天气图；概览、中文译名和矢量化均为派生处理，保留原数据出处。
+- **复现：** [完整分类、处理参数和保真度核查](docs/CLIMATE_MAP.md)。
 
 **数据细节：** [地图图源](docs/MAP_SOURCES.md) · [气候图来源](docs/CLIMATE_MAP.md) · [正式地图接入](docs/OFFICIAL_MAP_DEPLOYMENT.md) · [本机候选](docs/CNMAPS_LOCAL_PREVIEW.md)
 

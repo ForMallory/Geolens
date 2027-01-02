@@ -321,38 +321,33 @@ function selectMode(next:MapMode){
  mode.value=next
  setCountryLabelFilter();applyLayers()
 }
-const homeCreditOpen=ref(false)
-watch(()=>route.path,()=>{homeCreditOpen.value=false})
-const homeStatus=computed(()=>{
- if(error.value)return error.value
- if(!sources.value)return '地图载入中'
- if(networkReady.value&&!offline.value){
-  const labels=sources.value.imageryCustom?['在线卫星图']:['10m 卫星影像']
-  if(tileIssue.value)labels.push('部分缺图：NASA')
-  return labels.join(' · ')
- }
- return config.value?.layers.satellite_fallback?'NASA Blue Marble · 低精度离线影像':'NOAA ETOPO1 · 高程占位'
-})
 const liveEox=computed(()=>!climateDisplayed.value&&!!sources.value&&!sources.value.imageryCustom&&networkReady.value&&!offline.value)
+const cnmapsMode=computed(()=>['operator_vectors_configured','cnmaps_local_preview'].includes(config.value?.status??''))
+const officialMode=computed(()=>['official_configured','official_cached_configured','official_vectors_configured'].includes(config.value?.status??''))
+// The explanatory source and license text lives in the README. Keep only
+// map attribution and short operational messages next to the active map.
+const compactBoundaryCredit=computed(()=>{
+ if(cnmapsMode.value)return 'cnmaps-data · 高德 / 世界银行（社区矢量）'
+ if(officialMode.value)return sources.value?.overlayCredit??'天地图'
+ return administrativeAvailable.value?sources.value?.overlayCredit??'Natural Earth':'国界暂不可用'
+})
 const credit=computed(()=>{
  if(error.value)return error.value
- if(climateDisplayed.value)return 'Köppen–Geiger · '+(config.value?.climate_period??'1991–2020')+' · Beck et al. (2023) · CC BY 4.0 · 气候30类（长期平均）'
+ if(climateDisplayed.value)return 'Köppen–Geiger · Beck et al. (2023) · CC BY 4.0'
  const s=sources.value,parts:string[]=[]
  if(!s)return '正在载入地图…'
- parts.push(networkReady.value&&!offline.value?(s.imageryCustom?s.imageryCredit:'城市群级约10m影像 · 非商业教学 · 缺图处 NASA Blue Marble'):config.value?.layers.satellite_fallback?'NASA Blue Marble · 离线低精度影像 · 10m网络图源未连接，刷新可重试':'NOAA ETOPO1 · 影像未连接（离线高程占位）')
- if(s.imageryInvalid)parts.push('影像配置不满足10m和署名要求')
- if(tileIssue.value&&networkReady.value)parts.push('部分图块不可用，缺图处显示NASA离线底图')
+ if(networkReady.value&&!offline.value){if(s.imageryCustom)parts.push(s.imageryCredit);if(tileIssue.value)parts.push('缺图：NASA Blue Marble')}
+ else parts.push(config.value?.layers.satellite_fallback?'NASA Blue Marble（离线）':'NOAA ETOPO1（离线）')
  if(overlay.value){
-  if(adminZoomLimited.value)parts.push('城市级视图仅显示卫星图 · 缩小地图恢复官方境界及注记')
+  if(adminZoomLimited.value)parts.push('缩小地图查看国界')
+  else if(layerError.value)parts.push('国界加载失败')
   else {
-   parts.push(layerError.value?'行政叠加加载失败，未使用备用国界':overlayReady.value?s.overlayCredit:'行政区划正在载入 · '+s.overlayCredit)
-   if(s.officialRaster)parts.push('国家概览 · 缩放已限制，切换卫星/气候图可解除')
-   if(s.overlayLabelsRaster&&!layerError.value)parts.push(labelZoomLimited.value?'地名注记仅在较大范围显示':labelError.value?'官方地名注记暂不完整（可切换图层后重试）':labelsReady.value?'官方地名注记':'地名注记正在载入')
+   parts.push(compactBoundaryCredit.value)
+   if(!overlayReady.value)parts.push('加载中')
+   if(s.overlayLabelsRaster&&labelError.value)parts.push('地名暂不可用')
   }
  }
- if(config.value?.map_profile==='official'&&!administrativeAvailable.value)parts.push('官方行政区图层暂未配置')
- if(s.overlayInvalid)parts.push('行政图层授权/署名配置不完整')
- if(mode.value==='climate')parts.push(climateError.value?'气候图加载失败，当前显示卫星图；可重试':'正在加载气候图…')
+ if(mode.value==='climate')parts.push(climateError.value?'气候图加载失败，显示卫星图':'气候图加载中')
  return parts.join(' · ')
 })
 </script>
@@ -361,40 +356,23 @@ const credit=computed(()=>{
  <div v-if="gameMapRoute(route.path)" class="layers map-layer-toggle">
   <button class="glass disc map-mode-cycle" aria-label="切换地图图层" :title="modeLabel+' · 点击切换下一种地图'" :aria-description="'当前 '+modeLabel+'，点击切换下一种地图'" :disabled="!space.ready||!layerAllowed" @click="cycleMode"><Layers/><span class="mode-index">{{modeNumber}}</span></button>
  </div>
- <footer v-if="route.path==='/'" class="home-source-footer" aria-label="地图及数据来源">
+ <footer v-if="route.path==='/'" class="home-source-footer" aria-label="地图数据来源">
   <div class="home-source-line">
-   <span class="home-source-active" role="status">
-    <template v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025)</template>
-    <template v-else-if="networkReady&&!offline&&sources?.imageryCustom">{{sources.imageryCredit}}</template>
-    <template v-else>{{homeStatus}}</template>
-    <span v-if="tileIssue&&networkReady&&!offline"> · NASA Blue Marble 缺图回退</span>
-   </span>
-   <nav class="home-source-links" aria-label="项目与来源">
-    <button type="button" :aria-expanded="homeCreditOpen" aria-controls="home-source-detail" @click="homeCreditOpen=!homeCreditOpen">数据来源 <span aria-hidden="true">{{homeCreditOpen?'−':'+'}}</span></button>
-    <a href="https://github.com/ForMallory/Geolens" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-   </nav>
+   <div class="home-source-active">
+    <span>卫星：<template v-if="sources?.imageryCustom">{{sources.imageryCredit}}</template><template v-else><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)</template><span v-if="config&&(!networkReady||offline||tileIssue)"> / {{config?.layers.satellite_fallback?'NASA Blue Marble':'NOAA ETOPO1'}}（回退）</span></span>
+    <span>国界：<a v-if="cnmapsMode" href="https://github.com/cnmetlab/cnmaps-data" target="_blank" rel="noopener noreferrer">cnmaps-data</a><template v-if="cnmapsMode">（高德 / 世界银行社区矢量）</template><template v-else>{{compactBoundaryCredit}}</template></span>
+    <span>气候：<a href="https://doi.org/10.1038/s41597-023-02549-6" target="_blank" rel="noopener noreferrer">Köppen–Geiger · Beck et al. (2023)</a></span>
+   </div>
+   <nav class="home-source-links" aria-label="项目与来源"><a href="https://github.com/ForMallory/Geolens#数据来源与许可" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
   </div>
-  <section v-if="homeCreditOpen" id="home-source-detail" class="home-source-detail" aria-label="完整数据出处">
-   <header><strong>数据来源与许可</strong><button type="button" aria-label="关闭数据来源" @click="homeCreditOpen=false">×</button></header>
-   <dl>
-    <dt>卫星影像</dt><dd><a href="https://cloudless.eox.at/license-non-commercial" target="_blank" rel="noopener noreferrer">EOxCloudless 2025</a> · Sentinel-2 约10m · CC BY-NC-SA 4.0。EOX IT Services GmbH；包含经修改的 Copernicus Sentinel 2025 数据。</dd>
-    <dt>离线底图</dt><dd><a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" target="_blank" rel="noopener noreferrer">NASA Blue Marble</a> / <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener noreferrer">NOAA ETOPO1</a>（历史低精度回退，非实时卫星影像）。</dd>
-    <dt>国界</dt><dd><a href="https://github.com/cnmetlab/cnmaps-data" target="_blank" rel="noopener noreferrer">cnmaps-data</a>（MIT 仓库；高德 / 世界银行来源，本机候选）；<a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener noreferrer">Natural Earth</a>（公有领域历史教学图层）。正式地图仅使用配置的授权图层。<span v-if="['official_configured','official_cached_configured'].includes(config?.status??'')"> 当前使用<a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener noreferrer">国家地理信息公共服务平台·天地图</a>原始境界与影像注记，审图号 {{config?.map_review_number}}。</span><span v-if="config?.map_profile==='official'&&!administrativeAvailable">官方行政图层暂未配置。</span><span v-if="config?.status==='cnmaps_local_preview'">当前候选图层仅供本机测试，未审图。</span><span v-if="config?.status==='operator_vectors_configured'"> 当前使用部署者确认许可的 cnmaps-data 社区矢量图，不是天地图官方审图成果。</span></dd>
-    <dt>全球气候</dt><dd><a href="https://doi.org/10.1038/s41597-023-02549-6" target="_blank" rel="noopener noreferrer">Beck et al. (2023), Köppen–Geiger V2</a> · 1991–2020 · CC BY 4.0；矢量化及概览简化。</dd>
-    <dt>地形</dt><dd><a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model" target="_blank" rel="noopener noreferrer">Copernicus DEM</a> · 30m / 90m，派生局部与15×15 km 地形。</dd>
-    <dt>题库 / 参考照片</dt><dd>Wikimedia Commons、Mapillary、iNaturalist、Zenodo、CCPD。按单图许可使用，作者、原始链接、许可及处理信息见<a href="https://github.com/ForMallory/Geolens#数据来源与许可" target="_blank" rel="noopener noreferrer">完整来源清单</a>及游戏内图像署名。</dd>
-   </dl>
-   <p>地图为教育用途；公开使用仍须符合图源许可及适用的地图审核要求。</p>
-   <a href="https://github.com/ForMallory/Geolens#数据来源与许可" target="_blank" rel="noopener noreferrer">查看完整许可与技术文档 ↗</a>
-  </section>
  </footer>
  <small v-else class="credit map-credit" role="status">
   <div v-if="climateDisplayed" class="climate-legend" aria-label="气候30类图例">
    <div class="climate-current"><b>{{legendFocus?'图例':'地图中心'}}</b><span v-if="climateSelection"><i :style="{background:climateSelection.color}"/>{{climateSelection.code}} · {{climateSelection.label}}</span><span v-else>{{climateDetailed?(centerSampled?'海洋 / 无分类数据':'正在读取当前区域…'):(camera.zoom>=3?'正在加载矢量细分类…':'全球概览 · 放大查看中心细分类')}}</span></div>
    <div class="climate-groups" aria-label="全部气候分类" role="group"><div v-for="group in climateGroups" :key="group.id" class="climate-group"><b>{{group.id}} {{group.label}}</b><span class="climate-swatches"><button v-for="entry in group.classes" :key="entry.code" :aria-label="entry.code+' '+entry.label" :title="entry.code+' · '+entry.label" :aria-pressed="legendFocus===entry.code" @mouseenter="legendFocus=entry.code" @mouseleave="legendFocus=''" @focus="legendFocus=entry.code" @blur="legendFocus=''" @click.stop="legendFocus=entry.code"><i :style="{background:entry.color}"/>{{entry.code}}</button></span></div></div>
   </div>
-  <a v-if="climateDisplayed" :href="config?.climate_source_url??'https://www.gloh2o.org/koppen/'" target="_blank" rel="noopener noreferrer">气候数据来源</a><span v-if="climateDisplayed"> · </span>
-  <span v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025) · </span>{{credit}}<template v-if="overlay&&config?.status==='operator_vectors_configured'"> · <a href="https://github.com/cnmetlab/cnmaps-data" target="_blank" rel="noopener noreferrer">cnmaps-data 来源</a></template><template v-if="overlay&&sources?.overlayLabelsRaster&&!layerError&&!adminZoomLimited"> · <a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener noreferrer">天地图官网</a></template>
+  
+  <span v-if="liveEox"><a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2025)<span v-if="credit"> · </span></span>{{credit}}
  </small>
 </template>
 <style scoped>
@@ -408,18 +386,13 @@ const credit=computed(()=>{
 .map-layer-toggle button:disabled{opacity:.42;cursor:not-allowed}
 .map-credit{padding:5px 8px;max-width:calc(100vw - 80px);white-space:normal;line-height:1.35;border-radius:7px;background:#081525b5;text-shadow:0 1px 3px #000;z-index:3;bottom:max(6px,env(safe-area-inset-bottom))}
 .home-source-footer{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:8;color:#edf5ff;font-size:11px;line-height:1.4;pointer-events:none}
-.home-source-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.home-source-line{display:flex;align-items:flex-end;justify-content:space-between;gap:6px}
 .home-source-active,.home-source-links{background:#081525d9;padding:5px 8px;border-radius:7px;pointer-events:auto}
-.home-source-active{min-width:0;max-width:100%;overflow-wrap:anywhere;text-shadow:0 1px 2px #000}
-.home-source-links{display:flex;align-items:center;gap:12px;margin-left:auto;flex-shrink:0}
+.home-source-active{display:flex;flex-wrap:wrap;gap:3px 14px;min-width:0;overflow-wrap:anywhere;text-shadow:0 1px 2px #000}
+.home-source-active>span{min-width:0}
+.home-source-links{flex-shrink:0}
 .home-source-footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}
-.home-source-links button,.home-source-detail header button{background:none;border:0;padding:3px 0;color:inherit;font:inherit;cursor:pointer}
-.home-source-links button:focus-visible,.home-source-detail button:focus-visible,.home-source-footer a:focus-visible{outline:2px solid #f0c779;outline-offset:3px}
-.home-source-detail{position:absolute;bottom:100%;right:0;margin-bottom:8px;box-sizing:border-box;width:min(600px,100%);max-height:min(54dvh,440px);overflow:auto;padding:14px 16px;background:#0b192bf5;border:1px solid #8baac749;border-radius:12px;box-shadow:0 10px 30px #0008;pointer-events:auto;font-size:12px}
-.home-source-detail header{display:flex;justify-content:space-between;align-items:center;font-size:14px}
-.home-source-detail header button{font-size:22px;line-height:1;min-width:32px}
-.home-source-detail dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 12px;margin:10px 0}
-.home-source-detail dt{color:#a9cbe6;font-weight:700}.home-source-detail dd{margin:0}.home-source-detail p{margin:8px 0;color:#c3d2df}
-@media(max-width:600px){.home-source-footer{font-size:10px}.home-source-line{gap:4px}.home-source-active{flex:1 1 100%}.home-source-links{padding:2px 8px}.home-source-links button,.home-source-links a{display:inline-flex;min-height:32px;align-items:center}.home-source-detail{max-height:48dvh}.home-source-detail dl{grid-template-columns:1fr;gap:3px}.home-source-detail dd{margin-bottom:5px}}
+.home-source-footer a:focus-visible{outline:2px solid #f0c779;outline-offset:3px}
+@media(max-width:600px){.home-source-footer{font-size:10px}.home-source-line{gap:4px}.home-source-active{display:grid;gap:2px;padding:5px 7px}.home-source-links{padding:5px 7px}.home-source-links a{display:inline-flex;min-height:32px;align-items:center}}
 .map-credit a{color:#eaf7ff;text-decoration:underline;pointer-events:auto}.map-locked{pointer-events:none}
 </style>
