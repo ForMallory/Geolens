@@ -98,7 +98,7 @@ def session_asset(session_id: str,question_id: str,path: str,request: Request,cr
 def tutorial_asset(question_id: str,path: str,request: Request):
     return file_response(svc(request).tutorial_asset(question_id,path),False)
 
-from ..core.official_maps import local_map_request, tianditu_overlay, official_manifest, read_country_file, official_overlay_manifest, read_overlay_file
+from ..core.official_maps import local_map_request, tianditu_overlay, official_manifest, read_country_file, official_overlay_manifest, read_overlay_file, cnmaps_preview_manifest
 
 @router.get("/maps/config",response_model=MapConfig,tags=["Maps"])
 def maps_config(request: Request):
@@ -132,6 +132,19 @@ def maps_config(request: Request):
         pass
     if local:
         value.update(map_profile="local", practice_boundary_mode="local")
+        candidate=cnmaps_preview_manifest()
+        if candidate:
+            for name in ("admin1","island_labels","country_labels","maritime","boundary","roads","administrative_raster"):
+                layers.pop(name,None)
+            for name in ("boundary","country_labels","maritime"):
+                layers[name]="/api/v1/maps/cnmaps-preview/"+name+".geojson.gz"
+            value.update(status="cnmaps_local_preview",practice_boundary_mode="cnmaps_preview",
+                         notice="cnmaps 国家级候选图层（仅限本机测试，非官方审图）。",
+                         attribution="cnmaps-data 1.1.2 · 高德 / 世界银行派生 · 未审图本机预览")
+        elif os.getenv("GEOLENS_CNMAPS_PREVIEW_DIR"):
+            for name in ("admin1","island_labels","country_labels","maritime","boundary","roads","administrative_raster"):
+                layers.pop(name,None)
+            value.update(status="cnmaps_preview_missing",practice_boundary_mode="unavailable",notice="候选数据不完整，已停用国界图层。")
     else:
         # No unreviewed border lines, country labels or practice polygons
         # are exposed in public mode, even if a legacy config points at them.
@@ -228,3 +241,23 @@ def official_overlay_asset(name: str, request: Request):
     except (OSError,ValueError,TypeError):
         fail(404,"asset_not_found","正式行政图层校验失败。")
     return Response(payload,media_type="application/geo+json",headers={"Cache-Control":"private, max-age=3600"})
+
+
+@router.get("/maps/cnmaps-preview/{name}",tags=["Maps"])
+def cnmaps_preview_asset(name: str,request: Request):
+    import hashlib
+    if not local_map_request(request):
+        fail(404,"asset_not_found","国界候选数据仅限本机预览。")
+    candidate=cnmaps_preview_manifest()
+    if not candidate or name not in candidate[1]["files"]:
+        fail(404,"asset_not_found","候选图层未启用。")
+    directory,manifest=candidate
+    try:
+        path=(directory/name).resolve()
+        if not path.is_relative_to(directory) or path.stat().st_size>35_000_000:
+            raise ValueError("Invalid preview path")
+        if hashlib.sha256(path.read_bytes()).hexdigest()!=manifest["files"][name]:
+            raise ValueError("Invalid preview checksum")
+    except (OSError,ValueError):
+        fail(404,"asset_not_found","候选图层校验失败。")
+    return FileResponse(path,media_type="application/geo+json",headers={"Content-Encoding":"gzip","Cache-Control":"private, no-store"})

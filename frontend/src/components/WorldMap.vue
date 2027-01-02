@@ -100,15 +100,15 @@ function style(c:MapConfig,includeOverlay=false):StyleSpecification{
   // Optional authorized vectors must be separate GeoJSON layers. Never infer
   // country labels from admin1 fields or relabel disputed geography locally.
   if(s.vectorLayers){
-   mapSources.admin1={type:'geojson',data:assetUrl(c.layers.admin1!)}
+   if(c.layers.admin1)mapSources.admin1={type:'geojson',data:assetUrl(c.layers.admin1)}
    mapSources.country_labels={type:'geojson',data:assetUrl(c.layers.country_labels!)}
-   layers.push({id:'admin1',type:'line',source:'admin1',minzoom:3,layout:{visibility:'none'},paint:{'line-color':'#e4edf6','line-width':['interpolate',['linear'],['zoom'],3,.35,12,.8],'line-opacity':['interpolate',['linear'],['zoom'],3,.25,5,.68]}})
+   if(c.layers.admin1)layers.push({id:'admin1',type:'line',source:'admin1',minzoom:3,layout:{visibility:'none'},paint:{'line-color':'#e4edf6','line-width':['interpolate',['linear'],['zoom'],3,.35,12,.8],'line-opacity':['interpolate',['linear'],['zoom'],3,.25,5,.68]}})
    layers.push({id:'country-labels',type:'symbol',source:'country_labels',filter:['all',['==',['get','level'],'country'],['has','code'],['has','name'],['!', ['in',['get','code'],['literal',['HKG','MAC','TWN','HK','MO','TW']]]]],layout:{visibility:'none','text-field':['get','name'],'text-font':['Noto Sans Regular','sans-serif'],'text-size':['interpolate',['linear'],['zoom'],1,12,7,16],'text-allow-overlap':false,'text-ignore-placement':false,'symbol-sort-key':['coalesce',['get','rank'],100],'text-padding':3},paint:{'text-color':'#fff','text-halo-color':'#10202b','text-halo-width':1.4}})
-   if(c.layers.maritime&&c.layers.island_labels&&c.map_profile==='official'){
+   if(c.layers.maritime&&(c.map_profile==='official'||c.status==='cnmaps_local_preview')){
     mapSources.maritime={type:'geojson',data:assetUrl(c.layers.maritime)}
-    mapSources.island_labels={type:'geojson',data:assetUrl(c.layers.island_labels)}
+    if(c.layers.island_labels)mapSources.island_labels={type:'geojson',data:assetUrl(c.layers.island_labels)}
     layers.push({id:'maritime',source:'maritime',type:'line',layout:{visibility:'none'},paint:{'line-color':'#f3f7fc','line-width':1.6,'line-dasharray':[4,3]}})
-    layers.push({id:'island-labels',source:'island_labels',type:'symbol',layout:{visibility:'none','text-field':['get','name'],'text-font':['Noto Sans Regular','sans-serif'],'text-size':12,'text-allow-overlap':false},paint:{'text-color':'#fff','text-halo-color':'#10202b','text-halo-width':1.4}})
+    if(c.layers.island_labels)layers.push({id:'island-labels',source:'island_labels',type:'symbol',layout:{visibility:'none','text-field':['get','name'],'text-font':['Noto Sans Regular','sans-serif'],'text-size':12,'text-allow-overlap':false},paint:{'text-color':'#fff','text-halo-color':'#10202b','text-halo-width':1.4}})
    }
   }
  }

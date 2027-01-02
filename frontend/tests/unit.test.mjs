@@ -93,3 +93,12 @@ test('public map profile does not enable legacy or unreviewed overlays',async()=
  assert.equal(resolveMapSources(v,options).vectorLayers,true)
  assert.equal(resolveMapSources({...v,map_review_number:undefined},options).overlayAvailable,false)
 })
+
+test('local cnmaps preview permits country-only layers but never in official mode',async()=>{
+ const {resolveMapSources}=await import('../src/composables/mapSources.ts')
+ const layers=Object.fromEntries(['boundary','country_labels','maritime'].map(n=>[n,'/api/v1/maps/cnmaps-preview/'+n+'.geojson.gz']))
+ const c={map_profile:'local',status:'cnmaps_local_preview',layers,attribution:'unreviewed'}
+ assert.equal(resolveMapSources(c,{}).overlayAvailable,true)
+ assert.equal(resolveMapSources(c,{}).vectorLayers,true)
+ assert.equal(resolveMapSources({...c,map_profile:'official'},{}).overlayAvailable,false)
+})

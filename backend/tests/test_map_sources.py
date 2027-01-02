@@ -159,4 +159,28 @@ class MapSourceTests(unittest.TestCase):
                     self.assertIn("TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",data["layers"]["administrative_raster"])
                     self.assertEqual(data["practice_boundary_mode"],"unavailable")
 
+    def test_cnmaps_preview_is_local_only_with_checksum(self):
+        from backend.app.core.official_maps import expected_country_ids
+        with TemporaryDirectory() as d:
+            storage=Path(d);preview=storage/"candidate";preview.mkdir()
+            # Synthetic data tests the access and integrity gate only.
+            raw=gzip.compress(b'{"type":"FeatureCollection","features":[]}')
+            names={x+".geojson.gz" for x in expected_country_ids()}|{"boundary.geojson.gz","country_labels.geojson.gz","maritime.geojson.gz"}
+            for name in names:(preview/name).write_bytes(raw)
+            (preview/"manifest.json").write_text(json.dumps({"profile":"unreviewed_local_preview","version":"1.1.2","coordinate_system":"EPSG:4326","country_count":195,"files":{n:hashlib.sha256(raw).hexdigest() for n in names}}))
+            with patch.dict("os.environ",{"GEOLENS_CNMAPS_PREVIEW_DIR":str(preview)}):
+                with TestClient(create_app(Settings(storage=storage,rate_limit=0,map_profile="local")),base_url="http://127.0.0.1",client=("127.0.0.1",50000)) as c:
+                    config=c.get("/api/v1/maps/config").json()
+                    self.assertEqual(config["status"],"cnmaps_local_preview")
+                    self.assertEqual(config["practice_boundary_mode"],"cnmaps_preview")
+                    self.assertNotIn("admin1",config["layers"])
+                    href=config["layers"]["boundary"]
+                    self.assertEqual(c.get(href).status_code,200)
+                    self.assertEqual(c.get(href,headers={"host":"public.test"}).status_code,404)
+                    (preview/"boundary.geojson.gz").write_bytes(b"altered")
+                    self.assertEqual(c.get(href).status_code,404)
+                with TestClient(create_app(Settings(storage=storage,rate_limit=0,map_profile="official"))) as c:
+                    self.assertEqual(c.get("/api/v1/maps/cnmaps-preview/CN.geojson.gz").status_code,404)
+                    self.assertNotEqual(c.get("/api/v1/maps/config").json()["status"],"cnmaps_local_preview")
+
 if __name__=="__main__":unittest.main()

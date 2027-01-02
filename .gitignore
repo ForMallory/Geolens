@@ -27,3 +27,6 @@ frontend/dist/
 .DS_Store
 # optional, unreviewed Natural Earth local preview (never publish these files)
 storage/maps/dev_*
+
+# Unreviewed local cnmaps preview; do not publish generated data.
+storage/maps/cnmaps_preview/

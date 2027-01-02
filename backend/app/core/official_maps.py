@@ -163,3 +163,18 @@ def official_overlay_manifest(directory: Path):
         return _validated_overlay(str(p.resolve()),stats.st_mtime_ns,stats.st_size)
     except (OSError,ValueError,AttributeError,TypeError,KeyError):
         return None
+
+def cnmaps_preview_manifest():
+    """Optional unreviewed, loopback-only candidate; never a public map."""
+    raw=os.getenv("GEOLENS_CNMAPS_PREVIEW_DIR","").strip()
+    if not raw:return None
+    directory=Path(raw).resolve()
+    try:
+        data=json.loads((directory/"manifest.json").read_text(encoding="utf-8"))
+        expected={x+".geojson.gz" for x in expected_country_ids()}|{"boundary.geojson.gz","country_labels.geojson.gz","maritime.geojson.gz"}
+        if data.get("profile")!="unreviewed_local_preview" or data.get("version")!="1.1.2" or data.get("coordinate_system")!="EPSG:4326" or data.get("country_count")!=195 or set(data["files"])!=expected:
+            return None
+        if any(not re.fullmatch(r"[a-f0-9]{64}",h) or not (directory/n).is_file() for n,h in data["files"].items()):return None
+        return directory,data
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        return None
