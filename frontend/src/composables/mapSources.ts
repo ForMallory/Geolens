@@ -48,3 +48,16 @@ export function resolveMapSources(c:MapConfig,options:SourceOptions){
   overlayInvalid:!publicProfile&&!!options.overlay&&!official
  }
 }
+
+// Keep previously viewed tiles in MapLibre's bounded, per-source memory cache.
+// The browser's HTTP cache and provider expiration headers remain authoritative;
+// never force immutable or offline storage of third-party tiles.
+export function mapCacheOptions(width:number,height:number){
+ const compact=Math.min(width,height)<600
+ return {
+  maxTileCacheZoomLevels:compact?8:10,
+  maxTileCacheSize:compact?128:256,
+  refreshExpiredTiles:true,
+  cancelPendingTileRequestsWhileZooming:true
+ }
+}

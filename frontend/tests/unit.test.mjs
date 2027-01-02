@@ -114,3 +114,16 @@ test('official imagery annotation is accepted only beside configured official bo
  assert.equal(resolveMapSources({...config,layers:{...config.layers,administrative_labels_raster:'https://example.test/{z}/{x}/{y}.png'}},{}).overlayLabelsRaster,undefined)
  assert.equal(resolveMapSources({...config,layers:{administrative_labels_raster:labels}},{}).overlayLabelsRaster,undefined)
 })
+
+test('tile cache is bounded by source and screen size and respects provider expiration',async()=>{
+ const {mapCacheOptions}=await import('../src/composables/mapSources.ts')
+ const small=mapCacheOptions(390,844),large=mapCacheOptions(1440,900)
+ assert.equal(small.maxTileCacheZoomLevels,8)
+ assert.equal(small.maxTileCacheSize,128)
+ assert.equal(large.maxTileCacheZoomLevels,10)
+ assert.equal(large.maxTileCacheSize,256)
+ for(const opts of [small,large]){
+  assert.equal(opts.refreshExpiredTiles,true)
+  assert.equal(opts.cancelPendingTileRequestsWhileZooming,true)
+ }
+})

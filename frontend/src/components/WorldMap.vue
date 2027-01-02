@@ -8,7 +8,7 @@ import {request,assetUrl} from '../api/client'
 import type {MapConfig,Position} from '../types'
 import {space,setCenterReader,setResultFitter} from '../space'
 import {resultBounds,resultPadding} from '../composables/resultMap'
-import {resolveMapSources,MAX_MAP_ZOOM} from '../composables/mapSources'
+import {resolveMapSources,MAX_MAP_ZOOM,mapCacheOptions} from '../composables/mapSources'
 import {countryMapCodes} from '../composables/capitalPractice'
 import {MAP_MODES,mapVisibility,gameMapRoute,nextMapMode,type MapMode} from '../composables/mapModes'
 
@@ -226,7 +226,7 @@ async function load(){
   if(!mapEl.value)return
   const s=resolveMapSources(c,providerOptions)
   space.administrativeAvailable=s.overlayAvailable;space.practiceMode=c.practice_boundary_mode??'unavailable'
-  map=new maplibregl.Map({container:mapEl.value,style:style(c),center:[98,27],zoom:minimum(),minZoom:minimum(),maxZoom:MAX_MAP_ZOOM,attributionControl:false,dragRotate:false,touchPitch:false})
+  map=new maplibregl.Map({...mapCacheOptions(innerWidth,innerHeight),container:mapEl.value,style:style(c),center:[98,27],zoom:minimum(),minZoom:minimum(),maxZoom:MAX_MAP_ZOOM,attributionControl:false,dragRotate:false,touchPitch:false})
   map.touchZoomRotate.disableRotation()
   void probe()
   map.on('error',e=>{
